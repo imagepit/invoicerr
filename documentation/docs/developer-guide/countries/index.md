@@ -1,14 +1,14 @@
 ---
 title: "Country directory — e-invoicing system by country"
-description: "The six countries Invoicerr supports, and around a hundred it does not: the local system, the authority, and what adding each one would involve."
+description: "The seven countries Invoicerr supports, and around a hundred it does not: the local system, the authority, and what adding each one would involve."
 sidebar_label: "Overview"
 keywords: [e-invoicing by country, country support, Invoicerr countries]
 ---
 
 # Country directory
 
-Invoicerr supports **six countries**: Germany, France, Italy, Poland, Portugal and Algeria. "Supports"
-has a precise meaning here: those six have data files in the per-country catalogues under
+Invoicerr supports **seven countries**: Germany, France, Italy, Poland, Portugal, Algeria and Japan.
+"Supports" has a precise meaning here: those seven have data files in the per-country catalogues under
 `backend/src/modules/documents/`, and those files are the only thing that makes a country work,
 because no business code in this repository ever asks "what country is this?".
 
@@ -37,6 +37,7 @@ is the only page that can say which mechanism has a file today and which does no
 | [Poland](./poland.md) | [Poland in the compliance matrix](../country-support/pl.md) |
 | [Portugal](./portugal.md) | [Portugal in the compliance matrix](../country-support/pt.md) |
 | [Algeria](./algeria.md) | [Algeria in the compliance matrix](../country-support/dz.md) |
+| [Japan](./japan.md) | [Japan in the compliance matrix](../country-support/jp.md) |
 
 ## Not supported
 
@@ -111,7 +112,7 @@ lists the catalogue files someone would have to write.
 | [Uruguay](./uruguay.md) | DGI |
 | [Venezuela](./venezuela.md) | SENIAT |
 
-### Asia-Pacific (17)
+### Asia-Pacific (16)
 
 | Country | Local system |
 |---|---|
@@ -120,7 +121,6 @@ lists the catalogue files someone would have to write.
 | [China](./china.md) | e-Fapiao |
 | [India](./india.md) | IRP |
 | [Indonesia](./indonesia.md) | e-Faktur |
-| [Japan](./japan.md) | QIS |
 | [Kazakhstan](./kazakhstan.md) | ESF |
 | [Malaysia](./malaysia.md) | MyInvois |
 | [Nepal](./nepal.md) | IRD |

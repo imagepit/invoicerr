@@ -2574,6 +2574,10 @@
           "IT_SDI": "The 7-character Codice Destinatario the Sistema di Interscambio assigns, on request, to a recipient with an accredited receiving channel. Needed so a domestic invoice routes to the right mailbox.",
           "PEC": "A certified email address (PEC) used to deliver the invoice when the recipient has no Codice Destinatario on file."
         },
+        "JP": {
+          "LEGAL_ID": "Your corporate number (法人番号): 13 digits, for example 1234567890123. Optional.",
+          "VAT": "Your qualified invoice issuer registration number (適格請求書発行事業者登録番号): the letter T followed by 13 digits, with no hyphen or space, for example T1234567890123. A corporation's number is T plus its corporate number. Optional: leave it empty if you are not a registered issuer."
+        },
         "PT": {
           "LEGAL_ID": "Your NIF (individuals) or NIPC, Número de Identificação de Pessoa Coletiva (companies). Every person and company in Portugal has one, whether or not they are VAT-registered.",
           "VAT": "In practice, the same as your NIF/NIPC with a PT prefix, for example PT123456789. Used for intra-EU VAT exchanges (VIES)."

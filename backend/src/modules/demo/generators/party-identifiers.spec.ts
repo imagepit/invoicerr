@@ -57,8 +57,10 @@ function expectPlanError(file: CountryIdentifierRequirementsFile, message: RegEx
 
 describe('buildDemoIdentifierPlan', () => {
   it('accepts every shipped demo country', () => {
+    // JP (imagepit/invoicerr#2) declares demo generators on its identifiers, so its plan is built
+    // and checked against its own patterns, but it has no demo data pool yet (data-pools.ts).
     const plans = buildDemoIdentifierPlans(defaultComposedCountryCatalog, SUPPORTED_COUNTRY_CODES);
-    expect([...plans.keys()].sort()).toEqual([...SUPPORTED_COUNTRY_CODES].sort());
+    expect([...plans.keys()].sort()).toEqual([...SUPPORTED_COUNTRY_CODES, 'JP'].sort());
   });
 
   it('rejects an unknown generator id', () => {

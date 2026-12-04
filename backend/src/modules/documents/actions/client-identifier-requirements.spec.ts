@@ -44,6 +44,9 @@ const EXPECTED: Record<string, { form: Asked; issuance: Asked }> = {
     form: { COMPANY: ['VAT'], INDIVIDUAL: ['LEGAL_ID'] },
     issuance: { COMPANY: ['VAT'], INDIVIDUAL: ['LEGAL_ID'] },
   },
+  // Japan asks nothing: the registration number and the corporate number are both optional, since
+  // a business that is not a registered issuer still invoices (imagepit/invoicerr#2, plan v5).
+  JP: { form: { COMPANY: [], INDIVIDUAL: [] }, issuance: { COMPANY: [], INDIVIDUAL: [] } },
   PL: {
     form: { COMPANY: ['LEGAL_ID'], INDIVIDUAL: [] },
     issuance: { COMPANY: ['LEGAL_ID'], INDIVIDUAL: [] },
@@ -59,6 +62,7 @@ const COUNTRY_NAMES: Record<string, string> = {
   DZ: 'Algeria',
   FR: 'France',
   IT: 'Italy',
+  JP: 'Japan',
   PL: 'Poland',
   PT: 'Portugal',
 };

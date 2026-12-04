@@ -40,18 +40,18 @@ describe('evaluateCountryPolicy', () => {
   // `findRules` is mocked straight to `[]` here — this proves the CODE PATH for "zero rows", not a
   // claim about which real country has none; Germany was this fixture's placeholder until it got a
   // real, sourced policy file, so it moved to Belgium — which was then covered too, so it moved
-  // AGAIN to Japan (genuinely uncovered) rather than keep a now-misleading "Germany has no rows"
-  // framing.
+  // AGAIN to Japan, which then got its own file too (imagepit/invoicerr#2), so it moved to Brazil
+  // (genuinely uncovered) rather than keep a now-misleading "Germany has no rows" framing.
   it('blocks EVERY action for a country with no policy rows at all, and NAMES the country', async () => {
-    findCompany.mockResolvedValue({ country: 'Japan', countryCode: 'JP' });
+    findCompany.mockResolvedValue({ country: 'Brazil', countryCode: 'BR' });
     findRules.mockResolvedValue([]);
 
     const decision = await evaluateCountryPolicy('company-1', 'invoice', 'save-draft');
 
     expect(decision.allowed).toBe(false);
-    expect(decision.reason).toMatch(/"JP"/);
+    expect(decision.reason).toMatch(/"BR"/);
     // Says what would unblock it — not just "no", the same discipline the transport 501 keeps.
-    expect(decision.reason).toMatch(/country-policy\/data\/jp\.json/);
+    expect(decision.reason).toMatch(/country-policy\/data\/br\.json/);
   });
 
   // Received invoices — the SAME mechanism, proven again against the new type/action pair, for the
@@ -59,14 +59,14 @@ describe('evaluateCountryPolicy', () => {
   // itself is documents.service.received-invoice.spec.ts's own wiring proof; THIS is the real,
   // unmocked decision the service call above is proven to relay).
   it('blocks "received-invoice"/"approve" for a country with no policy rows at all, and NAMES the country', async () => {
-    findCompany.mockResolvedValue({ country: 'Japan', countryCode: 'JP' });
+    findCompany.mockResolvedValue({ country: 'Brazil', countryCode: 'BR' });
     findRules.mockResolvedValue([]);
 
     const decision = await evaluateCountryPolicy('company-1', 'received-invoice', 'approve');
 
     expect(decision.allowed).toBe(false);
-    expect(decision.reason).toMatch(/"JP"/);
-    expect(decision.reason).toMatch(/country-policy\/data\/jp\.json/);
+    expect(decision.reason).toMatch(/"BR"/);
+    expect(decision.reason).toMatch(/country-policy\/data\/br\.json/);
   });
 
   it('blocks an action never declared for a country that DOES have OTHER rules — an allow-list, not a deny-list', async () => {
@@ -307,14 +307,14 @@ describe('evaluateCountryPolicyForActions', () => {
   });
 
   it('a country with no policy rows at all blocks every action id, each naming the country', async () => {
-    findCompany.mockResolvedValue({ country: 'Japan', countryCode: 'JP' });
+    findCompany.mockResolvedValue({ country: 'Brazil', countryCode: 'BR' });
     findRules.mockResolvedValue([]);
 
     const decisions = await evaluateCountryPolicyForActions('company-1', 'invoice', ['save-draft', 'send']);
 
     for (const decision of decisions) {
       expect(decision.allowed).toBe(false);
-      expect(decision.reason).toMatch(/"JP"/);
+      expect(decision.reason).toMatch(/"BR"/);
     }
   });
 
@@ -351,7 +351,7 @@ describe('resolveAvailableDocumentTypes', () => {
     );
   });
 
-  // A country with NO policy file at all (e.g. Japan — see the COUNTRY_FILES list in data/all.ts,
+  // A country with NO policy file at all (e.g. Brazil — see the COUNTRY_FILES list in data/all.ts,
   // which covers FR/US/HU/DE/IT/PL/ES/MX only) must say so BY NAME, never render a
   // silently empty group — this is the "a country with no rules has no type, and its Documents
   // group must SAY so" requirement, proven against the real catalog rather than a mock of it. Germany used
@@ -359,12 +359,12 @@ describe('resolveAvailableDocumentTypes', () => {
   // file, so this fixture moved to Belgium (still genuinely absent from COUNTRY_FILES) rather than
   // weakening what this test proves.
   it('a country with no policy file at all has NO types, and says so by name — never a silent empty list', async () => {
-    findCompany.mockResolvedValue({ country: 'Japan', countryCode: 'JP' });
+    findCompany.mockResolvedValue({ country: 'Brazil', countryCode: 'BR' });
 
     const decision = await resolveAvailableDocumentTypes('company-1');
 
     expect(decision.typeIds).toEqual([]);
-    expect(decision.reason).toMatch(/"JP"/);
+    expect(decision.reason).toMatch(/"BR"/);
     expect(decision.reason).toMatch(/documentTypes/);
   });
 
