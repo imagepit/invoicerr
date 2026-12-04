@@ -560,4 +560,66 @@ describe('computeDocumentTotals', () => {
       expect(result.showVat).toBe(false);
     });
   });
+
+  // imagepit/invoicerr#3 - the per-rate VAT rounding mode recorded on the document (`./tax-rounding.ts`).
+  describe('data.taxRoundingMode', () => {
+    // 10%: 1,234 x 3 = 3,702 (VAT 370.2); 8%: 567 x 7 = 3,969 (VAT 317.52). The catalog ids
+    // (`jp-standard`/`jp-reduced`, countries/data/jp.json) resolve to their own percentages.
+    const japaneseLines = [
+      { description: 'Standard-rate item', quantity: 3, unitPrice: 1234, vatRate: 'jp-standard' },
+      { description: 'Reduced-rate item', quantity: 7, unitPrice: 567, vatRate: 'jp-reduced' },
+    ];
+
+    function totalsWith(taxRoundingMode?: unknown) {
+      const data: Record<string, unknown> = { currency: 'JPY', lines: japaneseLines };
+      if (taxRoundingMode !== undefined) data.taxRoundingMode = taxRoundingMode;
+      return computeDocumentTotals(buildTestDescriptor(), data);
+    }
+
+    it.each([
+      ['FLOOR', 370, 317],
+      ['HALF_UP', 370, 318],
+      ['CEIL', 371, 318],
+    ] as const)(
+      '%s rounds each rate once on its aggregated base: 10%% -> %i yen, 8%% -> %i yen',
+      (mode, vat10, vat8) => {
+        const result = totalsWith(mode);
+
+        expect(result.vatBreakdown).toEqual([
+          { ratePercent: 8, baseMinor: 3969, vatMinor: vat8 },
+          { ratePercent: 10, baseMinor: 3702, vatMinor: vat10 },
+        ]);
+        expect(result.netMinor).toBe(7671);
+        expect(result.vatMinor).toBe(vat10 + vat8);
+        expect(result.grossMinor).toBe(7671 + vat10 + vat8);
+      },
+    );
+
+    it('leaves the indicative per-line VAT on Math.round whatever the mode', () => {
+      const floor = totalsWith('FLOOR');
+      const halfUp = totalsWith('HALF_UP');
+
+      expect(floor.lines.map((line) => line.vatMinor)).toEqual([370, 318]);
+      expect(floor.lines).toEqual(halfUp.lines);
+    });
+
+    it('a document with no recorded mode (or an unknown one) rounds exactly like HALF_UP, i.e. as before the mode existed', () => {
+      expect(totalsWith()).toEqual(totalsWith('HALF_UP'));
+      expect(totalsWith('floor')).toEqual(totalsWith('HALF_UP'));
+    });
+
+    it('changes nothing for a euro invoice whose per-rate VAT is a whole number of cents', () => {
+      const data = {
+        currency: 'EUR',
+        lines: [{ description: 'Item', quantity: 3, unitPrice: 33.33, vatRate: '20' }],
+      };
+
+      const floor = computeDocumentTotals(buildTestDescriptor(), { ...data, taxRoundingMode: 'FLOOR' });
+      const none = computeDocumentTotals(buildTestDescriptor(), data);
+
+      // 9,999 cents x 20% = 1,999.8: FLOOR 1,999, HALF_UP (no mode) 2,000.
+      expect(none.vatMinor).toBe(2000);
+      expect(floor.vatMinor).toBe(1999);
+    });
+  });
 });

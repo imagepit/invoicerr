@@ -119,6 +119,7 @@ describe('countries/compose: section coverage per country (pinned on purpose, se
         'vatRates',
         'taxSystem',
         'vatCurrency',
+        'taxRounding',
         'retention',
         'mentions',
         'companyLookup',

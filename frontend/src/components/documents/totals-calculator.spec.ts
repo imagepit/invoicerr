@@ -106,3 +106,56 @@ describe("computeTotals — showVat", () => {
     expect(totals.grossMinor).toBe(12000)
   })
 })
+
+// imagepit/invoicerr#3 - the per-rate VAT rounding mode. The expected figures are the backend's own
+// (`backend/src/modules/documents/totals/compute-totals.spec.ts`, "data.taxRoundingMode"), so the
+// screen and the PDF/API agree for every mode.
+describe("computeTotals - taxRoundingMode", () => {
+  // 10%: 1,234 x 3 = 3,702 (VAT 370.2); 8%: 567 x 7 = 3,969 (VAT 317.52).
+  const japaneseLines = [
+    { unitPrice: 1234, quantity: 3, vatRate: "10" },
+    { unitPrice: 567, quantity: 7, vatRate: "8" },
+  ]
+
+  function totalsWith(mode?: "FLOOR" | "HALF_UP" | "CEIL") {
+    return computeTotals(
+      japaneseLines,
+      "JPY",
+      "unitPrice",
+      "quantity",
+      "vatRate",
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      mode,
+    )
+  }
+
+  it.each([
+    ["FLOOR", 370, 317],
+    ["HALF_UP", 370, 318],
+    ["CEIL", 371, 318],
+  ] as const)(
+    "%s: 10%% -> %i yen, 8%% -> %i yen, once per rate on its aggregated base",
+    (mode, vat10, vat8) => {
+      const result = totalsWith(mode)
+
+      expect(result.vatBreakdown).toEqual([
+        { ratePercent: 8, baseMinor: 3969, vatMinor: vat8 },
+        { ratePercent: 10, baseMinor: 3702, vatMinor: vat10 },
+      ])
+      expect(result.netMinor).toBe(7671)
+      expect(result.vatMinor).toBe(vat10 + vat8)
+      expect(result.grossMinor).toBe(7671 + vat10 + vat8)
+    },
+  )
+
+  it("no mode is HALF_UP (Math.round), exactly as before the mode existed", () => {
+    expect(totalsWith()).toEqual(totalsWith("HALF_UP"))
+  })
+
+  it("leaves the indicative per-line VAT on Math.round whatever the mode", () => {
+    expect(totalsWith("FLOOR").lines.map((line) => line.vatMinor)).toEqual([370, 318])
+  })
+})

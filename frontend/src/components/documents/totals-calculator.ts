@@ -1,6 +1,7 @@
 import type { TFunction } from "i18next"
 
 import { toMinor } from "@/lib/money"
+import { TAX_ROUNDING_MODES, type TaxRoundingMode } from "@/types/company"
 
 /**
  * Client-side totals calculation — mirrors backend compute-totals.ts logic.
@@ -63,6 +64,24 @@ export function resolveVatRatePercent(value: string, fieldOptions?: VatRateField
   return Number.isNaN(parsed) ? null : parsed
 }
 
+/**
+ * Rounds one rate's VAT amount (minor units) — mirrors the backend's own
+ * `totals/tax-rounding.ts#roundTaxAmount` EXACTLY (imagepit/invoicerr#3): HALF_UP is `Math.round`
+ * itself, FLOOR/CEIL snap to 1e-9 first so a product that is mathematically whole but a hair off in
+ * floating point is never moved a whole unit.
+ */
+export function roundTaxAmount(amountMinor: number, mode: TaxRoundingMode): number {
+  if (mode === "HALF_UP") return Math.round(amountMinor)
+  const snapped = Math.round(amountMinor * 1e9) / 1e9
+  return mode === "FLOOR" ? Math.floor(snapped) : Math.ceil(snapped)
+}
+
+/** Whether a value is one of the three rounding modes — anything else (a document saved before the
+ *  mode existed has none) is treated as HALF_UP, the same as the backend's `taxRoundingModeOf`. */
+export function isTaxRoundingMode(value: unknown): value is TaxRoundingMode {
+  return typeof value === "string" && (TAX_ROUNDING_MODES as readonly string[]).includes(value)
+}
+
 export interface ClientLineTotal {
   index: number
   netMinor: number
@@ -103,7 +122,8 @@ export interface ClientDocumentTotals {
  * - Line net = round(toMinor(unitPrice, currency) * quantity * (1 - discountPercent / 100))
  * - The discount applies BEFORE VAT (the discounted net is the taxable base) — see the backend's own
  *   compute-totals.ts header for why this is universal arithmetic, not a national rule.
- * - VAT computed per rate on the aggregated, already-discounted base, not per line
+ * - VAT computed per rate on the aggregated, already-discounted base, not per line, rounded with
+ *   `taxRoundingMode` (HALF_UP when absent) — the per-line indicative VAT stays `Math.round`
  * - Currency from top-level field with 'currency' in key
  * - Quantity defaults to 1, discount defaults to 0, VAT rate to null (counted in net only)
  * - A MISSING `vatRateFieldKey` means this line SHAPE has no VAT-like subfield at all (a purchase
@@ -135,6 +155,9 @@ export function computeTotals(
    *  every pre-existing test here) keeps computing net/vat/gross unchanged; only the derived
    *  `showVat` flag reads it. */
   sellerExemptVat?: boolean,
+  /** imagepit/invoicerr#3 — how each rate's aggregated VAT is rounded (`roundTaxAmount`). Optional:
+   *  absent is HALF_UP, i.e. `Math.round`, exactly what every caller computed before this existed. */
+  taxRoundingMode?: TaxRoundingMode,
 ): ClientDocumentTotals {
   const warnings: string[] = []
   const processedLines: Array<{
@@ -231,7 +254,7 @@ export function computeTotals(
   for (const rateStr of Object.keys(rateToBase).sort((a, b) => Number(a) - Number(b))) {
     const ratePercent = Number(rateStr)
     const baseMinor = rateToBase[rateStr]
-    const vatMinor = Math.round((baseMinor * ratePercent) / 100)
+    const vatMinor = roundTaxAmount((baseMinor * ratePercent) / 100, taxRoundingMode ?? "HALF_UP")
 
     vatBreakdown.push({ ratePercent, baseMinor, vatMinor })
     totalNetMinor += baseMinor

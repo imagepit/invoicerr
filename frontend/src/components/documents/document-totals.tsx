@@ -12,6 +12,7 @@ import {
   type ClientDocumentTotals,
   type VatRateFieldOptions,
   computeTotals,
+  isTaxRoundingMode,
   looksNumeric,
 } from "@/components/documents/totals-calculator"
 import { decimalsFor, formatMinor, fromMinor } from "@/lib/money"
@@ -20,6 +21,7 @@ import { LtrValue } from "@/components/ui/ltr-value"
 import { commonLinesOf, deriveQuoteOptions, linesForOption } from "@/components/documents/quote-options"
 import { useCompany } from "@/hooks/queries"
 import { formatServerMessages } from "@/lib/server-message"
+import type { TaxRoundingMode } from "@/types/company"
 
 /**
  * The LIVE totals (net, VAT breakdown, gross) of the document form currently mounted around this
@@ -36,9 +38,12 @@ export function useDocumentTotals(descriptor: DocumentTypeDescriptor) {
   // in flight (or on a company with none set); `sellerExemptVat` then stays undefined too, the exact
   // same "show" default `computeTotals` already holds for every caller that never passes it.
   const { data: company } = useCompany()
+  // imagepit/invoicerr#3 - the mode a document with none recorded yet (a new one) will be saved with;
+  // a saved one carries its own `taxRoundingMode`, which wins (see `computeDocumentTotals`).
   return useMemo(
-    () => computeDocumentTotals(descriptor, formValues, t, company?.exemptVat),
-    [formValues, descriptor, t, company?.exemptVat],
+    () =>
+      computeDocumentTotals(descriptor, formValues, t, company?.exemptVat, company?.resolvedTaxRoundingMode),
+    [formValues, descriptor, t, company?.exemptVat, company?.resolvedTaxRoundingMode],
   )
 }
 
@@ -53,8 +58,15 @@ export function useDocumentOptionTotals(descriptor: DocumentTypeDescriptor) {
   const formValues = useWatch()
   const { data: company } = useCompany()
   return useMemo(
-    () => computeDocumentOptionTotals(descriptor, formValues, t, company?.exemptVat),
-    [formValues, descriptor, t, company?.exemptVat],
+    () =>
+      computeDocumentOptionTotals(
+        descriptor,
+        formValues,
+        t,
+        company?.exemptVat,
+        company?.resolvedTaxRoundingMode,
+      ),
+    [formValues, descriptor, t, company?.exemptVat, company?.resolvedTaxRoundingMode],
   )
 }
 
@@ -75,6 +87,12 @@ export function computeDocumentTotals(
    *  Optional so `list-amount.ts`'s per-row total (which never shows a VAT line to begin with, only
    *  the gross figure) doesn't need a company lookup just to call this. */
   sellerExemptVat?: boolean,
+  /** imagepit/invoicerr#3 - the VAT rounding mode to use when `values` records none of its own
+   *  (`values.taxRoundingMode`, written by the backend when the document is saved, always wins): the
+   *  live hooks above pass the company's resolved mode, so a NEW document rounds the way it will be
+   *  saved. Omitted (a saved record's `instance.data`: list-amount.ts, document-paper.tsx), a missing
+   *  mode is HALF_UP, exactly as the backend's `taxRoundingModeOf` reads it. */
+  fallbackTaxRoundingMode?: TaxRoundingMode,
 ): ClientDocumentTotals | null {
   const arrayFields = findLineArrayFields(descriptor)
   if (!values || arrayFields.length === 0) return null
@@ -131,6 +149,7 @@ export function computeDocumentTotals(
     t,
     vatRateOptions,
     sellerExemptVat,
+    isTaxRoundingMode(values.taxRoundingMode) ? values.taxRoundingMode : fallbackTaxRoundingMode,
   )
 }
 
@@ -179,6 +198,8 @@ export function computeDocumentOptionTotals(
   values: Record<string, unknown> | undefined,
   t?: TFunction,
   sellerExemptVat?: boolean,
+  /** See `computeDocumentTotals`'s own `fallbackTaxRoundingMode`. */
+  fallbackTaxRoundingMode?: TaxRoundingMode,
 ): DocumentOptionTotals[] | null {
   const lineRows = optionLineRows(descriptor, values)
   if (!lineRows) return null
@@ -193,6 +214,7 @@ export function computeDocumentOptionTotals(
       { ...values, [firstArrayField.key]: optionRows },
       t,
       sellerExemptVat,
+      fallbackTaxRoundingMode,
     )
     // Unreachable in practice - `optionRows` is never empty by construction (it is exactly how
     // `option` was derived in the first place) - but `computeDocumentTotals` returns null on genuinely
@@ -242,6 +264,8 @@ export function computeCommonLineTotals(
   values: Record<string, unknown> | undefined,
   t?: TFunction,
   sellerExemptVat?: boolean,
+  /** See `computeDocumentTotals`'s own `fallbackTaxRoundingMode`. */
+  fallbackTaxRoundingMode?: TaxRoundingMode,
 ): ClientDocumentTotals | null {
   const lineRows = optionLineRows(descriptor, values)
   if (!lineRows) return null
@@ -256,6 +280,7 @@ export function computeCommonLineTotals(
     { ...values, [firstArrayField.key]: commonRows },
     t,
     sellerExemptVat,
+    fallbackTaxRoundingMode,
   )
 }
 

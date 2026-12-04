@@ -435,3 +435,42 @@ describe("company settings save synchronization", () => {
     expect(nameInput()).toHaveValue("New company")
   })
 })
+
+// imagepit/invoicerr#3 - the VAT rounding mode select.
+describe("company settings: rounding of the VAT amount", () => {
+  const trigger = () => screen.getByTestId("company-tax-rounding-select")
+
+  it("shows the country default when the company chose nothing, and saves that as null", async () => {
+    const { posts } = setup({ taxRoundingMode: null, resolvedTaxRoundingMode: "FLOOR" })
+    await loaded()
+
+    expect(trigger()).toHaveTextContent("My country's default")
+    changeName("Saved company")
+    fireEvent.click(saveButton())
+    await waitFor(() => expect(posts).toHaveLength(1))
+    expect(posts[0].taxRoundingMode).toBeNull()
+  })
+
+  it("shows a saved choice and sends it back unchanged", async () => {
+    const { posts } = setup({ taxRoundingMode: "CEIL" })
+    await loaded()
+
+    expect(trigger()).toHaveTextContent("Round up")
+    changeName("Saved company")
+    fireEvent.click(saveButton())
+    await waitFor(() => expect(posts).toHaveLength(1))
+    expect(posts[0].taxRoundingMode).toBe("CEIL")
+  })
+
+  it("saves the mode picked in the select", async () => {
+    const { posts } = setup({ taxRoundingMode: null })
+    await loaded()
+
+    fireEvent.keyDown(trigger(), { key: "Enter" })
+    fireEvent.click(await screen.findByTestId("company-tax-rounding-option-half-up"))
+    await waitFor(() => expect(trigger()).toHaveTextContent("Round half up"))
+    fireEvent.click(saveButton())
+    await waitFor(() => expect(posts).toHaveLength(1))
+    expect(posts[0].taxRoundingMode).toBe("HALF_UP")
+  })
+})

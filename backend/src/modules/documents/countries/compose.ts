@@ -40,6 +40,7 @@ import { CountryCompanyLawFile } from '../company-law/schema';
 import { CountryCashRecordingFile } from '../payment-ledger/cash-recording-schema';
 import { CountryCompanyProfileFile } from '../company-profile/schema';
 import { CountryCodeListsFile } from '../code-lists/schema';
+import { CountryTaxRoundingFile } from '../totals/tax-rounding';
 
 /** One composed view per country, one optional field per existing catalog: see this module's own
  *  header. A field is present if and only if that catalog's own `data/<cc>.json` exists for this
@@ -52,6 +53,9 @@ export interface ComposedCountryView {
   vatRates?: CountryVatRatesFile;
   taxSystem?: CountryTaxSystemFact;
   vatCurrency?: CountryVatCurrencyFile;
+  /** The country's default rounding of the per-rate VAT amount (imagepit/invoicerr#3,
+   *  `totals/tax-rounding.ts`). Absent = HALF_UP, the `Math.round` every country had before. */
+  taxRounding?: CountryTaxRoundingFile;
   channelPolicy?: CountryChannelPolicyFile;
   retention?: CountryRetentionFile;
   mentions?: CountryMentionsFile;
@@ -80,6 +84,7 @@ export const COMPOSED_COUNTRY_SECTION_KEYS: ReadonlyArray<keyof Omit<ComposedCou
   'vatRates',
   'taxSystem',
   'vatCurrency',
+  'taxRounding',
   'channelPolicy',
   'retention',
   'mentions',

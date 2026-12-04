@@ -531,6 +531,15 @@ model Company {
   invoiceDueDays Int?
   invoiceDueMode String?
 
+  // imagepit/invoicerr#3 - how the VAT amount of each rate's aggregated base is rounded to a whole
+  // minor unit: "FLOOR", "HALF_UP" or "CEIL". NULL means "follow my country's default" (the
+  // `taxRounding` section of `countries/data/<cc>.json`, FLOOR for Japan), then HALF_UP (`Math.round`,
+  // what every company had before this column). `String?`, same reasoning as `revenueBasis`: read back
+  // only through `documents/totals/tax-rounding.ts#resolveTaxRoundingMode`, which treats anything else
+  // as "not set". The resolved mode is RECORDED on each document's `data.taxRoundingMode` when it is
+  // saved, so changing this column never changes the VAT of an invoice already issued.
+  taxRoundingMode String?
+
   // Automatic reminders ("relances automatiques") — OPT-IN, default `false`: auto-emailing a
   // company's own CLIENTS is side-effectful in a way none of this module's other background sweeps
   // are (the conformity/currency-rate sweeps only ever touch this company's own rows) — a company

@@ -19,6 +19,7 @@ import * as persistence from './persistence';
 import { EntityReferenceRegistry } from './references/reference-registry';
 import * as renderInstancePdf from './rendering/render-instance-pdf';
 import { TransportRegistry } from './transports/transport-registry';
+import prisma from '@/prisma/prisma.service';
 
 vi.mock('./persistence');
 // The new invoice's default due date reads the company row, which these unit tests do not create.
@@ -801,5 +802,191 @@ describe('DocumentsService — the quote type, wired exactly as documents.module
 
       expect(() => service.onModuleInit()).toThrow(/declared both natively and as an extension/);
     });
+  });
+});
+
+// imagepit/invoicerr#3 - `runAction` records the VAT rounding mode on the document it saves
+// (`documents.service.ts#withRecordedTaxRoundingMode`), and the totals of an issued document read that
+// record, never the company's current setting.
+describe('DocumentsService - the VAT rounding mode recorded on save', () => {
+  // 10%: 1,234 x 3 = 3,702 (VAT 370.2); 8%: 567 x 7 = 3,969 (VAT 317.52 -> FLOOR 317, HALF_UP 318).
+  const japaneseQuoteData = {
+    client: 'client-1',
+    issueDate: '2026-12-04',
+    currency: 'JPY',
+    lines: [
+      { description: 'Standard-rate item', quantity: 3, unitPrice: 1234, vatRate: '10' },
+      { description: 'Reduced-rate item', quantity: 7, unitPrice: 567, vatRate: '8' },
+    ],
+  };
+
+  let companySetting: string | null;
+
+  beforeEach(() => {
+    (countryPolicy.evaluateCountryPolicy as Mock).mockResolvedValue({ allowed: true });
+    (countryPolicy.resolveCompanyCountryCode as Mock).mockResolvedValue('JP');
+    (takeNumber.takeDocumentNumberForTransition as Mock).mockResolvedValue(undefined);
+    (persistence.upsertDocument as Mock).mockImplementation(async (_c, typeId, id, status, data) => ({
+      id: id ?? 'doc-1',
+      typeId,
+      status,
+      data,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    }));
+    companySetting = null;
+    vi.spyOn(prisma.company, 'findUnique').mockImplementation((async () => ({
+      taxRoundingMode: companySetting,
+    })) as never);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.resetAllMocks();
+  });
+
+  function persistedData(): Record<string, unknown> {
+    const calls = (persistence.upsertDocument as Mock).mock.calls;
+    return calls[calls.length - 1][4] as Record<string, unknown>;
+  }
+
+  it('records the Japanese default (FLOOR) on a new draft of a company that never chose a mode', async () => {
+    const { service } = buildService();
+
+    await service.runAction('company-1', 'quote', 'save-draft', { data: japaneseQuoteData });
+
+    expect(persistedData()).toEqual({ ...japaneseQuoteData, taxRoundingMode: 'FLOOR' });
+  });
+
+  it("records the company's own choice over the country default, and overwrites a mode the body tried to set", async () => {
+    companySetting = 'CEIL';
+    const { service } = buildService();
+
+    await service.runAction('company-1', 'quote', 'save-draft', {
+      data: { ...japaneseQuoteData, taxRoundingMode: 'FLOOR' },
+    });
+
+    expect(persistedData().taxRoundingMode).toBe('CEIL');
+  });
+
+  it('records an explicit HALF_UP choice too, replacing the FLOOR a re-saved draft carried', async () => {
+    companySetting = 'HALF_UP';
+    (persistence.findOwnedDocument as Mock).mockResolvedValue({
+      id: 'doc-1',
+      typeId: 'quote',
+      status: 'draft',
+      data: { ...japaneseQuoteData, taxRoundingMode: 'FLOOR' },
+    });
+    const { service } = buildService();
+
+    await service.runAction('company-1', 'quote', 'save-draft', {
+      documentId: 'doc-1',
+      data: { ...japaneseQuoteData, taxRoundingMode: 'FLOOR' },
+    });
+
+    expect(persistedData()).toEqual({ ...japaneseQuoteData, taxRoundingMode: 'HALF_UP' });
+  });
+
+  it('records nothing for a company of a country with no taxRounding section that never chose a mode', async () => {
+    (countryPolicy.resolveCompanyCountryCode as Mock).mockResolvedValue('FR');
+    const { service } = buildService();
+
+    await service.runAction('company-1', 'quote', 'save-draft', {
+      data: { ...validQuoteData, taxRoundingMode: 'CEIL' },
+    });
+
+    // ...and drops a mode the body tried to slip in, exactly the bytes saved before the mode existed.
+    expect(persistedData()).toEqual(validQuoteData);
+  });
+
+  it('records the choice of a company of a country with no taxRounding section once it makes one', async () => {
+    (countryPolicy.resolveCompanyCountryCode as Mock).mockResolvedValue('FR');
+    companySetting = 'FLOOR';
+    const { service } = buildService();
+
+    await service.runAction('company-1', 'quote', 'save-draft', { data: validQuoteData });
+
+    expect(persistedData()).toEqual({ ...validQuoteData, taxRoundingMode: 'FLOOR' });
+  });
+
+  it('keeps the VAT of an issued document after the company switches from FLOOR to HALF_UP', async () => {
+    const { service } = buildService();
+
+    // Saved while the company rounded down (the Japanese default).
+    await service.runAction('company-1', 'quote', 'save-draft', { data: japaneseQuoteData });
+    const savedData = persistedData();
+    // The document is then issued (a status the quote's own "save-draft" locks), and the company
+    // switches to HALF_UP afterwards.
+    (persistence.findOwnedDocument as Mock).mockResolvedValue({
+      id: 'doc-1',
+      typeId: 'quote',
+      status: 'signed',
+      data: savedData,
+    });
+    companySetting = 'HALF_UP';
+
+    const totals = await service.computeTotals('company-1', 'quote', 'doc-1');
+
+    expect(totals.vatBreakdown).toEqual([
+      { ratePercent: 8, baseMinor: 3969, vatMinor: 317 },
+      { ratePercent: 10, baseMinor: 3702, vatMinor: 370 },
+    ]);
+    expect(totals.vatMinor).toBe(687);
+    expect(totals.grossMinor).toBe(8358);
+  });
+
+  it('never re-resolves the mode of an issued record: the stored one is kept, and one a legacy record lacks is never added', async () => {
+    companySetting = 'CEIL';
+    const { service } = buildService();
+    const record = (status: string, existingData: Record<string, unknown>, data: Record<string, unknown>) =>
+      (
+        service as unknown as {
+          withRecordedTaxRoundingMode(input: unknown): Promise<Record<string, unknown>>;
+        }
+      ).withRecordedTaxRoundingMode({
+        companyId: 'company-1',
+        descriptor: buildQuoteDescriptor(),
+        actionId: 'send',
+        currentStatus: status,
+        existingData,
+        isAdmittedReplay: false,
+        countryCode: 'JP',
+        data,
+      });
+
+    const issuedFloor = { ...japaneseQuoteData, taxRoundingMode: 'FLOOR' };
+    expect(await record('signed', issuedFloor, japaneseQuoteData)).toEqual(issuedFloor);
+    expect(await record('sending', issuedFloor, { ...japaneseQuoteData, taxRoundingMode: 'CEIL' })).toEqual(
+      issuedFloor,
+    );
+    expect(
+      await record('accepted', japaneseQuoteData, { ...japaneseQuoteData, taxRoundingMode: 'CEIL' }),
+    ).toEqual(japaneseQuoteData);
+  });
+
+  it('a draft re-saved after that switch follows the new setting instead (it is not issued yet)', async () => {
+    companySetting = 'HALF_UP';
+    (persistence.findOwnedDocument as Mock).mockResolvedValue({
+      id: 'doc-1',
+      typeId: 'quote',
+      status: 'draft',
+      data: { ...japaneseQuoteData, taxRoundingMode: 'FLOOR' },
+      acceptedOption: null,
+    });
+    const { service } = buildService();
+
+    await service.runAction('company-1', 'quote', 'save-draft', {
+      documentId: 'doc-1',
+      data: japaneseQuoteData,
+    });
+    (persistence.findOwnedDocument as Mock).mockResolvedValue({
+      id: 'doc-1',
+      typeId: 'quote',
+      status: 'draft',
+      data: persistedData(),
+      acceptedOption: null,
+    });
+    const totals = await service.computeTotals('company-1', 'quote', 'doc-1');
+
+    expect(totals.vatMinor).toBe(688);
   });
 });

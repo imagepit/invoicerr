@@ -86,6 +86,22 @@
             }
         }
     },
+    "settings": {
+        "company": {
+            "form": {
+                "taxRoundingMode": {
+                    "label": "消費税額の端数処理",
+                    "description": "税率ごとの消費税額の1円未満の端数を、1つの書類につき税率ごとに1回処理する方法です。会計で別の方法を使っていなければ、国の既定のままにします。書類は保存したときの方法を記録するため、ここを変えても発行済みの請求書の税額は変わりません。",
+                    "options": {
+                        "default": "国の既定",
+                        "FLOOR": "切り捨て",
+                        "HALF_UP": "四捨五入",
+                        "CEIL": "切り上げ"
+                    }
+                }
+            }
+        }
+    },
     "documents": {
         "custom": {
             "receivedInvoiceUpload": {

@@ -16,7 +16,14 @@ import { extensionForOriginalMime, safeOriginalMime } from './attachments/conten
 import { signRenderedPdfIfConfigured } from './signing/sign-instance-pdf';
 import { isArchivedPdfServable } from './rendering/archived-pdf-policy';
 import { renderDocumentInstance } from './rendering/render-instance-pdf';
-import { computeDocumentTotals, DocumentTotals } from './totals/compute-totals';
+import { computeDocumentTotals, descriptorHasLineTotals, DocumentTotals } from './totals/compute-totals';
+import {
+  isTaxRoundingMode,
+  resolveTaxRoundingMode,
+  TAX_ROUNDING_DATA_KEY,
+  withoutTaxRoundingMode,
+} from './totals/tax-rounding';
+import { defaultComposedCountryCatalog } from './countries/registry';
 import { ServerMessage } from './messages/server-message';
 import { DocumentTotalsView, resolveDocumentTotalsView } from './totals/document-totals-view';
 import { computeQuoteOptionTotals, isQuoteWithOptions, rejectStrayOptionTag } from './options/quote-options';
@@ -1610,7 +1617,19 @@ export class DocumentsService implements OnModuleInit {
     // 'rowSelection' field points at (row-selection.ts's `referencedArrayFieldKeys`) — the row-identity
     // prerequisite a selection needs, applied only where something actually selects from, and only to
     // data that has already passed every check above (never to data about to be rejected anyway).
-    const data = stampRowIds(fields, payload.data ?? {}, referencedArrayFieldKeys(this.typeRegistry, typeId));
+    // imagepit/invoicerr#3 - records the VAT rounding mode this document's totals use
+    // (`totals/tax-rounding.ts`): resolved afresh while the document is still a draft, frozen once it
+    // is issued. See `withRecordedTaxRoundingMode`'s own header.
+    const data = await this.withRecordedTaxRoundingMode({
+      companyId,
+      descriptor,
+      actionId,
+      currentStatus,
+      existingData,
+      isAdmittedReplay,
+      countryCode,
+      data: stampRowIds(fields, payload.data ?? {}, referencedArrayFieldKeys(this.typeRegistry, typeId)),
+    });
 
     // The hosted-billing emission gate (product decision 2026-09-15,
     // `billing/send-gate.ts#assertCanSend`) — placed BEFORE the approval-threshold gate right below
@@ -1784,6 +1803,76 @@ export class DocumentsService implements OnModuleInit {
     }
 
     return result;
+  }
+
+  /**
+   * imagepit/invoicerr#3 - writes `data.taxRoundingMode`, the rounding `computeDocumentTotals` applies
+   * to each rate's VAT (`totals/tax-rounding.ts`'s own header), onto the data `runAction` is about to
+   * hand its handler. Every handler that persists `data` (save-draft, send) then stores it with the
+   * document, and every later total - screen, PDF, REST, MCP, email, settlement, portal - reads it
+   * back from there rather than from the company's CURRENT setting.
+   *
+   * - A brand-new record, or one in a status its type's "save-draft" still edits (a draft): the mode
+   *   is resolved now (company choice → country default → HALF_UP) and overwrites whatever the body
+   *   carried, so a caller can never pick a per-document mode the company did not choose. Only the
+   *   pure fallback (no company choice, no country section) is recorded as the key's absence, see
+   *   the comment at the end of this method.
+   * - An ISSUED record (a status "save-draft" locks, `issuedStatusesOf`) or one already "sending":
+   *   the mode stored on the record is kept as it is, whatever the company setting says now. A record
+   *   issued before this key existed has none, and any value the body tries to add is dropped, so it
+   *   keeps rounding HALF_UP, the arithmetic it was issued with.
+   * - Untouched: a delete (persists nothing), an admitted worker replay (its `data` is this module's
+   *   own already-recorded data) and a type with no line totals at all (nothing to round).
+   */
+  private async withRecordedTaxRoundingMode(input: {
+    companyId: string;
+    descriptor: DocumentTypeDescriptor;
+    actionId: string;
+    currentStatus: string | undefined;
+    existingData: Record<string, unknown> | undefined;
+    isAdmittedReplay: boolean;
+    countryCode: string | undefined;
+    data: Record<string, unknown>;
+  }): Promise<Record<string, unknown>> {
+    const {
+      companyId,
+      descriptor,
+      actionId,
+      currentStatus,
+      existingData,
+      isAdmittedReplay,
+      countryCode,
+      data,
+    } = input;
+    if (isAdmittedReplay || actionId === 'delete' || !descriptorHasLineTotals(descriptor)) return data;
+
+    const frozen =
+      currentStatus !== undefined &&
+      (currentStatus === 'sending' || issuedStatusesOf(descriptor).includes(currentStatus));
+    if (frozen) {
+      const recorded = existingData?.[TAX_ROUNDING_DATA_KEY];
+      if (isTaxRoundingMode(recorded)) return { ...data, [TAX_ROUNDING_DATA_KEY]: recorded };
+      return withoutTaxRoundingMode(data);
+    }
+
+    const company = await prisma.company.findUnique({
+      where: { id: companyId },
+      select: { taxRoundingMode: true },
+    });
+    const countrySection = countryCode
+      ? defaultComposedCountryCatalog.get(countryCode)?.taxRounding
+      : undefined;
+    // Nothing is recorded only when nothing has an opinion: a company that never chose a mode, of a
+    // country with no `taxRounding` section, rounds HALF_UP by the last fallback, and a missing key
+    // already reads as HALF_UP (`taxRoundingModeOf`). Such a company saves exactly the bytes it saved
+    // before this key existed. Every other company - every Japanese one, and any that chose a mode,
+    // HALF_UP included - records its mode explicitly, so the screen never has to guess what a
+    // missing key meant on a document of a company whose setting says otherwise.
+    if (!isTaxRoundingMode(company?.taxRoundingMode) && !countrySection) return withoutTaxRoundingMode(data);
+    return {
+      ...data,
+      [TAX_ROUNDING_DATA_KEY]: resolveTaxRoundingMode(company?.taxRoundingMode, countrySection),
+    };
   }
 
   /**

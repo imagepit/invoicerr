@@ -597,6 +597,16 @@
       "notes": "nationalCurrency JPY (Japan's currency). requiredOnInvoice false is the conservative reading pending the Q&A above: no conversion is printed. imagepit/invoicerr#2, 2026-12-04."
     }
   },
+  "taxRounding": {
+    "countryCode": "JP",
+    "defaultMode": "FLOOR",
+    "provenance": {
+      "kind": "legal",
+      "sourceText": "消費税法施行令 第七十条の十 第一項：「法第五十七条の四第一項第五号に規定する政令で定める方法は、次の各号に掲げる方法のいずれかとする。この場合において、当該各号に掲げる方法により算出した金額に一円未満の端数が生じたときは、当該端数を処理するものとする。一 法第五十七条の四第一項第四号に規定する課税資産の譲渡等に係る税抜価額を税率の異なるごとに区分して合計した金額に百分の十（当該合計した金額が軽減対象課税資産の譲渡等に係るものである場合には、百分の八）を乗じて算出する方法」",
+      "sourceCheckedAt": "2026-12-04"
+    },
+    "notes": "The order computes the 消費税額等 of a qualified invoice on the total of each rate's prices (税率の異なるごとに区分して合計した金額), so the fraction is handled once per rate per invoice, which is exactly the per-rate aggregation compute-totals.ts already does. It requires the sub-yen fraction to be handled (端数を処理する) without naming a method, so the method is the business's own choice and every company can override this default in its settings. defaultMode FLOOR (切捨て) is a product choice made in imagepit/invoicerr#3, not a legal requirement. Read on e-Gov https://laws.e-gov.go.jp/api/1/articles;lawId=363CO0000000360;article=70_10 on 2026-12-04. The 国税庁 インボイス Q&A on 端数処理 was not read in this pass (its old URL now answers \"page not found\"). imagepit/invoicerr#3."
+  },
   "retention": {
     "countryCode": "JP",
     "rules": [
