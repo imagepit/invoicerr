@@ -1,0 +1,114 @@
+# IMAGEPIT local stack: builds Invoicerr from THIS checkout and runs it with its own Postgres,
+# Redis and Mailpit, for checking a change on screen before it goes to Kubernetes.
+#
+#   cp imagepit/.env.example imagepit/.env    # then fill in the secrets (see that file)
+#   docker compose -f imagepit/compose.local.yml --env-file imagepit/.env up --build -d
+#
+# App: http://localhost:8088   Mail (Mailpit): http://localhost:8025
+#
+# Modelled on the repository root's docker-compose.yml (read it for what each variable means). The
+# differences, and why:
+#   - `invoicerr` is BUILT from the local source (`build:`), never pulled from ghcr.io, so what runs
+#     is exactly the fork's working tree.
+#   - Every outgoing email goes to Mailpit, which never relays: nothing leaves this machine.
+#   - Ports bind 127.0.0.1 only, so the stack is not reachable from the LAN.
+#   - No OCR service, no scheduled pg_dump service: this is a disposable local stack.
+#   - Not for E2E: Cypress expects the upstream dev stack (docker-compose.dev.yml plus
+#     `npm run start:test` in backend/ and frontend/), see imagepit/README.md.
+name: invoicerr-imagepit
+
+services:
+  invoicerr:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: invoicerr-imagepit:local
+    ports:
+      # APP_PORT and APP_URL in imagepit/.env must name the same port. 8088 by default, because
+      # agentsview listens on 8080 on IMAGEPIT machines.
+      - "127.0.0.1:${APP_PORT:-8088}:80"
+    volumes:
+      # Issued documents' archive and received invoices. A named volume survives `up --build`
+      # (a rebuilt image), unlike the container's writable layer; only `down -v` deletes it.
+      - documents_data:/data
+    environment:
+      - DATABASE_URL=postgresql://invoicerr:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in imagepit/.env, see imagepit/.env.example}@invoicerr_db:5432/invoicerr_db
+      - APP_URL=${APP_URL:-http://localhost:8088}
+      - CORS_ORIGINS=${APP_URL:-http://localhost:8088}
+      - BETTER_AUTH_SECRET=${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in imagepit/.env, see imagepit/.env.example}
+      - CREDENTIALS_ENCRYPTION_KEY=${CREDENTIALS_ENCRYPTION_KEY:-}
+      - DEFAULT_LOCALE=${DEFAULT_LOCALE:-en}
+      # Instance mail goes to Mailpit only (no auth, no TLS). A company can still configure its own
+      # mail server in Settings -> Mail, which would bypass this: do not do that on a local stack.
+      - MAIL_PROVIDER=smtp
+      - SMTP_HOST=mailpit
+      - SMTP_PORT=1025
+      - SMTP_SECURE=false
+      - SMTP_USER=
+      - SMTP_PASSWORD=
+      - SMTP_FROM=invoicerr@localhost
+      - DOCUMENTS_ARCHIVE_DIR=/data/documents-archive
+      - DOCUMENTS_INBOUND_DIR=/data/documents-inbound
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=
+      - WORKER_INLINE=true
+    healthcheck:
+      # The image ships Node but no curl; /api/health is proxied by the container's own nginx.
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://localhost/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    depends_on:
+      invoicerr_db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    restart: unless-stopped
+
+  invoicerr_db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: invoicerr
+      # Applied only when the db_data volume is first created; changing it later needs `down -v`.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in imagepit/.env, see imagepit/.env.example}
+      POSTGRES_DB: invoicerr_db
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "invoicerr", "-d", "invoicerr_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      # Web UI only. SMTP (1025) stays on the compose network: only the app sends to it.
+      - "127.0.0.1:8025:8025"
+    restart: unless-stopped
+
+volumes:
+  db_data:
+  redis_data:
+  documents_data:
