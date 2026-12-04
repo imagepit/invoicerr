@@ -1,0 +1,628 @@
+{
+  "countryCode": "JP",
+  "policy": {
+    "countryCode": "JP",
+    "documentTypes": ["quote", "invoice", "credit-note", "received-invoice"],
+    "rules": [
+      {
+        "typeId": "quote",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Saving a quote draft. This is an internal product operation, not a legal act: no Japanese statute governs it, so there is no text to cite. It would only become `legal` if a statute were found that restricts it, which the 2026-12-04 reading of 消費税法 第五十七条の四 (the qualified-invoice duties) did not show."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "send",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Sending a quote to a client. 見積書 is not a 適格請求書 under 消費税法 第五十七条の四, and no Japanese statute governing how a quote is delivered was identified. Settled by finding such a statute (none expected) or confirming its absence in 国税庁 guidance."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "convert-to-invoice",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Converting an accepted quote into a draft invoice. This is an internal product operation, not a legal act: no Japanese statute governs it, so there is no text to cite. It would only become `legal` if a statute were found that restricts it, which the 2026-12-04 reading of 消費税法 第五十七条の四 (the qualified-invoice duties) did not show."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "request-deposit",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Requesting a deposit on a quote (a draft deposit invoice). This is an internal product operation, not a legal act: no Japanese statute governs it, so there is no text to cite. It would only become `legal` if a statute were found that restricts it, which the 2026-12-04 reading of 消費税法 第五十七条の四 (the qualified-invoice duties) did not show."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "request-installments",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Generating a billing schedule of draft invoices from a quote. This is an internal product operation, not a legal act: no Japanese statute governs it, so there is no text to cite. It would only become `legal` if a statute were found that restricts it, which the 2026-12-04 reading of 消費税法 第五十七条の四 (the qualified-invoice duties) did not show."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "duplicate",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Duplicating a quote into a new draft. This is an internal product operation, not a legal act: no Japanese statute governs it, so there is no text to cite. It would only become `legal` if a statute were found that restricts it, which the 2026-12-04 reading of 消費税法 第五十七条の四 (the qualified-invoice duties) did not show."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "share-link",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Generating a public link to a quote PDF. This is an internal product operation, not a legal act: no Japanese statute governs it, so there is no text to cite. It would only become `legal` if a statute were found that restricts it, which the 2026-12-04 reading of 消費税法 第五十七条の四 (the qualified-invoice duties) did not show."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "request-signature",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Asking a client to sign a quote electronically. Whether such a signature carries a specific legal effect in Japan (電子署名及び認証業務に関する法律) was not researched; settled by reading that act on e-Gov for whether a simple OTP-confirmed signature has any effect beyond evidence of acceptance."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "accept-manually",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Recording that a client accepted a quote. This is an internal product operation, not a legal act: no Japanese statute governs it, so there is no text to cite. It would only become `legal` if a statute were found that restricts it, which the 2026-12-04 reading of 消費税法 第五十七条の四 (the qualified-invoice duties) did not show."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "delete",
+        "allowed": true,
+        "statuses": ["draft"],
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Deleting a quote draft before any number is assigned. This is an internal product operation, not a legal act: no Japanese statute governs it, so there is no text to cite. It would only become `legal` if a statute were found that restricts it, which the 2026-12-04 reading of 消費税法 第五十七条の四 (the qualified-invoice duties) did not show."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "save-draft",
+        "allowed": true,
+        "statuses": ["draft"],
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "消費税法 第五十七条の四 第四項：「適格請求書、適格簡易請求書又は適格返還請求書を交付した適格請求書発行事業者は、これらの書類の記載事項に誤りがあつた場合には、これらの書類を交付した他の事業者に対して、修正した適格請求書、適格簡易請求書又は適格返還請求書を交付しなければならない。」",
+          "sourceCheckedAt": "2026-12-04"
+        },
+        "notes": "Narrowed to \"draft\": once a qualified invoice has been issued, an error in it is corrected by issuing a corrected document to the buyer (消費税法 第五十七条の四 第四項, read on e-Gov https://laws.e-gov.go.jp/law/363AC0000000108 on 2026-12-04, revision 363AC0000000108_20261101_507AC0000000013), never by silently editing the issued one. Rule in force since 2023-10-01 (the start of the qualified invoice system)."
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "send",
+        "allowed": true,
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "消費税法 第五十七条の四 第一項（抄）：「適格請求書発行事業者は、国内において課税資産の譲渡等…を行つた場合…において、当該課税資産の譲渡等を受ける他の事業者…から次に掲げる事項を記載した請求書、納品書その他これらに類する書類（…「適格請求書」という。）の交付を求められたときは、当該課税資産の譲渡等に係る適格請求書を当該他の事業者に交付しなければならない。…一 適格請求書発行事業者の氏名又は名称及び登録番号 … 三 課税資産の譲渡等に係る資産又は役務の内容（当該課税資産の譲渡等が軽減対象課税資産の譲渡等である場合には、資産の内容及び軽減対象課税資産の譲渡等である旨）」",
+          "sourceCheckedAt": "2026-12-04"
+        },
+        "notes": "消費税法 第五十七条の四 第一項 (e-Gov, https://laws.e-gov.go.jp/law/363AC0000000108, read 2026-12-04): a registered issuer must deliver a qualified invoice when a business buyer asks for one. 第五項 lets the issuer provide the same particulars as an electronic record instead of paper, which is what sending a PDF by e-mail does. In force since 2023-10-01."
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "validate",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Validating assigns the number and locks the record. 消費税法 第五十七条の四 第一項各号（登録番号、取引年月日、資産又は役務の内容、税率ごとの対価の額と適用税率、消費税額等、交付を受ける事業者の氏名又は名称）と第三項各号を https://laws.e-gov.go.jp/law/363AC0000000108 で 2026-12-04 に読んだが、請求書や返還請求書そのものの番号（通し番号）を求める号はなかった。 Japanese law therefore neither requires nor forbids this step; it stays a product operation. Settled only if a later amendment adds a numbering particular to 第五十七条の四."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "duplicate",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Duplicating an invoice into a new draft (never a resend of the original). This is an internal product operation, not a legal act: no Japanese statute governs it, so there is no text to cite. It would only become `legal` if a statute were found that restricts it, which the 2026-12-04 reading of 消費税法 第五十七条の四 (the qualified-invoice duties) did not show."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "record-payment",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Recording that an invoice was paid. This is an internal product operation, not a legal act: no Japanese statute governs it, so there is no text to cite. It would only become `legal` if a statute were found that restricts it, which the 2026-12-04 reading of 消費税法 第五十七条の四 (the qualified-invoice duties) did not show."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "download-xml",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No structured e-invoice format is mandated in Japan: 消費税法 第五十七条の四 第五項 allows the particulars to be provided as an electronic record without prescribing a syntax. JP PINT (Peppol) is voluntary and out of scope for this file (imagepit/invoicerr#2). Settled by confirming with the Digital Agency JP PINT specification whether any buyer-side obligation exists."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "export-accounting",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Exporting invoices to an accounting format. This is an internal product operation, not a legal act: no Japanese statute governs it, so there is no text to cite. It would only become `legal` if a statute were found that restricts it, which the 2026-12-04 reading of 消費税法 第五十七条の四 (the qualified-invoice duties) did not show."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "share-link",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Generating a public link to an issued invoice PDF. This is an internal product operation, not a legal act: no Japanese statute governs it, so there is no text to cite. It would only become `legal` if a statute were found that restricts it, which the 2026-12-04 reading of 消費税法 第五十七条の四 (the qualified-invoice duties) did not show."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "delete",
+        "allowed": true,
+        "statuses": ["draft"],
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Deleting an invoice draft before any number is assigned. This is an internal product operation, not a legal act: no Japanese statute governs it, so there is no text to cite. It would only become `legal` if a statute were found that restricts it, which the 2026-12-04 reading of 消費税法 第五十七条の四 (the qualified-invoice duties) did not show."
+        }
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "A credit note maps to the 適格返還請求書 of 消費税法 第五十七条の四 第三項 (read 2026-12-04), which governs its content when issued, not the saving of a draft. Settled by nothing further: a draft is an internal record."
+        }
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "send",
+        "allowed": true,
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "消費税法 第五十七条の四 第三項（抄）：「売上げに係る対価の返還等…を行う適格請求書発行事業者は、当該売上げに係る対価の返還等を受ける他の事業者に対して、次に掲げる事項を記載した請求書、納品書その他これらに類する書類（以下この条において「適格返還請求書」という。）を交付しなければならない。」",
+          "sourceCheckedAt": "2026-12-04"
+        },
+        "notes": "消費税法 第五十七条の四 第三項 (e-Gov, https://laws.e-gov.go.jp/law/363AC0000000108, read 2026-12-04): a registered issuer that refunds or reduces a sale price must deliver a 適格返還請求書 to the buyer; 第五項 allows it as an electronic record. In force since 2023-10-01."
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "share-link",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Generating a public link to a credit note PDF. This is an internal product operation, not a legal act: no Japanese statute governs it, so there is no text to cite. It would only become `legal` if a statute were found that restricts it, which the 2026-12-04 reading of 消費税法 第五十七条の四 (the qualified-invoice duties) did not show."
+        }
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "download-xml",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Same reasoning as invoice.download-xml: no structured format is mandated in Japan."
+        }
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "delete",
+        "allowed": true,
+        "statuses": ["draft"],
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Deleting a credit note draft before any number is assigned. This is an internal product operation, not a legal act: no Japanese statute governs it, so there is no text to cite. It would only become `legal` if a statute were found that restricts it, which the 2026-12-04 reading of 消費税法 第五十七条の四 (the qualified-invoice duties) did not show."
+        }
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "receive",
+        "allowed": true,
+        "statuses": ["received"],
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Recording a supplier invoice this company received. The buyer-side duty to keep it (消費税法 第三十条 第七項 for the input tax credit, and 電子帳簿保存法 for invoices received electronically) is about retention, not about whether it may be recorded; imagepit/imagepit#554 is where the electronic-transaction retention requirements are worked out. The status narrowing to \"received\" is the product lifecycle shared by every country file, not a Japanese rule."
+        }
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "approve",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Same reasoning as received-invoice.receive."
+        }
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "reject",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Same reasoning as received-invoice.receive."
+        }
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "record-payment",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Recording that a received invoice was paid. This is an internal product operation, not a legal act: no Japanese statute governs it, so there is no text to cite. It would only become `legal` if a statute were found that restricts it, which the 2026-12-04 reading of 消費税法 第五十七条の四 (the qualified-invoice duties) did not show."
+        }
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "delete",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Same reasoning as received-invoice.receive. Whether deleting the record of a received electronic invoice conflicts with the 電子帳簿保存法 retention duty is the open question imagepit/imagepit#554 settles."
+        }
+      }
+    ],
+    "numbering": [
+      {
+        "typeId": "credit-note",
+        "requirement": "sequential-number-required",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Not a Japanese legal requirement: 消費税法 第五十七条の四 第一項各号（登録番号、取引年月日、資産又は役務の内容、税率ごとの対価の額と適用税率、消費税額等、交付を受ける事業者の氏名又は名称）と第三項各号を https://laws.e-gov.go.jp/law/363AC0000000108 で 2026-12-04 に読んだが、請求書や返還請求書そのものの番号（通し番号）を求める号はなかった。 The product numbers credit notes in their own continuous series anyway, so that a 適格返還請求書 can be identified and referred to. Settled `legal` only if a statute or 国税庁 guidance requiring a number is found."
+        },
+        "notes": "imagepit/invoicerr#2. Same shape as DE/IT: a sequential series the product keeps, unverified because the law read does not ask for it."
+      }
+    ],
+    "numberFormats": {
+      "constraints": [],
+      "formats": [
+        {
+          "typeId": "quote",
+          "pattern": "QUOTE-{year}-{number:4}",
+          "constrainedBy": [],
+          "unconstrained": "A quote is not an invoice. No Japanese text read in this pass constrains the number of a quote.",
+          "rationale": "The year and a running number, the same shape every other country uses, so a company working in several countries sees one convention.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "No Japanese statute requires a document number at all (消費税法 第五十七条の四 第一項各号（登録番号、取引年月日、資産又は役務の内容、税率ごとの対価の額と適用税率、消費税額等、交付を受ける事業者の氏名又は名称）と第三項各号を https://laws.e-gov.go.jp/law/363AC0000000108 で 2026-12-04 に読んだが、請求書や返還請求書そのものの番号（通し番号）を求める号はなかった。), so there is nothing to read a yearly-restart permission from. Kept on the safe default, one continuous counter, like every other unconstrained type in this catalog."
+          }
+        },
+        {
+          "typeId": "invoice",
+          "pattern": "INVOICE-{year}-{number:4}",
+          "constrainedBy": [],
+          "unconstrained": "Japanese law lists the particulars of a qualified invoice (消費税法 第五十七条の四 第一項), and a document number is not one of them. This format is a product choice.",
+          "rationale": "The year and a running number. Japanese law asks for none, but a number lets the buyer refer to the invoice in payment and in a 修正した適格請求書.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "No Japanese statute requires a document number at all (消費税法 第五十七条の四 第一項各号（登録番号、取引年月日、資産又は役務の内容、税率ごとの対価の額と適用税率、消費税額等、交付を受ける事業者の氏名又は名称）と第三項各号を https://laws.e-gov.go.jp/law/363AC0000000108 で 2026-12-04 に読んだが、請求書や返還請求書そのものの番号（通し番号）を求める号はなかった。), so there is nothing to read a yearly-restart permission from. Kept on the safe default, one continuous counter, like every other unconstrained type in this catalog."
+          }
+        },
+        {
+          "typeId": "credit-note",
+          "pattern": "CN-{year}-{number:4}",
+          "constrainedBy": [],
+          "unconstrained": "Japanese law lists the particulars of a qualified return invoice (消費税法 第五十七条の四 第三項), and a document number is not one of them. This format is a product choice.",
+          "rationale": "The year and a running number, in a series of its own, the same short form as the other countries.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "No Japanese statute requires a document number at all (消費税法 第五十七条の四 第一項各号（登録番号、取引年月日、資産又は役務の内容、税率ごとの対価の額と適用税率、消費税額等、交付を受ける事業者の氏名又は名称）と第三項各号を https://laws.e-gov.go.jp/law/363AC0000000108 で 2026-12-04 に読んだが、請求書や返還請求書そのものの番号（通し番号）を求める号はなかった。), so there is nothing to read a yearly-restart permission from. Kept on the safe default, one continuous counter, like every other unconstrained type in this catalog."
+          }
+        },
+        {
+          "typeId": "purchase-order",
+          "pattern": "PURCHASE-ORDER-{year}-{number:4}",
+          "constrainedBy": [],
+          "unconstrained": "A purchase order is a document this company sends to its own supplier; it is not an invoice, and no Japanese text read in this pass constrains its number.",
+          "rationale": "Unchanged from the product's shared default. Declared because every numbered type needs a format (number-formats.spec.ts), although purchase orders are not in this file's documentTypes yet.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "No Japanese statute requires a document number at all (消費税法 第五十七条の四 第一項各号（登録番号、取引年月日、資産又は役務の内容、税率ごとの対価の額と適用税率、消費税額等、交付を受ける事業者の氏名又は名称）と第三項各号を https://laws.e-gov.go.jp/law/363AC0000000108 で 2026-12-04 に読んだが、請求書や返還請求書そのものの番号（通し番号）を求める号はなかった。), so there is nothing to read a yearly-restart permission from. Kept on the safe default, one continuous counter, like every other unconstrained type in this catalog."
+          }
+        },
+        {
+          "typeId": "goods-receipt",
+          "pattern": "GOODS-RECEIPT-{year}-{number:4}",
+          "constrainedBy": [],
+          "unconstrained": "A goods receipt is an internal record of what arrived; it is never sent to a tax authority or a buyer, and no Japanese text read in this pass constrains its number.",
+          "rationale": "Unchanged from the product's shared default. Declared because every numbered type needs a format (number-formats.spec.ts), although goods receipts are not in this file's documentTypes yet.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "No Japanese statute requires a document number at all (消費税法 第五十七条の四 第一項各号（登録番号、取引年月日、資産又は役務の内容、税率ごとの対価の額と適用税率、消費税額等、交付を受ける事業者の氏名又は名称）と第三項各号を https://laws.e-gov.go.jp/law/363AC0000000108 で 2026-12-04 に読んだが、請求書や返還請求書そのものの番号（通し番号）を求める号はなかった。), so there is nothing to read a yearly-restart permission from. Kept on the safe default, one continuous counter, like every other unconstrained type in this catalog."
+          }
+        }
+      ],
+      "runningSeries": {
+        "summary": "A series this company already started is kept as it is. Japanese law imposes no numbering rule, so nothing requires changing it.",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "消費税法 第五十七条の四 第一項各号（登録番号、取引年月日、資産又は役務の内容、税率ごとの対価の額と適用税率、消費税額等、交付を受ける事業者の氏名又は名称）と第三項各号を https://laws.e-gov.go.jp/law/363AC0000000108 で 2026-12-04 に読んだが、請求書や返還請求書そのものの番号（通し番号）を求める号はなかった。 With no numbering rule there is no continuity obligation to cite either; the running series is kept because changing it mid-year would only confuse the company and its buyers."
+        },
+        "onViolation": "No Japanese constraint limits the characters or the length of a number, so a running series cannot break one."
+      }
+    },
+    "notes": "Japan (JP), imagepit/invoicerr#2, transcribed 2026-12-04. Primary sources read on e-Gov 法令検索 (API v2, current revisions): 消費税法 https://laws.e-gov.go.jp/law/363AC0000000108; 消費税法施行令 https://laws.e-gov.go.jp/law/363CO0000000360; 地方税法 https://laws.e-gov.go.jp/law/325AC0000000226; 法人税法施行規則 https://laws.e-gov.go.jp/law/340M50000040012. 国税庁 guidance: タックスアンサー No.6303 https://www.nta.go.jp/taxes/shiraberu/taxanswer/shohi/6303.htm and 「消費税の仕入税額控除制度における適格請求書等保存方式に関するＱ＆Ａ」(令和８年５月改訂) https://www.nta.go.jp/taxes/shiraberu/zeimokubetsu/shohi/keigenzeiritsu/pdf/qa/01-01.pdf. documentTypes is limited to quote/invoice/credit-note/received-invoice: expense is added by imagepit/invoicerr#9; purchase orders and goods receipts are out of the initial scope."
+  },
+  "identifiers": {
+    "countryCode": "JP",
+    "schemes": [
+      {
+        "scheme": "VAT",
+        "appliesTo": "COMPANY",
+        "label": "Registration number (T-number)",
+        "required": false,
+        "demoGenerator": {
+          "id": "template",
+          "template": "T{digits:13}"
+        },
+        "pattern": "^T\\d{13}$",
+        "helpText": "T followed by 13 digits (e.g. T1234567890123)",
+        "helpTextKey": "settings.identifiers.help.JP.VAT",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "国税庁「消費税の仕入税額控除制度における適格請求書等保存方式に関するＱ＆Ａ」問18（登録番号の構成）：「登録番号（注１）の構成は、次のとおりです（基通１－７－２）。① 法人番号を有する課税事業者 「Ｔ」（ローマ字）＋法人番号（数字 13 桁） ② ①以外の課税事業者（個人事業者、人格のない社団等） 「Ｔ」（ローマ字）＋数字 13 桁（注２）」。消費税法 第五十七条の四 第一項第一号：「適格請求書発行事業者の氏名又は名称及び登録番号」",
+          "sourceCheckedAt": "2026-12-04"
+        },
+        "notes": "Q&A 問18 (https://www.nta.go.jp/taxes/shiraberu/zeimokubetsu/shohi/keigenzeiritsu/pdf/qa/01-01.pdf, 令和８年５月改訂 edition, read 2026-12-04) and 消費税法 第五十七条の四 第一項第一号 (e-Gov https://laws.e-gov.go.jp/law/363AC0000000108). Stored under the cross-country \"VAT\" key because it is the consumption-tax registration of the party (the EN 16931 seller VAT identifier, BT-31). The pattern accepts the canonical form only (no hyphen, half-width): the same Q&A also shows \"T-1234567890123\" as a valid printed form and says half- or full-width is irrelevant on paper, but one stored form keeps lookups and comparisons exact. No check digit is verified: the corporate-number check digit applies to ① only, and ② numbers are not corporate numbers. required is false (owner decision, plan v5): a business that is not registered (a 免税事業者, or a taxable business that chose not to register) still issues invoices, which are simply not qualified invoices; no invoiceRequirements are declared, so Validate never refuses a missing number. A filled number is printed in the party block like every other identifier."
+      },
+      {
+        "scheme": "LEGAL_ID",
+        "appliesTo": "COMPANY",
+        "label": "法人番号 (Corporate number)",
+        "required": false,
+        "demoGenerator": {
+          "id": "template",
+          "template": "{digits:13}"
+        },
+        "pattern": "^\\d{13}$",
+        "helpText": "13 digits",
+        "helpTextKey": "settings.identifiers.help.JP.LEGAL_ID",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "The corporate number (法人番号) is defined by 行政手続における特定の個人を識別するための番号の利用等に関する法律 第三十九条 and its 13-digit structure (12 digits plus a leading check digit) by 法人番号の指定等に関する省令. Neither text was read in this pass, and no Japanese invoice rule requires the corporate number on an invoice (消費税法 第五十七条の四 第一項 names only the registration number). Settled by reading the 省令 on e-Gov for the digit structure and check-digit formula."
+        },
+        "notes": "Optional. Offered because a registered corporation's registration number is \"T\" plus its corporate number, and because it is what Japanese business registers key on. No check digit is verified until the 省令 is read."
+      }
+    ],
+    "notes": "Japan (JP), imagepit/invoicerr#2, transcribed 2026-12-04. See the policy section notes for the sources read."
+  },
+  "correctionRoutes": {
+    "countryCode": "JP",
+    "routes": [
+      {
+        "routeId": "CREDIT_NOTE",
+        "status": "allowed",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "消費税法 第五十七条の四 第三項（抄）：「売上げに係る対価の返還等…を行う適格請求書発行事業者は、当該売上げに係る対価の返還等を受ける他の事業者に対して、次に掲げる事項を記載した請求書、納品書その他これらに類する書類（以下この条において「適格返還請求書」という。）を交付しなければならない。」",
+          "sourceCheckedAt": "2026-12-04"
+        },
+        "notes": "消費税法 第五十七条の四 第三項 (e-Gov https://laws.e-gov.go.jp/law/363AC0000000108, read 2026-12-04): the 適格返還請求書 is issued for a refund or reduction of a sale price (売上げに係る対価の返還等, 第三十八条第一項). It may be combined with a qualified invoice in one document (Q&A, not re-read here)."
+      },
+      {
+        "routeId": "DEBIT_NOTE",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Not researched for Japan in imagepit/invoicerr#2: whether an additional charge after issuance is documented by a separate qualified invoice or by a 修正した適格請求書. Settled by reading 国税庁 Q&A on 対価の額の追加."
+        },
+        "notes": "No distinct debit-note instrument appears in 消費税法 第五十七条の四."
+      },
+      {
+        "routeId": "CORRECTIVE_INVOICE",
+        "status": "required",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "消費税法 第五十七条の四 第四項：「適格請求書、適格簡易請求書又は適格返還請求書を交付した適格請求書発行事業者は、これらの書類の記載事項に誤りがあつた場合には、これらの書類を交付した他の事業者に対して、修正した適格請求書、適格簡易請求書又は適格返還請求書を交付しなければならない。」",
+          "sourceCheckedAt": "2026-12-04"
+        },
+        "notes": "消費税法 第五十七条の四 第四項 (e-Gov https://laws.e-gov.go.jp/law/363AC0000000108, read 2026-12-04): an issued qualified invoice with an error must be followed by a corrected one delivered to the same buyer. Whether the corrected document must restate every particular or may state only the corrections is guidance (国税庁 Q&A), not re-read in this pass."
+      },
+      {
+        "routeId": "CANCEL_AND_REPLACE",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Not researched for Japan in imagepit/invoicerr#2: whether withdrawing an issued qualified invoice and issuing a replacement is an accepted way of discharging 第五十七条の四 第四項. Settled by reading the 国税庁 Q&A section on 修正した適格請求書の交付方法."
+        },
+        "notes": "No locallyImplementable flag: the local cancel stays refused for Japan until this route is sourced."
+      },
+      {
+        "routeId": "INTERNAL_CREDIT_NOTE",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Not researched for Japan in imagepit/invoicerr#2: internal write-off documents."
+        },
+        "notes": "No Japanese source read."
+      },
+      {
+        "routeId": "AUTHORITY_ANNULMENT",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Not researched for Japan in imagepit/invoicerr#2: Japan has no clearance platform that could annul an invoice."
+        },
+        "notes": "No clearance model in Japan as of 2026-12-04."
+      },
+      {
+        "routeId": "RESUBMIT_SAME_IDENTITY",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Not researched for Japan in imagepit/invoicerr#2: there is no transmission platform to resubmit to."
+        },
+        "notes": "No clearance model in Japan."
+      },
+      {
+        "routeId": "ANNOTATED_DUPLICATE",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Not researched for Japan in imagepit/invoicerr#2: annotated duplicates."
+        },
+        "notes": "No Japanese source read."
+      },
+      {
+        "routeId": "LEDGER_ANNOTATION",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Not researched for Japan in imagepit/invoicerr#2: ledger-only corrections."
+        },
+        "notes": "No Japanese source read."
+      },
+      {
+        "routeId": "NO_DOCUMENT_BY_LAW",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Not researched for Japan in imagepit/invoicerr#2: the small-amount exemption from issuing a 適格返還請求書 (消費税法施行令 第七十条の九 第三項第二号, a refund under 1万円 including tax) was located but not transcribed in this pass."
+        },
+        "notes": "Candidate for a later pass: 消費税法 第五十七条の四 第三項 ただし書 delegates the exemption to a cabinet order."
+      },
+      {
+        "routeId": "COUNTERPARTY_OBJECTION",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Not researched for Japan in imagepit/invoicerr#2: buyer-issued correction documents (仕入明細書 under 消費税法 第三十条 第九項 第三号 is a related but distinct buyer-side mechanism, not read in this pass)."
+        },
+        "notes": "No Japanese source read."
+      }
+    ],
+    "notes": "Japan (JP), imagepit/invoicerr#2, 2026-12-04. Read first-hand: 消費税法 第五十七条の四 (e-Gov https://laws.e-gov.go.jp/law/363AC0000000108). Every other route is unverified with what would settle it."
+  },
+  "vatRates": {
+    "countryCode": "JP",
+    "rates": [
+      {
+        "id": "jp-standard",
+        "rate": 10,
+        "label": "標準税率",
+        "category": "STANDARD",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "国税庁 タックスアンサー No.6303「消費税および地方消費税の税率」：「消費者が負担する消費税は、消費税および地方消費税の合計額であり、標準税率10パーセントと軽減税率8パーセントの複数税率になっています。」「消費税率 7.8パーセント 6.24パーセント 地方消費税率 2.2パーセント（消費税額の22/78） 1.76パーセント（消費税額の22/78） 合計 10パーセント 8パーセント」",
+          "sourceCheckedAt": "2026-12-04"
+        },
+        "notes": "The combined rate the buyer sees: 消費税法 第二十九条第一号 「百分の七・八」 (e-Gov https://laws.e-gov.go.jp/law/363AC0000000108) plus 地方消費税 at 地方税法 第七十二条の八十三 「七十八分の二十二」 of the national tax (e-Gov https://laws.e-gov.go.jp/law/325AC0000000226), both read 2026-12-04; the total of 10% is stated by 国税庁 No.6303 (https://www.nta.go.jp/taxes/shiraberu/taxanswer/shohi/6303.htm). A qualified invoice states this combined \"適用税率\" (消費税法 第五十七条の四 第一項第四号). In force since 2019-10-01."
+      },
+      {
+        "id": "jp-reduced",
+        "rate": 8,
+        "label": "軽減税率",
+        "category": "REDUCED",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "国税庁 タックスアンサー No.6303「消費税および地方消費税の税率」：「標準税率10パーセントと軽減税率8パーセントの複数税率になっています。」「（注2） 軽減税率の適用対象は、次のとおりとされています。…1 飲食料品の譲渡（食品表示法に規定する食品（酒税法に規定する酒類を除きます。）の譲渡をいい、外食を含みません。） 2 定期購読契約が締結された週2回以上発行される新聞の譲渡」",
+          "sourceCheckedAt": "2026-12-04"
+        },
+        "notes": "消費税法 第二十九条第二号 「百分の六・二四」 plus 地方消費税 22/78 (地方税法 第七十二条の八十三), total 8% per 国税庁 No.6303, read 2026-12-04. NOT MODELLED: the same page announces that the rate on 飲食料品 is lowered from 2027-04-01 to 2029-03-31 (「令和9年4月1日から令和11年3月31日までの2年間、飲食料品の譲渡について、消費税率が引き下げられます」); this catalog has no temporal axis, so that change needs a new dated entry before 2027-04-01. The rate itself was not read in this pass."
+      },
+      {
+        "id": "jp-export",
+        "rate": 0,
+        "label": "輸出免税",
+        "category": "ZERO",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "消費税法 第七条 第一項（抄）：「事業者（第九条第一項本文の規定により消費税を納める義務が免除される事業者を除く。）が国内において行う課税資産の譲渡等のうち、次に掲げるものに該当するものについては、消費税を免除する。一 本邦からの輸出として行われる資産の譲渡又は貸付け …」",
+          "sourceCheckedAt": "2026-12-04"
+        },
+        "notes": "消費税法 第七条 (e-Gov https://laws.e-gov.go.jp/law/363AC0000000108, read 2026-12-04). A taxable supply exempted with the right to deduct input tax, i.e. a zero rate in EN 16931 terms. 第二項 makes the exemption conditional on proof of export (財務省令); this catalog only offers the rate."
+      },
+      {
+        "id": "jp-exempt",
+        "rate": 0,
+        "label": "非課税",
+        "category": "EXEMPT",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "消費税法 第六条 第一項：「国内において行われる資産の譲渡等のうち、別表第二に掲げるものには、消費税を課さない。」",
+          "sourceCheckedAt": "2026-12-04"
+        },
+        "notes": "消費税法 第六条 and 別表第二 (land, securities, interest, insurance, certain medical and welfare services, residential rent, ...), e-Gov https://laws.e-gov.go.jp/law/363AC0000000108, read 2026-12-04."
+      }
+    ],
+    "notes": "Japan (JP), imagepit/invoicerr#2, transcribed 2026-12-04. 不課税 (outside the scope of consumption tax: no 資産の譲渡等 in Japan, e.g. salaries, dividends, donations) is deliberately not a rate: it is represented by a line with no VAT rate (null), not by a 0% entry, because the transaction is not a supply the tax reaches at all."
+  },
+  "companyLookup": {
+    "countryCode": "JP",
+    "noteKey": "companyLookup.notes.JP"
+  },
+  "taxSystem": {
+    "countryCode": "JP",
+    "kind": "VAT",
+    "hasDomesticZeroRate": false,
+    "schemes": ["STANDARD"],
+    "provenance": {
+      "kind": "legal",
+      "sourceText": "消費税法 第二十九条：「消費税の税率は、次の各号に掲げる区分に応じ当該各号に定める率とする。一 課税資産の譲渡等（軽減対象課税資産の譲渡等を除く。）、特定課税仕入れ及び保税地域から引き取られる課税貨物（軽減対象課税貨物を除く。）百分の七・八 二 軽減対象課税資産の譲渡等及び保税地域から引き取られる軽減対象課税貨物百分の六・二四」",
+      "sourceCheckedAt": "2026-12-04"
+    },
+    "notes": "kind VAT: 消費税 is a multi-stage tax on every 資産の譲渡等 with deduction of the tax paid on purchases (仕入税額控除, 消費税法 第三十条), i.e. a value-added tax in substance, even though its name is \"consumption tax\". standardRate (10) is derived from vatRates (jp-standard), not duplicated. hasDomesticZeroRate false: the only 0% supply is 輸出免税 (第七条), which is an export, not a domestic zero rate. schemes lists STANDARD only: the small-business exemption (免税事業者, 第九条) exists, but whether it matches this engine's FRANCHISE_BASE semantics (which also drives invoice mentions) was not checked, so it is not declared. Sources read on e-Gov https://laws.e-gov.go.jp/law/363AC0000000108 on 2026-12-04."
+  },
+  "vatCurrency": {
+    "countryCode": "JP",
+    "rule": {
+      "nationalCurrency": "JPY",
+      "requiredOnInvoice": false,
+      "taxableAmountRequiredOnInvoice": false,
+      "rateSource": "none",
+      "provenance": {
+        "kind": "unverified",
+        "resolutionNote": "消費税法 第五十七条の四 第一項 lists the particulars of a qualified invoice without naming a currency for the 消費税額等; whether a foreign-currency qualified invoice must also show the tax in yen is answered in the 国税庁 Q&A on 外貨建取引 (not read in this pass). Settled by reading that Q&A entry."
+      },
+      "notes": "nationalCurrency JPY (Japan's currency). requiredOnInvoice false is the conservative reading pending the Q&A above: no conversion is printed. imagepit/invoicerr#2, 2026-12-04."
+    }
+  },
+  "retention": {
+    "countryCode": "JP",
+    "rules": [
+      {
+        "label": "法人税（帳簿書類の保存）",
+        "years": 8,
+        "origin": "fiscalYearEndUnknownSafe",
+        "legalRef": "法人税法施行規則 第五十九条 第一項第三号・第二項",
+        "notes": "法人税法施行規則 第五十九条 (e-Gov https://laws.e-gov.go.jp/law/340M50000040012, revision 340M50000040012_20261001, read 2026-12-04): 第一項「青色申告法人は、次に掲げる帳簿書類を整理し、起算日から七年間、これを納税地…に保存しなければならない。…三 取引に関して、相手方から受け取つた注文書、契約書、送り状、領収書、見積書その他これらに準ずる書類及び自己の作成したこれらの書類でその写しのあるものはその写し」; 第二項「…書類についてはその作成又は受領の日の属する事業年度終了の日の翌日から二月を経過した日をいう。」 The statutory period is therefore 7 years from two months after the end of the business year the document was made in (the filing deadline), extended when the filing deadline is extended (第二項第一号). RetentionOrigin has no value for \"filing deadline\", so this rule uses fiscalYearEndUnknownSafe (issue date + 1 year, never earlier than the business-year end) with 8 years instead of 7: the result, issue date + 9 years, is never shorter than the statutory end, which is at most the business-year end + 2 months + the extension months + 7 years (business-year end <= issue date + 1 year; the usual extension is 1 to 4 months, so the statutory end is at most issue date + 8 years 6 months). The consumption-tax duty to keep the copy of a qualified invoice (消費税法施行令 第七十条の十三 第一項, 「…課税期間の末日の翌日から二月…を経過した日から七年間」, e-Gov https://laws.e-gov.go.jp/law/363CO0000000360) runs from the same kind of origin and is covered by the same bound. NOT COVERED: a business year with a tax loss carried forward requires 10 years (法人税法施行規則 第二十六条の三), which this product cannot detect; and individuals (所得税) follow other rules not read here."
+      }
+    ],
+    "notes": "Japan (JP), imagepit/invoicerr#2, transcribed 2026-12-04."
+  },
+  "mentions": {
+    "countryCode": "JP",
+    "invoiceNotes": [
+      {
+        "validFrom": "2023-10-01",
+        "value": {
+          "text": "※は軽減税率対象",
+          "legalRef": "消費税法 第五十七条の四 第一項第三号",
+          "statutory": true,
+          "notes": "Legend for the mark that identifies reduced-rate items, the wording of the 国税庁 Q&A examples (https://www.nta.go.jp/taxes/shiraberu/zeimokubetsu/shohi/keigenzeiritsu/pdf/qa/01-01.pdf, e.g. 問21－２「※は軽減税率対象」). 消費税法 第五十七条の四 第一項第三号 (e-Gov https://laws.e-gov.go.jp/law/363AC0000000108, read 2026-12-04) requires a qualified invoice to state, for a reduced-rate supply, 「資産の内容及び軽減対象課税資産の譲渡等である旨」; Q&A 問73 (基通１－８－４) accepts either the rate shown per line or a mark on each reduced-rate line explained on the same invoice. The per-line mark and the per-rate totals are printed by the Japanese PDF layout (imagepit/invoicerr#4); until then each line already carries its own rate. validFrom is the start of the qualified invoice system (2023-10-01). The registration number is not a mention: notes resolve from the country and the issue date only, so the seller's number is printed from its identifiers (VAT scheme) in the seller block instead (plan v5)."
+        }
+      }
+    ],
+    "notes": "Japan (JP), imagepit/invoicerr#2. One statutory mention only, by owner decision (plan v5)."
+  }
+}

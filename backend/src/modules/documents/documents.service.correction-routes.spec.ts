@@ -116,14 +116,14 @@ describe('DocumentsService#getCorrectionRoutes — the four gates', () => {
   );
 
   it('gate 5 (404, NAMED): the seller country has no correction-routes file at all', async () => {
-    (countryPolicy.resolveCompanyCountryCode as Mock).mockResolvedValue('JP');
+    (countryPolicy.resolveCompanyCountryCode as Mock).mockResolvedValue('BR');
     mockDocument({});
     const { service } = buildService();
     await expect(service.getCorrectionRoutes('company-1', 'invoice', 'doc-1')).rejects.toThrow(
       NotFoundException,
     );
     await expect(service.getCorrectionRoutes('company-1', 'invoice', 'doc-1')).rejects.toThrow(
-      /No correction rule is declared for "JP"/,
+      /No correction rule is declared for "BR"/,
     );
   });
 

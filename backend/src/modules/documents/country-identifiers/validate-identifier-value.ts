@@ -40,21 +40,29 @@
  *     pattern fail, never pass. No `pattern` shipped today declares a literal space or dash, so this
  *     is forward cover for the day one does, not a change of behaviour for FR/DE/IT.
  *
- * VAT is EXEMPT (see the guard below): `tax/vat-syntax.ts#validateVat` is already the authoritative,
- * checksum-based syntax check for that one scheme, wired into `clients.service.ts`. Its own failure
- * mode is "flag INVALID, treat the buyer as B2C, keep the record" — not a refusal — precisely because
- * a checksum-perfect-looking number can still turn out to be for a deregistered or non-existent
- * trader, which is VIES's question to answer, not a regex's. A generic pattern gate on top of that
- * would either duplicate it more weakly (DE is the only VAT fact with a declared `pattern` today,
- * `^DE\d{9}$` — strictly WEAKER than `validateVat`'s own DE branch, which additionally checks the
- * ISO 7064 Mod 11,10 checksum) or flatly contradict it (refusing here while the VAT-specific path
- * only warns, for a number that path already accepted as syntactically fine). So `pattern` is never
- * consulted for `scheme === 'VAT'`, in either write path — ownership of VAT syntax stays exclusively
- * with `vat-syntax.ts`.
+ * VAT is EXEMPT only where `tax/vat-syntax.ts#validateVat` has its own country-specific check — the
+ * countries in `VAT_SYNTAX_CHECKED_COUNTRIES`, exported by that file as the single source of the list
+ * (FR, IT, DE, ES, PL today). For those, `validateVat` is already the authoritative, checksum-based
+ * syntax check, wired into `clients.service.ts`. Its own failure mode is "flag INVALID, treat the
+ * buyer as B2C, keep the record" — not a refusal — precisely because a checksum-perfect-looking number
+ * can still turn out to be for a deregistered or non-existent trader, which is VIES's question to
+ * answer, not a regex's. A generic pattern gate on top of that would either duplicate it more weakly
+ * (DE declares `^DE\d{9}$`, strictly WEAKER than `validateVat`'s own DE branch, which additionally
+ * checks the ISO 7064 Mod 11,10 checksum) or flatly contradict it (refusing here while the VAT-specific
+ * path only warns, for a number that path already accepted as syntactically fine). So `pattern` is
+ * never consulted for VAT in those countries, in either write path.
+ *
+ * Every OTHER country falls into `validateVat`'s structural-only `default` branch, which accepts
+ * anything: nothing owns its VAT syntax, so a declared VAT `pattern` there is enforced exactly like any
+ * other scheme's. The case that made this exemption narrower (imagepit/invoicerr#2, 2026-12-04): Japan's
+ * registration number (適格請求書発行事業者登録番号) is the JP `VAT` scheme, declared `^T\d{13}$`,
+ * and "T12345-678" was saved on a Japanese company because this file skipped every VAT pattern.
  */
 import { BadRequestException } from '@nestjs/common';
 
 import prisma from '@/prisma/prisma.service';
+
+import { VAT_SYNTAX_CHECKED_COUNTRIES } from '../tax/vat-syntax';
 
 /** DECISION 4 above — the trimmed value tried first, a whitespace/dash-stripped one only as a
  *  fallback. Never mutates `value`; only decides whether it PASSES, the same contract this function
@@ -91,8 +99,6 @@ export async function assertIdentifierValueMatchesPattern({
   value,
   previousValue,
 }: IdentifierPatternCheckInput): Promise<void> {
-  if (scheme === 'VAT') return; // see this file's header — vat-syntax.ts owns VAT syntax exclusively
-
   const trimmed = value.trim();
   if (!trimmed) return; // presence is `required`'s concern (enforced client-side today), not this one's
 
@@ -100,6 +106,9 @@ export async function assertIdentifierValueMatchesPattern({
 
   const iso = (countryCode ?? '').trim().toUpperCase();
   if (!iso) return; // no country to resolve a requirement against — nothing to enforce
+
+  // See this file's header: vat-syntax.ts owns VAT syntax for these countries, and only these.
+  if (scheme === 'VAT' && VAT_SYNTAX_CHECKED_COUNTRIES.includes(iso)) return;
 
   const fact = await prisma.countryIdentifierRequirement.findUnique({
     where: { countryCode_scheme: { countryCode: iso, scheme } },

@@ -184,8 +184,29 @@ describe('toUblNote', () => {
   });
 });
 
+describe('resolveInvoiceNotes -- Japan, against the real shipped data (imagepit/invoicerr#2)', () => {
+  const jp = defaultMentionsCatalog.fileFor('JP');
+
+  it('emits exactly the reduced-rate legend, citing 消費税法 第五十七条の四 第一項第三号', () => {
+    const notes = resolveInvoiceNotes(jp, new Date('2026-12-04'));
+    expect(notes).toEqual([
+      { subjectCode: undefined, text: '※は軽減税率対象', legalRef: '消費税法 第五十七条の四 第一項第三号' },
+    ]);
+  });
+
+  it('prints nothing before the qualified invoice system started (2023-10-01)', () => {
+    expect(resolveInvoiceNotes(jp, new Date('2023-09-30'))).toEqual([]);
+    expect(resolveInvoiceNotes(jp, new Date('2023-10-01'))).toHaveLength(1);
+  });
+
+  it('carries no registration number: notes resolve from the country and the date only (plan v5)', () => {
+    const notes = resolveInvoiceNotes(jp, new Date('2026-12-04'));
+    expect(notes.some((n) => /T\d{13}|登録番号/.test(n.text))).toBe(false);
+  });
+});
+
 describe('data/all.ts -- the shipped catalog', () => {
-  it('loads exactly France today', () => {
-    expect(ALL_MENTIONS_FILES.map((f) => f.countryCode)).toEqual(['FR']);
+  it('loads exactly France and Japan today', () => {
+    expect(ALL_MENTIONS_FILES.map((f) => f.countryCode)).toEqual(['FR', 'JP']);
   });
 });

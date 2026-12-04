@@ -9,9 +9,10 @@ describe('resolveCorrectionRoutesForCountry', () => {
   });
 
   it('returns undefined for a country with no shipped file — the honest-refusal case a caller turns into a NAMED 404', () => {
-    // JP has never had a correction-routes file — a clean "not covered" stand-in (BE's own file,
-    // added in lot 1, was later removed by the 5-country prune, 2026-09-10, so it would work too).
-    expect(resolveCorrectionRoutesForCountry('JP')).toBeUndefined();
+    // BR has never had a correction-routes file — a clean "not covered" stand-in (JP was the
+    // stand-in until imagepit/invoicerr#2 gave it a file; BE's own file, added in lot 1, was later
+    // removed by the 5-country prune, 2026-09-10, so it would work too).
+    expect(resolveCorrectionRoutesForCountry('BR')).toBeUndefined();
   });
 
   it('is case-insensitive on the country code, same convention as every other country-is-data catalog here', () => {

@@ -14,6 +14,7 @@ import {
   assertIdentifiersMatchPatterns,
   assertIdentifierValueMatchesPattern,
 } from './validate-identifier-value';
+import { VAT_SYNTAX_CHECKED_COUNTRIES } from '../tax/vat-syntax';
 
 vi.mock('@/prisma/prisma.service', () => ({
   __esModule: true,
@@ -226,13 +227,58 @@ describe('assertIdentifierValueMatchesPattern', () => {
     expect(findRequirement).not.toHaveBeenCalled();
   });
 
-  describe('VAT is exempt — tax/vat-syntax.ts owns VAT syntax exclusively', () => {
+  describe('VAT is exempt where tax/vat-syntax.ts has its own check (VAT_SYNTAX_CHECKED_COUNTRIES)', () => {
     it('never even asks the catalog for scheme "VAT", regardless of what pattern DE declares', async () => {
       // DE VAT declares `^DE\d{9}$` in the real catalog — a value that fails even that weaker
       // regex must still never be refused HERE; `clients.service.ts`'s own `validateVat` call is
       // the one and only gate for this scheme, with its own "warn, don't refuse" failure mode.
       await expect(
         assertIdentifierValueMatchesPattern({ countryCode: 'DE', scheme: 'VAT', value: 'not-a-vat-number' }),
+      ).resolves.toBeUndefined();
+      expect(findRequirement).not.toHaveBeenCalled();
+    });
+
+    it('exempts exactly the countries validateVat routes to a country-specific check', () => {
+      expect([...VAT_SYNTAX_CHECKED_COUNTRIES].sort()).toEqual(['DE', 'ES', 'FR', 'IT', 'PL']);
+    });
+
+    // imagepit/invoicerr#2: Japan's registration number is the JP `VAT` scheme, and validateVat has
+    // no JP branch (its `default` accepts anything), so the declared pattern is the only gate.
+    const JP_VAT_FACT = {
+      pattern: '^T\\d{13}$',
+      label: 'Registration number (T-number)',
+      helpText: 'T followed by 13 digits (e.g. T1234567890123)',
+    };
+
+    it('refuses a JP registration number that is not "T" plus 13 digits', async () => {
+      findRequirement.mockResolvedValue(JP_VAT_FACT);
+      const attempt = assertIdentifierValueMatchesPattern({
+        countryCode: 'JP',
+        scheme: 'VAT',
+        value: 'T12345-678',
+      });
+      await expect(attempt).rejects.toBeInstanceOf(BadRequestException);
+      await expect(attempt).rejects.toThrow(/T followed by 13 digits.*"T12345-678"/);
+      expect(findRequirement).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { countryCode_scheme: { countryCode: 'JP', scheme: 'VAT' } } }),
+      );
+    });
+
+    it('accepts a JP registration number of "T" plus 13 digits', async () => {
+      findRequirement.mockResolvedValue(JP_VAT_FACT);
+      await expect(
+        assertIdentifierValueMatchesPattern({ countryCode: 'JP', scheme: 'VAT', value: 'T1234567890123' }),
+      ).resolves.toBeUndefined();
+    });
+
+    it('never re-checks an unchanged JP registration number (DECISION 2)', async () => {
+      await expect(
+        assertIdentifierValueMatchesPattern({
+          countryCode: 'JP',
+          scheme: 'VAT',
+          value: 'T12345-678',
+          previousValue: 'T12345-678',
+        }),
       ).resolves.toBeUndefined();
       expect(findRequirement).not.toHaveBeenCalled();
     });

@@ -3,6 +3,14 @@ import type { TFunction } from "i18next"
 
 import { isValidPostalCode } from "@/lib/postal-code"
 
+// The countries whose VAT syntax backend/src/modules/documents/tax/vat-syntax.ts already checks with
+// its own country-specific branch. That file's `VAT_SYNTAX_CHECKED_COUNTRIES` is the source of this
+// list (the frontend cannot import backend code); keep the two in step. Only these countries' VAT is
+// exempt from the declared `pattern` check, exactly as on the server
+// (country-identifiers/validate-identifier-value.ts) - Japan's registration number `^T\d{13}$`, for
+// one, is checked like any other scheme (imagepit/invoicerr#2).
+const VAT_SYNTAX_CHECKED_COUNTRIES: readonly string[] = ["FR", "IT", "DE", "ES", "PL"]
+
 /** The phone number shape every form accepts (client contact, client phone, company phone). */
 export const PHONE_PATTERN = /^[+]?[0-9\s\-()]{8,20}$/
 
@@ -161,7 +169,12 @@ export function buildClientSchema(
           })
           continue
         }
-        if (!req.pattern || req.scheme === "VAT") continue
+        if (!req.pattern) continue
+        if (
+          req.scheme === "VAT" &&
+          VAT_SYNTAX_CHECKED_COUNTRIES.includes((val.countryCode ?? "").toUpperCase())
+        )
+          continue
         if (!value || value.trim() === "") continue
         if (value === originalIdentifierValues.get(req.scheme)) continue
         let matches = true

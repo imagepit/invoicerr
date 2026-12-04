@@ -68,9 +68,10 @@ describe('country-policy/data — the shipped FR/DE/IT/PL/PT files', () => {
   // Re-pinned by the 5-country prune (2026-09-10): this mechanism now ships exactly the five kept
   // countries. US, HU and every other country ever added were `git rm`'d along with their
   // data/xx.json.
-  it('loads exactly the six kept countries', () => {
+  // JP added by imagepit/invoicerr#2.
+  it('loads exactly the seven shipped countries', () => {
     const codes = ALL_COUNTRY_POLICY_FILES.map((f) => f.countryCode).sort();
-    expect(codes).toEqual(['DE', 'DZ', 'FR', 'IT', 'PL', 'PT']);
+    expect(codes).toEqual(['DE', 'DZ', 'FR', 'IT', 'JP', 'PL', 'PT']);
   });
 
   it('FR — the reference jurisdiction every test fixture company uses — declares a rule for EVERY native action the core exposes today', () => {
@@ -151,6 +152,9 @@ describe('country-policy/data — the shipped FR/DE/IT/PL/PT files', () => {
   it('every draft-only delete is also narrowed to "draft" by the policy itself', () => {
     for (const file of ALL_COUNTRY_POLICY_FILES) {
       for (const typeId of ['invoice', 'quote', 'credit-note', 'purchase-order']) {
+        // A file that does not offer the type at all (JP has no purchase order, imagepit/invoicerr#2)
+        // has no delete rule to narrow.
+        if (!(file.documentTypes ?? []).includes(typeId)) continue;
         expect(file.rules.find((r) => r.typeId === typeId && r.actionId === 'delete')?.statuses).toEqual([
           'draft',
         ]);
@@ -162,7 +166,7 @@ describe('country-policy/data — the shipped FR/DE/IT/PL/PT files', () => {
     // Every one of the five kept countries (FR/DE/IT/PL/PT) sources this narrowing today — the
     // longer list this test used to carry (BE/NL/AT/EE/GR/CY/…) was removed by the
     // 5-country prune (2026-09-10) along with those countries' own data/xx.json files.
-    const COUNTRIES_WITH_SOURCED_SAVE_DRAFT_NARROWING = ['FR', 'DE', 'IT', 'PL', 'PT', 'DZ'];
+    const COUNTRIES_WITH_SOURCED_SAVE_DRAFT_NARROWING = ['FR', 'DE', 'IT', 'PL', 'PT', 'DZ', 'JP'];
     const isKnownNarrowing = (countryCode: string, typeId: string, actionId: string) =>
       (typeId === 'invoice' &&
         actionId === 'save-draft' &&
@@ -239,9 +243,9 @@ describe('country-policy/data — FR rules promoted to "legal" (2026-09-01)', ()
 // Re-scoped by the 5-country prune (2026-09-10): ES and MX were removed along with their
 // data/xx.json — this block now pins DE/IT/PL only, the three additions that survived the prune.
 describe('country-policy/data — DE/IT/PL added by the 2026-09-03 sourcing pass', () => {
-  it('the catalog now covers exactly the six kept countries (DE/DZ/FR/IT/PL/PT)', () => {
+  it('the catalog now covers exactly the seven shipped countries (DE/DZ/FR/IT/JP/PL/PT)', () => {
     const codes = ALL_COUNTRY_POLICY_FILES.map((f) => f.countryCode).sort();
-    expect(codes).toEqual(['DE', 'DZ', 'FR', 'IT', 'PL', 'PT']);
+    expect(codes).toEqual(['DE', 'DZ', 'FR', 'IT', 'JP', 'PL', 'PT']);
   });
 
   it('PL invoice.save-draft cites the Podręcznik KSeF verbatim: a file sent to KSeF cannot be edited, only corrected by a new faktura korygująca', () => {

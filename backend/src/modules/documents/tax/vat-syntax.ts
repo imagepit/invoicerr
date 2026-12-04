@@ -276,6 +276,18 @@ function validateEsVat(value: string): IdentifierValidationResult {
   };
 }
 
+/**
+ * The countries `validateVat` below routes to a country-specific check (a checksum, or a fixed shape
+ * such as IT + 11 digits) instead of its structural-only `default` branch. The single source of that
+ * list: `country-identifiers/validate-identifier-value.ts` skips a declared VAT `pattern` only for
+ * these countries, because this file already owns their VAT syntax; every other country's VAT
+ * `pattern` (Japan's registration number, `^T\\d{13}$`) is enforced at save time like any other
+ * scheme's. The frontend's two pre-save echoes (`frontend/src/lib/client-schema.ts`,
+ * `settings/_components/company.settings.tsx`) cannot import backend code and repeat this list; keep
+ * them in step when a `case` is added to or removed from the switch below.
+ */
+export const VAT_SYNTAX_CHECKED_COUNTRIES: readonly string[] = ['FR', 'IT', 'DE', 'ES', 'PL'];
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Generic VAT dispatcher (routes by country prefix in the VAT number)
 // ─────────────────────────────────────────────────────────────────────────────

@@ -21,7 +21,6 @@
     "IE": { "providers": ["ie-cro", "eu-vies"] },
     "IL": { "providers": ["il-registrar"] },
     "IN": { "noteKey": "companyLookup.notes.IN" },
-    "JP": { "noteKey": "companyLookup.notes.JP" },
     "LI": { "providers": ["ch-zefix"] },
     "LT": { "providers": ["eu-vies"], "noteKey": "companyLookup.notes.LT" },
     "LU": { "providers": ["eu-vies"], "noteKey": "companyLookup.notes.LU" },
