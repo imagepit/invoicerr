@@ -11,10 +11,17 @@ IMAGEPIT-specific.
 | Branch | Role | Who writes to it |
 | --- | --- | --- |
 | `dev` | A pure copy of upstream `invoicerr-app/invoicerr` `dev`. Only ever fast-forwarded. | `imagepit/sync-upstream.sh` |
-| `imagepit` | Integration branch for the Japan work. **The fork's default branch**: pull requests target it. | Reviewed PRs, and the upstream merge from `dev` |
-| `invoicerr-release` | Cut from `imagepit`, plus the deployment files in `deploy/imagepit/`. | Release work |
+| `imagepit-main` | Integration branch for the Japan work. **The fork's default branch**: pull requests target it. | Reviewed PRs, and the upstream merge from `dev` |
+| `invoicerr-release` | Cut from `imagepit-main`, plus the deployment files in `deploy/imagepit/`. | Release work |
 
 Argo CD reads only the Helm chart and `deploy/imagepit/` from `invoicerr-release`.
+
+**Why `imagepit-main` and not `imagepit`.** Orca names every worktree branch in this repository
+`imagepit/<task>` (the Git user name as prefix). Git stores branches as paths, so a branch called
+`imagepit` and a branch called `imagepit/issue-1-local-docker` cannot exist side by side, locally or
+on GitHub: creating one fails with `cannot lock ref 'refs/heads/imagepit'`. This was hit on
+2026-12-04 by the first run of the sync script, and the integration branch was renamed to
+`imagepit-main`. Never create a branch named exactly `imagepit` here.
 
 Never commit to `dev`: the sync script refuses to fast-forward a `dev` that has commits upstream does
 not, and stops there.
@@ -36,7 +43,7 @@ bash imagepit/sync-upstream.sh
 ```
 
 It adds the `upstream` remote if missing, fast-forwards `dev` to `upstream/dev` (stopping if it cannot),
-merges `dev` into `imagepit` (stopping on a conflict and leaving the merge for you to resolve), and
+merges `dev` into `imagepit-main` (stopping on a conflict and leaving the merge for you to resolve), and
 prints the `git push` commands. It never pushes. Run it from a clean working tree; it also works from
 a linked worktree.
 

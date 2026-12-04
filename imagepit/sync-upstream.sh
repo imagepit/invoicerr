@@ -6,7 +6,7 @@
 #   1. Registers the `upstream` remote (invoicerr-app/invoicerr) if it is missing.
 #   2. Fast-forwards local `dev` to `upstream/dev`. `dev` is a pure copy of upstream: if it cannot
 #      fast-forward, someone committed to it, and this script stops instead of merging.
-#   3. Merges `dev` into local `imagepit`. On a conflict it stops and leaves the merge in progress
+#   3. Merges `dev` into local `imagepit-main`. On a conflict it stops and leaves the merge in progress
 #      for you to resolve.
 #   4. Prints the push commands to run once you have checked the result. It never pushes.
 #
@@ -17,7 +17,7 @@ set -euo pipefail
 UPSTREAM_URL="https://github.com/invoicerr-app/invoicerr.git"
 UPSTREAM_BRANCH="dev"
 MIRROR_BRANCH="dev"
-INTEGRATION_BRANCH="imagepit"
+INTEGRATION_BRANCH="imagepit-main"
 
 die() { echo "ERROR: $*" >&2; exit 1; }
 step() { echo; echo "==> $*"; }
