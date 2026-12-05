@@ -27,6 +27,7 @@ import { DocumentTypeDescriptor } from '../descriptors/types';
 import { findOwnedDocument, findOwnedDocumentsByIds } from '../persistence';
 import { rowIdOf } from '../row-selection/row-selection';
 import { ComputeTotalsOptions, computeDocumentTotals, DocumentTotals } from './compute-totals';
+import { isTaxRoundingMode, TAX_ROUNDING_DATA_KEY } from './tax-rounding';
 
 /** The descriptor a linked credit note is priced (and its corrected rows rendered) with: the
  *  INVOICE's. See this file's own header. */
@@ -84,6 +85,13 @@ export function linkedCreditNotePricingData(
     // exactly as it routed the invoice.
     ...(invoiceData.buyerReference !== undefined ? { buyerReference: invoiceData.buyerReference } : {}),
     ...(notes ? { notes } : {}),
+    // imagepit/invoicerr#3 - the VAT rounding mode follows the corrected INVOICE, never the note's own
+    // recorded one (which is the company's setting when the note was saved): crediting a whole invoice
+    // must take off exactly the VAT the invoice charged, even after the company switched modes. An
+    // invoice with no recorded mode leaves the key absent, i.e. HALF_UP, exactly as before.
+    ...(isTaxRoundingMode(invoiceData[TAX_ROUNDING_DATA_KEY])
+      ? { [TAX_ROUNDING_DATA_KEY]: invoiceData[TAX_ROUNDING_DATA_KEY] }
+      : {}),
     lines: selectCorrectedInvoiceLines(noteData, invoiceData),
   };
 }

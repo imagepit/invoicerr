@@ -3,6 +3,11 @@ import type { PartyIdentifier } from "./client"
 
 export type CompanyRole = "OWNER" | "ADMIN" | "MEMBER"
 
+/** How the VAT of one rate's aggregated base is rounded to a whole minor unit - mirrors the backend's
+ *  `documents/totals/tax-rounding.ts#TaxRoundingMode` (imagepit/invoicerr#3). */
+export type TaxRoundingMode = "FLOOR" | "HALF_UP" | "CEIL"
+export const TAX_ROUNDING_MODES: readonly TaxRoundingMode[] = ["FLOOR", "HALF_UP", "CEIL"]
+
 export interface CompanyMembership {
   id: string
   name: string
@@ -94,6 +99,13 @@ export interface Company {
   quoteDueMode?: string | null
   invoiceDueDays?: number | null
   invoiceDueMode?: string | null
+  /** imagepit/invoicerr#3 - the company's OWN choice of how each rate's VAT is rounded; null means
+   *  "follow my country's default". See backend's Company.taxRoundingMode schema.prisma comment. */
+  taxRoundingMode?: TaxRoundingMode | null
+  /** The mode a new document of this company is saved with: `taxRoundingMode`, else the country's
+   *  default (`countries/data/<cc>.json#taxRounding`), else HALF_UP. Read-only, computed by
+   *  `company.service.ts#getCompanyInfo`. */
+  resolvedTaxRoundingMode?: TaxRoundingMode
   /** Issue #603 - whether this company's country requires a validation-code scheme on its own
    *  documents (e.g. Portugal's ATCUD, Decreto-Lei n.º 28/2019 art. 7.º n.º 3 / Portaria n.º
    *  195/2020) - computed backend-side from the country's own `documentValidationCode` fact

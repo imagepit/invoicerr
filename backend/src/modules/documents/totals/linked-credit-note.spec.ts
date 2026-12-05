@@ -250,3 +250,73 @@ describe('sendDocumentInstanceEmail - a linked credit note', () => {
     expect(body).toContain('for a total of 648.00');
   });
 });
+
+/**
+ * imagepit/invoicerr#3 - a linked credit note's VAT is rounded with the corrected INVOICE's recorded
+ * mode. 567 JPY x 7 at 8% is 317.52 of VAT: 317 rounded down, 318 rounded half up. Crediting a whole
+ * FLOOR invoice must take off 317, not 318.
+ */
+describe('the VAT rounding mode of a linked credit note (imagepit/invoicerr#3)', () => {
+  function japaneseInvoiceData(extra: Record<string, unknown> = {}): Record<string, unknown> {
+    return {
+      client: 'client-jp',
+      issueDate: '2026-12-04',
+      currency: 'JPY',
+      lines: [
+        { $rowId: 'row-jp-std-0001', description: 'Standard', quantity: 3, unitPrice: 1234, vatRate: '10' },
+        { $rowId: 'row-jp-red-0002', description: 'Reduced', quantity: 7, unitPrice: 567, vatRate: '8' },
+      ],
+      ...extra,
+    };
+  }
+  const wholeNote = (extra: Record<string, unknown> = {}): Record<string, unknown> => ({
+    invoice: 'invoice-jp',
+    correctedLines: ['row-jp-std-0001', 'row-jp-red-0002'],
+    issueDate: '2026-12-05',
+    currency: 'JPY',
+    lines: [],
+    ...extra,
+  });
+  const vat8 = (data: Record<string, unknown>) =>
+    computeDocumentTotals(INVOICE_DESCRIPTOR, data).vatBreakdown.find((e) => e.ratePercent === 8)?.vatMinor;
+
+  it("credits a whole FLOOR invoice with the invoice's own VAT (317), even when the note itself recorded HALF_UP", () => {
+    const invoiceData = japaneseInvoiceData({ taxRoundingMode: 'FLOOR' });
+    const pricing = linkedCreditNotePricingData(wholeNote({ taxRoundingMode: 'HALF_UP' }), invoiceData);
+    expect(pricing.taxRoundingMode).toBe('FLOOR');
+    const invoiceTotals = computeDocumentTotals(INVOICE_DESCRIPTOR, invoiceData);
+    const noteTotals = computeDocumentTotals(INVOICE_DESCRIPTOR, pricing);
+    expect(vat8(pricing)).toBe(317);
+    expect(noteTotals.vatBreakdown).toEqual(invoiceTotals.vatBreakdown);
+    expect(noteTotals.vatMinor).toBe(687);
+    expect(noteTotals.grossMinor).toBe(invoiceTotals.grossMinor);
+    expect(noteTotals.grossMinor).toBe(8358);
+  });
+
+  it('carries CEIL the same way', () => {
+    const pricing = linkedCreditNotePricingData(
+      wholeNote(),
+      japaneseInvoiceData({ taxRoundingMode: 'CEIL' }),
+    );
+    expect(pricing.taxRoundingMode).toBe('CEIL');
+    expect(computeDocumentTotals(INVOICE_DESCRIPTOR, pricing).vatMinor).toBe(689);
+  });
+
+  it('leaves the mode out for an invoice that recorded none (HALF_UP, as before), whatever the note recorded', () => {
+    const pricing = linkedCreditNotePricingData(
+      wholeNote({ taxRoundingMode: 'FLOOR' }),
+      japaneseInvoiceData(),
+    );
+    expect('taxRoundingMode' in pricing).toBe(false);
+    expect(vat8(pricing)).toBe(318);
+    expect(computeDocumentTotals(INVOICE_DESCRIPTOR, pricing).grossMinor).toBe(8359);
+  });
+
+  it('leaves the existing EUR fixture untouched (no mode key)', () => {
+    const pricing = linkedCreditNotePricingData(
+      creditNote().data as Record<string, unknown>,
+      INVOICE.data as Record<string, unknown>,
+    );
+    expect('taxRoundingMode' in pricing).toBe(false);
+  });
+});

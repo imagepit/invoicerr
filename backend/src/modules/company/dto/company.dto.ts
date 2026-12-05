@@ -78,6 +78,11 @@ export class EditCompanyDto {
   quoteDueMode?: string | null;
   invoiceDueDays?: number | null;
   invoiceDueMode?: string | null;
+  /** imagepit/invoicerr#3 - how the VAT of each rate is rounded: "FLOOR", "HALF_UP" or "CEIL". Null/empty
+   *  clears it back to the country's default (`countries/data/<cc>.json#taxRounding`, then HALF_UP);
+   *  absent leaves it untouched. Validated in `documents/totals/tax-rounding.ts#normalizeTaxRoundingModeInput`
+   *  (called from `company.service.ts#pickCompanyInput`): any other value is a 400, never stored. */
+  taxRoundingMode?: string | null;
   /** Values for the attributes the company's country declares in its `companyProfile` section, e.g.
    *  `{ "sizeCategory": "SME" }`. A key set to null or "" is cleared; `null` clears them all. An
    *  attribute or value the country does not declare is refused with a 400. */

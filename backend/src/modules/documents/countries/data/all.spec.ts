@@ -602,3 +602,62 @@ describe('countries/data: the reporting section is checked at load time', () => 
     expect(() => loadComposedCountryFilesFrom(tmpDir)).toThrow(/"facts" is no longer a reporting shape/);
   });
 });
+
+// imagepit/invoicerr#3: the country's default rounding of the per-rate VAT amount.
+describe('countries/data: the taxRounding section is checked at load time', () => {
+  let tmpDir: string;
+
+  beforeEach(() => {
+    tmpDir = mkdtempSync(join(tmpdir(), 'countries-data-tax-rounding-'));
+  });
+
+  afterEach(() => {
+    rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  const provenance = { kind: 'legal', sourceText: 'Fixture statutory text.', sourceCheckedAt: '2026-12-04' };
+
+  function writeSection(taxRounding: Record<string, unknown>): void {
+    writeFileSync(join(tmpDir, 'zz.json'), JSON.stringify({ countryCode: 'ZZ', taxRounding }), 'utf-8');
+  }
+
+  it('loads a section with a known mode and a provenance', () => {
+    writeSection({ countryCode: 'ZZ', defaultMode: 'CEIL', provenance });
+
+    const [zz] = loadComposedCountryFilesFrom(tmpDir);
+
+    expect(zz.taxRounding?.defaultMode).toBe('CEIL');
+  });
+
+  it('refuses a mode no rounding function knows', () => {
+    writeSection({ countryCode: 'ZZ', defaultMode: 'BANKERS', provenance });
+
+    expect(() => loadComposedCountryFilesFrom(tmpDir)).toThrow(/taxRounding.defaultMode.*"BANKERS"/);
+  });
+
+  it('refuses a section with no provenance', () => {
+    writeSection({ countryCode: 'ZZ', defaultMode: 'FLOOR' });
+
+    expect(() => loadComposedCountryFilesFrom(tmpDir)).toThrow(/no valid provenance/);
+  });
+
+  it('refuses a section whose countryCode disagrees with the file', () => {
+    writeSection({ countryCode: 'YY', defaultMode: 'FLOOR', provenance });
+
+    expect(() => loadComposedCountryFilesFrom(tmpDir)).toThrow(
+      /"taxRounding.countryCode" \("YY"\) must match/,
+    );
+  });
+
+  it('every shipped section has a known mode and a legal or unverified provenance; Japan defaults to FLOOR', () => {
+    const shipped = ALL_COMPOSED_COUNTRY_FILES.filter((view) => view.taxRounding !== undefined);
+    for (const view of shipped) {
+      expect(['FLOOR', 'HALF_UP', 'CEIL']).toContain(view.taxRounding?.defaultMode);
+      expect(['legal', 'unverified']).toContain(view.taxRounding?.provenance.kind);
+    }
+    expect(shipped.map((view) => view.countryCode)).toEqual(['JP']);
+    expect(
+      ALL_COMPOSED_COUNTRY_FILES.find((view) => view.countryCode === 'JP')?.taxRounding?.defaultMode,
+    ).toBe('FLOOR');
+  });
+});

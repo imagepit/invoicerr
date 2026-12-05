@@ -65,6 +65,7 @@ import { assertValidCompanyLawSection } from '../../company-law/schema';
 import { assertValidCashRecordingSection } from '../../payment-ledger/cash-recording-schema';
 import { assertProfileConditionIsDeclared, assertValidCompanyProfile } from '../../company-profile/schema';
 import { assertValidCodeLists } from '../../code-lists/schema';
+import { assertValidTaxRoundingSection } from '../../totals/tax-rounding';
 
 const COUNTRY_FILE_PATTERN = /^[a-z]{2}\.json$/;
 
@@ -205,6 +206,16 @@ function validateVatCurrencySection(
   if (!vatCurrency) return;
   assertSectionCountryCode(vatCurrency, 'vatCurrency', ctx);
   assertValidVatCurrencyRule(vatCurrency, `${filePath}#vatCurrency`);
+}
+
+function validateTaxRoundingSection(
+  taxRounding: ComposedCountryView['taxRounding'],
+  ctx: LoadContext,
+  filePath: string,
+): void {
+  if (!taxRounding) return;
+  assertSectionCountryCode(taxRounding, 'taxRounding', ctx);
+  assertValidTaxRoundingSection(taxRounding, `${filePath}#taxRounding`);
 }
 
 function validateChannelPolicySection(
@@ -409,6 +420,7 @@ function loadCountryFile(dir: string, code: string): ComposedCountryView {
   validateVatRatesSection(parsed.vatRates, ctx, filePath);
   validateTaxSystemSection(parsed.taxSystem, ctx, filePath);
   validateVatCurrencySection(parsed.vatCurrency, ctx, filePath);
+  validateTaxRoundingSection(parsed.taxRounding, ctx, filePath);
   validateCompanyProfileSection(parsed.companyProfile, ctx, filePath);
   validateCodeListsSection(parsed.codeLists, ctx, filePath);
   validateChannelPolicySection(parsed.channelPolicy, parsed.companyProfile, ctx, filePath);

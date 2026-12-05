@@ -2449,6 +2449,16 @@
             "destination": "The customer's country — over €10,000, or I opted in (One-Stop-Shop)"
           }
         },
+        "taxRoundingMode": {
+          "label": "Rounding of the VAT amount",
+          "description": "How the VAT of each rate is rounded to a whole unit of your currency, once per document on the total of that rate. Leave on your country's default unless your accounting uses another method. A document keeps the method it was saved with: changing this never changes an invoice already issued.",
+          "options": {
+            "default": "My country's default",
+            "FLOOR": "Round down",
+            "HALF_UP": "Round half up",
+            "CEIL": "Round up"
+          }
+        },
         "language": {
           "label": "Default document language",
           "description": "The language used for a client's PDFs and emails when that client has no document language of its own set. Leave on Automatic to keep using English."

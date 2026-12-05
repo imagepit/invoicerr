@@ -2,6 +2,7 @@ import { DocumentTypeDescriptor, DocumentFieldDescriptor } from '../descriptors/
 import { toMinor } from '@/utils/financial';
 import { defaultVatRateCatalog, findVatRateById } from '../vat-rates/registry';
 import { ServerMessage, serverMessage } from '../messages/server-message';
+import { roundTaxAmount, taxRoundingModeOf } from './tax-rounding';
 
 export interface LineTotal {
   index: number;
@@ -83,6 +84,10 @@ export interface ComputeTotalsOptions {
  *   the invoice itself shows the VAT total per rate, not per line.
  * - Individual LineTotal.vatMinor is indicative (rounded per line for display), but the official
  *   VAT sum comes from VatBreakdownEntry, which is aggregated.
+ * - That one per-rate rounding follows `data.taxRoundingMode` (FLOOR / HALF_UP / CEIL), the mode
+ *   recorded on the document when it was saved (`./tax-rounding.ts`'s own header). A document with
+ *   none recorded rounds HALF_UP, i.e. `Math.round`, exactly as before the mode existed. The
+ *   indicative per-line figure above is never affected.
  *
  * ## Field detection (generic, not hardcoded)
  * - Finds every `kind: 'array'` field in the descriptor whose subfields contain AT LEAST one
@@ -264,11 +269,14 @@ export function computeDocumentTotals(
   let totalNetMinor = 0;
   let totalVatMinor = 0;
 
+  // The ONE rounding the mode applies to - see this file's own header and `./tax-rounding.ts`.
+  const taxRoundingMode = taxRoundingModeOf(data);
+
   // First, compute VAT for each rate on the aggregated base
   for (const rateStr of Object.keys(rateToBase).sort((a, b) => Number(a) - Number(b))) {
     const ratePercent = Number(rateStr);
     const baseMinor = rateToBase[rateStr];
-    const vatMinor = Math.round((baseMinor * ratePercent) / 100);
+    const vatMinor = roundTaxAmount((baseMinor * ratePercent) / 100, taxRoundingMode);
 
     vatBreakdown.push({ ratePercent, baseMinor, vatMinor });
     totalNetMinor += baseMinor;

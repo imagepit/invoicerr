@@ -27,6 +27,11 @@ import {
 } from '@/mail/system-email-templates';
 import { renderEmailTemplate } from '@/modules/documents/actions/email-template';
 import { formatDocumentNumber } from '@/modules/documents/numbering/format-number';
+import { defaultComposedCountryCatalog } from '@/modules/documents/countries/registry';
+import {
+  normalizeTaxRoundingModeInput,
+  resolveTaxRoundingMode,
+} from '@/modules/documents/totals/tax-rounding';
 import { periodKeyFor, resolveNumberFormatFor } from '@/modules/documents/numbering/company-number-format';
 import {
   extractTrailingNumber,
@@ -129,6 +134,7 @@ type PickedCompanyInput = Pick<
   | 'quoteDueMode'
   | 'invoiceDueDays'
   | 'invoiceDueMode'
+  | 'taxRoundingMode'
 >;
 
 /**
@@ -246,6 +252,7 @@ export function pickCompanyInput(
     quoteDueMode: normalizeDueMode('quoteDueMode', input.quoteDueMode),
     invoiceDueDays: normalizeDueDays('invoiceDueDays', input.invoiceDueDays),
     invoiceDueMode: normalizeDueMode('invoiceDueMode', input.invoiceDueMode),
+    taxRoundingMode: normalizeTaxRoundingModeInput(input.taxRoundingMode),
   };
 }
 
@@ -270,6 +277,13 @@ export class CompanyService {
     return {
       ...result,
       documentValidationCode: defaultCountryPolicyCatalog.documentValidationCodeFor(countryCode) ?? null,
+      // imagepit/invoicerr#3 - the mode a NEW document of this company is saved with (its own choice,
+      // else the country's default, else HALF_UP), so the screen's live totals round the way the saved
+      // document will. `taxRoundingMode` itself (spread above) stays the raw choice, null included.
+      resolvedTaxRoundingMode: resolveTaxRoundingMode(
+        result.taxRoundingMode,
+        defaultComposedCountryCatalog.get(countryCode)?.taxRounding,
+      ),
       companyProfileAttributes: profileAttributes.map(
         ({ key, label, labelKey, help, helpTextKey, values, askedWhen, derived }) => ({
           key,

@@ -88,6 +88,9 @@ const UNDECLARED_DISTANCE_SALES_REGIME = "__undeclared__"
 const USE_DEFAULT_REVENUE_BASIS = "__default_basis__"
 const USE_DEFAULT_REVENUE_PERIOD = "__default_period__"
 const UNDECLARED_PROFILE_VALUE = "__undeclared__"
+/** imagepit/invoicerr#3 - same Radix workaround for the VAT rounding mode: "" (stored as null) means
+ *  "follow my country's default", a real choice, not a placeholder. */
+const USE_DEFAULT_TAX_ROUNDING = "__default_tax_rounding__"
 
 function rebaseDefaults<T extends FieldValues>(
   form: UseFormReturn<T>,
@@ -189,6 +192,9 @@ export default function CompanySettings() {
     // backend's Company.distanceSalesRegime comment). Same "empty stays empty, the backend decides
     // what that blocks" shape as invoiceTransportId below.
     distanceSalesRegime: z.string().optional(),
+    // imagepit/invoicerr#3 - "FLOOR", "HALF_UP", "CEIL", or "" for "follow my country's default"
+    // (stored as null). The backend refuses any other value.
+    taxRoundingMode: z.string().optional(),
     reportingProfile: z.record(z.string(), z.string().optional()).optional(),
     identifiers: z.array(z.object({ scheme: z.string(), value: z.string() })).optional(),
     companyLaw: z.object({
@@ -280,6 +286,7 @@ export default function CompanySettings() {
       description: "",
       exemptVat: false,
       distanceSalesRegime: "",
+      taxRoundingMode: "",
       reportingProfile: {},
       foundedAt: new Date(),
       currency: "",
@@ -353,6 +360,7 @@ export default function CompanySettings() {
         foundedAt: fromCalendarDate(data.foundedAt) ?? new Date(data.foundedAt),
         exemptVat: !!data.exemptVat,
         distanceSalesRegime: data.distanceSalesRegime ?? "",
+        taxRoundingMode: data.taxRoundingMode ?? "",
         reportingProfile: data.reportingProfile ?? {},
         remindersEnabled: !!data.remindersEnabled,
         iban: data.iban ?? "",
@@ -572,6 +580,8 @@ export default function CompanySettings() {
       // whose option lapsed, or that dropped back under the threshold) and puts sending a
       // cross-border B2C sale of goods back behind the backend's own named block.
       distanceSalesRegime: values.distanceSalesRegime?.trim() ? values.distanceSalesRegime : null,
+      // Same convention: "" is "follow my country's default", stored as null.
+      taxRoundingMode: values.taxRoundingMode?.trim() ? values.taxRoundingMode : null,
       // Same "empty means unset, stored as null" convention as referenceCurrency above — an IBAN is
       // never fabricated (see Company.iban's own schema.prisma comment), so leaving this blank must
       // stay indistinguishable from "never set one".
@@ -1360,6 +1370,48 @@ export default function CompanySettings() {
                         data-cy="company-distance-sales-regime-option-destination"
                       >
                         {t("settings.company.form.distanceSalesRegime.options.destination")}
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {/* imagepit/invoicerr#3 - how each rate's VAT is rounded once per document. A document
+                records the mode when it is saved, so changing this never changes an issued one. */}
+            <FormField
+              control={form.control}
+              name="taxRoundingMode"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel description={t("settings.company.form.taxRoundingMode.description")}>
+                    {t("settings.company.form.taxRoundingMode.label")}
+                  </FormLabel>
+                  <Select
+                    value={field.value?.trim() ? field.value : USE_DEFAULT_TAX_ROUNDING}
+                    onValueChange={(value) => field.onChange(value === USE_DEFAULT_TAX_ROUNDING ? "" : value)}
+                  >
+                    <FormControl>
+                      <SelectTrigger data-cy="company-tax-rounding-select">
+                        <SelectValue />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem
+                        value={USE_DEFAULT_TAX_ROUNDING}
+                        data-cy="company-tax-rounding-option-default"
+                      >
+                        {t("settings.company.form.taxRoundingMode.options.default")}
+                      </SelectItem>
+                      <SelectItem value="FLOOR" data-cy="company-tax-rounding-option-floor">
+                        {t("settings.company.form.taxRoundingMode.options.FLOOR")}
+                      </SelectItem>
+                      <SelectItem value="HALF_UP" data-cy="company-tax-rounding-option-half-up">
+                        {t("settings.company.form.taxRoundingMode.options.HALF_UP")}
+                      </SelectItem>
+                      <SelectItem value="CEIL" data-cy="company-tax-rounding-option-ceil">
+                        {t("settings.company.form.taxRoundingMode.options.CEIL")}
                       </SelectItem>
                     </SelectContent>
                   </Select>
