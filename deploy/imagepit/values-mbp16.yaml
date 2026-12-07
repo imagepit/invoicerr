@@ -1,0 +1,61 @@
+# IMAGEPIT values for the upstream chart (deploy/helm/invoicerr) on mbp16, read by application.yaml
+# as `$values/deploy/imagepit/values-mbp16.yaml`. Only what differs from the chart's own
+# values.yaml is set here; the chart's comments explain each key.
+
+image:
+  repository: ghcr.io/imagepit/invoicerr
+  # Rewritten by .github/workflows/imagepit-image.yml (`yq -i '.image.digest = ...'`) after each
+  # publish. A new digest here changes nothing in the cluster by itself: application.yaml has no
+  # automated sync, so the pods move only on a manual sync.
+  digest: sha256:14f85277479ce3c587a3f990544a681b7033fe2e3182ff011637dd009db9f41f
+
+# Created by hand before the first sync (README.md, "Secret invoicerr-env"). Holds DATABASE_URL,
+# BETTER_AUTH_SECRET and CREDENTIALS_ENCRYPTION_KEY for the chart, and POSTGRES_PASSWORD for
+# k8s/postgres.yaml.
+existingSecret: invoicerr-env
+
+# The chart's bundled Postgres is dev/kind-only by its own description: the database is
+# k8s/postgres.yaml (`invoicerr-postgres`), reached through DATABASE_URL in the Secret above.
+postgresql:
+  enabled: false
+
+app:
+  appUrl: "https://invoicerr.image-pit.com"
+  corsOrigins: "https://invoicerr.image-pit.com"
+  # cloudflared, then the api pod's own nginx: two proxies in front of Nest, the chart's default.
+  # To be confirmed after deploy against the client IP the app records (README.md, "After deploy").
+  trustProxyHops: "2"
+  extraEnv:
+    - name: DEFAULT_LOCALE
+      value: ja
+    # AGPL-3.0 section 13: the sidebar's source-code link points at this fork, not upstream.
+    - name: SOURCE_CODE_URL
+      value: https://github.com/imagepit/invoicerr
+
+# Issued documents are archived on the `documents` PVC (/data/documents-archive), not on S3.
+# local-path volumes are pinned to one node, so the api and worker pods that both mount this
+# ReadWriteOnce claim are scheduled onto that same node.
+archive:
+  storage: local
+
+documents:
+  inbound:
+    storage: local
+  persistence:
+    enabled: true
+    size: 10Gi
+    storageClassName: standard
+
+redis:
+  persistence:
+    enabled: true
+    storageClassName: standard
+
+ocr:
+  enabled: false
+
+# Traffic arrives through the dedicated tunnel (k8s/tunnel.yaml) straight at the `api` Service; the
+# shared tunnel controller is stopped, so an Ingress would route nothing. No cert-manager either:
+# TLS ends at Cloudflare.
+ingress:
+  enabled: false

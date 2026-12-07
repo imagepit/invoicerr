@@ -1,0 +1,65 @@
+# A Cloudflare Tunnel of Invoicerr's own, same shape as platform/seo-dashboard/k8s/tunnel.yaml. The
+# shared tunnel controller is stopped (DNS protection), so a new Ingress would route nothing: this
+# cloudflared connects straight to the chart's `api` Service instead (ingress.enabled: false in
+# values-mbp16.yaml). Anything but invoicerr.image-pit.com gets a 404.
+#
+# One deliberate difference from seo-dashboard: the tunnel authenticates with its run token
+# (TUNNEL_TOKEN, key `token` of the Secret `invoicerr-tunnel` in this namespace) instead of a
+# credentials.json plus the tunnel UUID in `config.yaml`. The tunnel is created only after merge
+# (README.md, with the cloudflare-ops skill), so its UUID cannot be written here beforehand; the
+# token carries it. The tunnel is locally managed (config_src: local), so cloudflared still routes
+# with the `ingress` rules of this ConfigMap.
+#
+# Cloudflare Access protects the hostname at the edge (README.md, "Cloudflare Access"). The
+# originRequest.access check of the seo-dashboard tunnel is deliberately not repeated here: it needs
+# the Access application's AUD tag, which does not exist until that application is created after
+# merge. Add it then, in its own reviewed change, if origin-side verification is wanted.
+#
+# To stop public access: set replicas to 0 and sync (README.md, "Stopping").
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: invoicerr-tunnel
+  namespace: invoicerr-tunnel
+data:
+  config.yaml: |
+    protocol: http2
+    metrics: 0.0.0.0:2000
+    ingress:
+      - hostname: invoicerr.image-pit.com
+        service: http://invoicerr-api.invoicerr.svc.cluster.local:80
+      - service: http_status:404
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: invoicerr-tunnel
+  namespace: invoicerr-tunnel
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: invoicerr-tunnel
+  template:
+    metadata:
+      labels:
+        app: invoicerr-tunnel
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: cloudflared
+          image: docker.io/cloudflare/cloudflared@sha256:a6be94f4f1c8099e26560097c16155037e23764ac60c1bfb1274a1bf3a01a096
+          args: ["tunnel", "--no-autoupdate", "--config", "/etc/cloudflared/config.yaml", "run"]
+          env:
+            - name: TUNNEL_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: invoicerr-tunnel
+                  key: token
+          readinessProbe:
+            httpGet: {path: /ready, port: 2000}
+          volumeMounts:
+            - {name: config, mountPath: /etc/cloudflared, readOnly: true}
+      volumes:
+        - name: config
+          configMap: {name: invoicerr-tunnel}

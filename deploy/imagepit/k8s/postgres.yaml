@@ -1,0 +1,87 @@
+# PostgreSQL 16 for Invoicerr. The chart's own bundled Postgres (postgresql.enabled) is documented by
+# the chart itself as dev/kind-only, so values-mbp16.yaml turns it off and points DATABASE_URL here.
+# The password comes from the Secret `invoicerr-env` (POSTGRES_PASSWORD), the same Secret the chart
+# reads DATABASE_URL from: see README.md for how it is created. The image digest is the one this
+# repository's own CI already pins for postgres:16.
+apiVersion: v1
+kind: Service
+metadata:
+  name: invoicerr-postgres
+  namespace: invoicerr
+  labels:
+    app: invoicerr-postgres
+spec:
+  selector:
+    app: invoicerr-postgres
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: invoicerr-postgres
+  namespace: invoicerr
+  labels:
+    app: invoicerr-postgres
+spec:
+  serviceName: invoicerr-postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      app: invoicerr-postgres
+  template:
+    metadata:
+      labels:
+        app: invoicerr-postgres
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: postgres
+          image: docker.io/library/postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
+          ports:
+            - name: postgres
+              containerPort: 5432
+          env:
+            - name: POSTGRES_USER
+              value: invoicerr
+            - name: POSTGRES_DB
+              value: invoicerr_db
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: invoicerr-env
+                  key: POSTGRES_PASSWORD
+            # A subdirectory of the mount, so initdb never meets a non-empty volume root.
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "invoicerr", "-d", "invoicerr_db"]
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            exec:
+              command: ["pg_isready", "-U", "invoicerr", "-d", "invoicerr_db"]
+            initialDelaySeconds: 30
+            periodSeconds: 15
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: standard
+        resources:
+          requests:
+            storage: 10Gi

@@ -1,0 +1,29 @@
+# Argo CD Application for Invoicerr on mbp16. Applied once by hand after merge (README.md); never
+# synced automatically, like the other applications on mbp16 (openpencil…): publishing an image and
+# recording its digest on invoicerr-release changes nothing until someone syncs.
+#
+# Two sources from the same branch: the upstream chart, rendered with this directory's values file
+# (`$values`), and k8s/ (namespaces, PostgreSQL, the dedicated tunnel). Multiple sources need
+# Argo CD 2.6+; mbp16 runs v2.9.0.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: invoicerr
+  namespace: argocd
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: invoicerr
+  sources:
+    - repoURL: https://github.com/imagepit/invoicerr.git
+      targetRevision: invoicerr-release
+      path: deploy/helm/invoicerr
+      helm:
+        releaseName: invoicerr
+        valueFiles:
+          - $values/deploy/imagepit/values-mbp16.yaml
+    - repoURL: https://github.com/imagepit/invoicerr.git
+      targetRevision: invoicerr-release
+      ref: values
+      path: deploy/imagepit/k8s

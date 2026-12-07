@@ -1,0 +1,12 @@
+# Two namespaces, deliberately: the app (`invoicerr`) and its public entry point
+# (`invoicerr-tunnel`). The shared backup restore (imagepit/platform#95) stops traffic by scaling a
+# whole namespace down, so the tunnel lives on its own and can be stopped without touching the data.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: invoicerr
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: invoicerr-tunnel
