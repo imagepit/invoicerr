@@ -173,6 +173,36 @@ describe('buildEmailTemplateParts', () => {
     expect(parts.recipientName).toBe('Jane Doe');
   });
 
+  // imagepit/invoicerr#4: a Japanese email addresses a company with 御中 and a person with 様.
+  describe('recipient honorific', () => {
+    const partsFor = (language: 'ja' | 'en', recipientType?: 'COMPANY' | 'INDIVIDUAL' | null) =>
+      buildEmailTemplateParts({
+        descriptor: quoteDescriptor,
+        displayNumber: null,
+        companyName: '株式会社サンプル商事',
+        totals: zeroTotals,
+        referenceLabels: { client: 'テスト工業株式会社' },
+        language,
+        recipientType,
+      });
+
+    it('appends 御中 to a company recipient in Japanese', () => {
+      expect(partsFor('ja', 'COMPANY').recipientName).toBe('テスト工業株式会社 御中');
+    });
+
+    it('appends 様 to an individual recipient in Japanese', () => {
+      expect(partsFor('ja', 'INDIVIDUAL').recipientName).toBe('テスト工業株式会社 様');
+    });
+
+    it('appends 様 when the recipient type is unknown', () => {
+      expect(partsFor('ja', null).recipientName).toBe('テスト工業株式会社 様');
+    });
+
+    it('appends no honorific in English', () => {
+      expect(partsFor('en', 'COMPANY').recipientName).toBe('テスト工業株式会社');
+    });
+  });
+
   it('omits recipientName entirely when the type has no field targeting "client" — a template using it degrades via renderEmailTemplate, not silently here', () => {
     const noClientDescriptor: DocumentTypeDescriptor = {
       id: 'credit-note',

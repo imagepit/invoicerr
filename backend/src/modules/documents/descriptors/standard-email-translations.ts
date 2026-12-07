@@ -54,5 +54,17 @@ export function standardDocumentEmailTranslations(): Partial<Record<RenderLangua
         'Segue em anexo {typeLabel} {displayNumber} de {companyName}, no valor total de {totalGross}.\n\n' +
         'Com os melhores cumprimentos,\n{companyName}',
     },
+    // imagepit/invoicerr#4. `{typeLabel}` reads 請求書/見積書 here: `buildEmailTemplateParts` takes it
+    // from the Japanese PDF strings (`pdf-chrome-strings.ts#documentLabel`), like the PDF's own title.
+    ja: {
+      subject: '{companyName}より{typeLabel} {displayNumber}のご送付',
+      body:
+        // No honorific here: `{recipientName}` already ends with 御中 or 様 (email-template.ts).
+        '{recipientName}\n\n' +
+        'いつもお世話になっております。{companyName}です。\n\n' +
+        '{typeLabel} {displayNumber}（合計 {totalGross}）を添付にてお送りいたします。\n' +
+        'ご確認のほど、よろしくお願いいたします。\n\n' +
+        '{companyName}',
+    },
   };
 }

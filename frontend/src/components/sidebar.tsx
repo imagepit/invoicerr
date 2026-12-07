@@ -576,6 +576,20 @@ export function Sidebar() {
                 </span>
               </a>
             )}
+            {/* The source code of this very instance (AGPL-3.0 section 13: a modified version run
+                over a network must offer its users the corresponding source). The URL comes from the
+                backend (`SOURCE_CODE_URL`, upstream by default), never typed here. */}
+            {versionInfo.sourceUrl && (
+              <a
+                href={versionInfo.sourceUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="shrink-0 text-xs text-link underline-offset-4 hover:underline"
+                data-cy="sidebar-source-code"
+              >
+                {t("sidebar.version.sourceCode")}
+              </a>
+            )}
           </div>
         )}
       </SidebarFooter>

@@ -369,7 +369,7 @@
       {
         "scheme": "VAT",
         "appliesTo": "COMPANY",
-        "label": "Registration number (T-number)",
+        "label": "登録番号",
         "required": false,
         "demoGenerator": {
           "id": "template",
@@ -383,7 +383,7 @@
           "sourceText": "国税庁「消費税の仕入税額控除制度における適格請求書等保存方式に関するＱ＆Ａ」問18（登録番号の構成）：「登録番号（注１）の構成は、次のとおりです（基通１－７－２）。① 法人番号を有する課税事業者 「Ｔ」（ローマ字）＋法人番号（数字 13 桁） ② ①以外の課税事業者（個人事業者、人格のない社団等） 「Ｔ」（ローマ字）＋数字 13 桁（注２）」。消費税法 第五十七条の四 第一項第一号：「適格請求書発行事業者の氏名又は名称及び登録番号」",
           "sourceCheckedAt": "2026-12-04"
         },
-        "notes": "Q&A 問18 (https://www.nta.go.jp/taxes/shiraberu/zeimokubetsu/shohi/keigenzeiritsu/pdf/qa/01-01.pdf, 令和８年５月改訂 edition, read 2026-12-04) and 消費税法 第五十七条の四 第一項第一号 (e-Gov https://laws.e-gov.go.jp/law/363AC0000000108). Stored under the cross-country \"VAT\" key because it is the consumption-tax registration of the party (the EN 16931 seller VAT identifier, BT-31). The pattern accepts the canonical form only (no hyphen, half-width): the same Q&A also shows \"T-1234567890123\" as a valid printed form and says half- or full-width is irrelevant on paper, but one stored form keeps lookups and comparisons exact. No check digit is verified: the corporate-number check digit applies to ① only, and ② numbers are not corporate numbers. required is false (owner decision, plan v5): a business that is not registered (a 免税事業者, or a taxable business that chose not to register) still issues invoices, which are simply not qualified invoices; no invoiceRequirements are declared, so Validate never refuses a missing number. A filled number is printed in the party block like every other identifier."
+        "notes": "Q&A 問18 (https://www.nta.go.jp/taxes/shiraberu/zeimokubetsu/shohi/keigenzeiritsu/pdf/qa/01-01.pdf, 令和８年５月改訂 edition, read 2026-12-04) and 消費税法 第五十七条の四 第一項第一号 (e-Gov https://laws.e-gov.go.jp/law/363AC0000000108). Stored under the cross-country \"VAT\" key because it is the consumption-tax registration of the party (the EN 16931 seller VAT identifier, BT-31). The pattern accepts the canonical form only (no hyphen, half-width): the same Q&A also shows \"T-1234567890123\" as a valid printed form and says half- or full-width is irrelevant on paper, but one stored form keeps lookups and comparisons exact. No check digit is verified: the corporate-number check digit applies to ① only, and ② numbers are not corporate numbers. required is false (owner decision, plan v5): a business that is not registered (a 免税事業者, or a taxable business that chose not to register) still issues invoices, which are simply not qualified invoices; no invoiceRequirements are declared, so Validate never refuses a missing number. A filled number is printed in the party block like every other identifier. The label is the statutory Japanese term 登録番号 (消費税法 第五十七条の四 第一項第一号), printed as is in every document language, the same way other countries print their own-language label (imagepit/invoicerr#4, owner decision). The reduced-rate mark ※ and its legend 「※は軽減税率対象」 are not a mention of this file: the Japanese PDF strings print them only next to a reduced-rate line (rendering/language/pdf-chrome-strings.ts, imagepit/invoicerr#4)."
       },
       {
         "scheme": "LEGAL_ID",
@@ -619,20 +619,5 @@
       }
     ],
     "notes": "Japan (JP), imagepit/invoicerr#2, transcribed 2026-12-04."
-  },
-  "mentions": {
-    "countryCode": "JP",
-    "invoiceNotes": [
-      {
-        "validFrom": "2023-10-01",
-        "value": {
-          "text": "※は軽減税率対象",
-          "legalRef": "消費税法 第五十七条の四 第一項第三号",
-          "statutory": true,
-          "notes": "Legend for the mark that identifies reduced-rate items, the wording of the 国税庁 Q&A examples (https://www.nta.go.jp/taxes/shiraberu/zeimokubetsu/shohi/keigenzeiritsu/pdf/qa/01-01.pdf, e.g. 問21－２「※は軽減税率対象」). 消費税法 第五十七条の四 第一項第三号 (e-Gov https://laws.e-gov.go.jp/law/363AC0000000108, read 2026-12-04) requires a qualified invoice to state, for a reduced-rate supply, 「資産の内容及び軽減対象課税資産の譲渡等である旨」; Q&A 問73 (基通１－８－４) accepts either the rate shown per line or a mark on each reduced-rate line explained on the same invoice. The per-line mark and the per-rate totals are printed by the Japanese PDF layout (imagepit/invoicerr#4); until then each line already carries its own rate. validFrom is the start of the qualified invoice system (2023-10-01). The registration number is not a mention: notes resolve from the country and the issue date only, so the seller's number is printed from its identifiers (VAT scheme) in the seller block instead (plan v5)."
-        }
-      }
-    ],
-    "notes": "Japan (JP), imagepit/invoicerr#2. One statutory mention only, by owner decision (plan v5)."
   }
 }

@@ -82,7 +82,7 @@ describe('BrandingService', () => {
       expect(status.preset).toBe('classic');
       expect(status.hasLogo).toBe(true);
       expect(status.presets.map((p) => p.id)).toEqual(['classic', 'modern', 'minimal', 'bold']);
-      expect(status.fonts).toHaveLength(5);
+      expect(status.fonts).toHaveLength(6);
     });
 
     it('a company with NO branding at all reports null/false for everything', async () => {

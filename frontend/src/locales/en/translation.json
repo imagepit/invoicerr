@@ -3771,7 +3771,8 @@
     "version": {
       "label": "{{version}}",
       "updateAvailable": "Update available",
-      "updateTooltip": "{{version}} is available. Click to see the release notes"
+      "updateTooltip": "{{version}} is available. Click to see the release notes",
+      "sourceCode": "Source code"
     },
     "mobile": {
       "more": "More",
@@ -4001,7 +4002,8 @@
         "it": "Italiano",
         "pl": "Polski",
         "de": "Deutsch",
-        "pt": "Português"
+        "pt": "Português",
+        "ja": "日本語"
       }
     },
     "country-readiness-alert": {

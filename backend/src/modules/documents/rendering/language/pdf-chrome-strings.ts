@@ -24,7 +24,7 @@ import { RenderLanguage } from './supported-languages';
  *    that resolves a mention).
  *
  * `Record<RenderLanguage, PdfChromeStrings>`, not `Partial`: the compiler requires every field for
- * every one of the six supported languages, so there is no "supported language, missing chrome string"
+ * every one of the supported languages, so there is no "supported language, missing chrome string"
  * state — the missing-translation POLICY below only ever applies to content this dictionary does not
  * cover (an unsupported language entirely, handled by `resolveRecipientLanguage` before this module is
  * ever consulted; or a document type's own email defaults, see `email-defaults.ts`).
@@ -109,6 +109,45 @@ export interface PdfChromeStrings {
    *  Read through `lineColumnHeader` below, never directly: only a column still carrying that file's
    *  own English label is translated (#797). */
   lineColumnLabels: Readonly<Record<LineColumnKey, string>>;
+  /**
+   * imagepit/invoicerr#4 — every member below is OPTIONAL and carried by Japanese ('ja') only. The six
+   * languages this dictionary already had leave them unset, which is what keeps their PDFs
+   * byte-for-byte what they were before Japanese existed: `render-html.ts` reads each one as "absent
+   * means the pre-existing behaviour".
+   */
+  /** Formats a stored `YYYY-MM-DD…` date for this language ("2026年12月7日"). Absent prints the stored
+   *  string unchanged, as every other language always has. Returns `null` for a value that is not a
+   *  date, so the caller prints it unchanged too. */
+  formatDate?(value: string): string | null;
+  /**
+   * Translations of descriptor labels — the document type's own title and its fields — keyed by
+   * `<typeId>` (the title) or `<typeId>.<fieldKey>` (a field). Each entry carries the English label it
+   * translates (`en`): the translation applies only while the descriptor still declares exactly that
+   * label, the same guard `lineColumnHeader` holds, so a country overlay or a plugin that renamed a
+   * field keeps its own wording. Read through `documentLabel` below, never directly.
+   */
+  documentLabels?: Readonly<Record<string, { en: string; text: string }>>;
+  /** The honorific printed after the recipient's name: a company (`Client.type` COMPANY) or an
+   *  individual (INDIVIDUAL). Absent prints the bare name. */
+  recipientHonorifics?: { company: string; individual: string };
+  /** Postal address printed as postal code, prefecture, then the city and street, the order Japanese
+   *  addresses are written in. Absent keeps the street-first order. */
+  addressOrder?: 'postalCodeFirst';
+  /**
+   * The mark printed after the description of a line taxed at a REDUCED rate (`vat-rates` category
+   * `REDUCED`), and the legend printed once near the totals when at least one line carries it — the
+   * form 消費税法 第五十七条の四 第一項第三号 and 国税庁 Q&A 問73 accept for stating that an item is a
+   * reduced-rate supply. Japanese only, by owner decision (imagepit/invoicerr#4): any other language
+   * already identifies those lines by the rate printed on each of them, so it prints neither.
+   */
+  reducedRateMark?: string;
+  reducedRateNote?: string;
+  /**
+   * imagepit/invoicerr#4: the printed name of a document status (`draft`, `sent`…), keyed by status
+   * id. Absent, or without an entry for a status, prints the status id as stored — what every language
+   * but Japanese has always printed.
+   */
+  statusLabels?: Readonly<Record<string, string>>;
 }
 
 /** Subfield keys of the standard document line whose header this render layer translates. */
@@ -418,6 +457,106 @@ const PT: PdfChromeStrings = {
   },
 };
 
+/** Japanese (imagepit/invoicerr#4). Terms follow the 国税庁 vocabulary for a qualified invoice
+ *  (適格請求書): 登録番号, 適用税率, 消費税額. */
+const JA_DATE = /^(\d{4})-(\d{2})-(\d{2})/;
+
+const JA: PdfChromeStrings = {
+  status: 'ステータス',
+  date: '作成日',
+  totals: '合計金額',
+  net: '小計（税抜）',
+  vatOn: (ratePercent, base) => `${ratePercent}%対象 ${base} の消費税`,
+  total: '合計（税込）',
+  yes: 'はい',
+  no: 'いいえ',
+  suggestedValueLabels: unitLabels([
+    '個',
+    '単位',
+    '時間',
+    '日',
+    '週',
+    '月',
+    '年',
+    'kg',
+    'g',
+    'L',
+    'm',
+    'km',
+    'セット',
+    '箱',
+  ]),
+  draftNoNumberYet: '下書き（番号は未採番）',
+  issuedWithoutNumber: '番号なしで発行',
+  scanToPaySepa: 'スキャンして支払う（SEPA）',
+  paymentMethodsHeading: 'お支払い方法',
+  customFieldsHeading: '追加項目',
+  acceptedOptionBadge: '承認済み',
+  commonToAllOptionsHeading: 'すべてのオプションに共通',
+  totalIncludingCommonLines: '合計（共通の明細を含む）',
+  correctsInvoice: (number, date) => `${date}付の請求書 ${number} を訂正`,
+  vatInNationalCurrency: (currency) => `消費税額（${currency}）`,
+  taxableInNationalCurrency: (currency) => `課税標準額（${currency}）`,
+  exchangeRate: (rate, date) => `為替レート: ${rate}（${date}）`,
+  identifierLabels: { VAT: '登録番号', LEGAL_ID: '法人番号' },
+  identifierMissing: '未登録',
+  lineColumnLabels: {
+    description: '品名',
+    quantity: '数量',
+    unit: '単位',
+    unitPrice: '単価',
+    vatRate: '適用税率',
+    discountPercent: '値引率（%）',
+    date: '作業日',
+  },
+  formatDate: (value) => {
+    const match = JA_DATE.exec(value);
+    if (!match) return null;
+    return `${match[1]}年${Number(match[2])}月${Number(match[3])}日`;
+  },
+  documentLabels: {
+    invoice: { en: 'Invoice', text: '請求書' },
+    'invoice.client': { en: 'Client', text: '請求先' },
+    'invoice.origin': { en: 'Origin document', text: '元の文書' },
+    'invoice.correctsInvoiceId': { en: 'Corrects invoice', text: '訂正する請求書' },
+    'invoice.issueDate': { en: 'Date', text: '請求日' },
+    'invoice.dueDate': { en: 'Due date', text: '支払期限' },
+    'invoice.currency': { en: 'Currency', text: '通貨' },
+    'invoice.notes': { en: 'Notes', text: '備考' },
+    'invoice.clientReference': { en: 'Client reference / PO number', text: 'ご注文番号' },
+    'invoice.lines': { en: 'Lines', text: '明細' },
+    quote: { en: 'Quote', text: '見積書' },
+    'quote.client': { en: 'Client', text: '見積先' },
+    'quote.issueDate': { en: 'Date', text: '見積日' },
+    'quote.dueDate': { en: 'Due date', text: '有効期限' },
+    'quote.currency': { en: 'Currency', text: '通貨' },
+    'quote.notes': { en: 'Notes', text: '備考' },
+    'quote.clientReference': { en: 'Client reference / PO number', text: 'ご注文番号' },
+    'quote.lines': { en: 'Lines', text: '明細' },
+  },
+  recipientHonorifics: { company: '御中', individual: '様' },
+  addressOrder: 'postalCodeFirst',
+  reducedRateMark: '※',
+  reducedRateNote: '※は軽減税率対象',
+  // The same words as the application's Japanese status badges (frontend `documents.descriptors.*.statuses`).
+  statusLabels: {
+    draft: '下書き',
+    validated: '確定済み',
+    sending: '送信中',
+    sent: '送信済み',
+    send_failed: '送信失敗',
+    cancelled: '取消済み',
+    imported: '取込済み',
+    signed: '署名済み',
+    refused: '辞退',
+    accepted: '承諾済み',
+    received: '受領',
+    approved: '承認済み',
+    rejected: '却下',
+    recorded: '記録済み',
+  },
+};
+
 const CHROME_STRINGS: Record<RenderLanguage, PdfChromeStrings> = {
   en: EN,
   fr: FR,
@@ -425,6 +564,7 @@ const CHROME_STRINGS: Record<RenderLanguage, PdfChromeStrings> = {
   pl: PL,
   de: DE,
   pt: PT,
+  ja: JA,
 };
 
 /** Looks up this render layer's OWN vocabulary for `language`. Every member of
@@ -451,4 +591,21 @@ export function lineColumnHeader(
     return subField.label;
   }
   return strings.lineColumnLabels[key];
+}
+
+/**
+ * imagepit/invoicerr#4: the label `render-html.ts` prints for a document type (`fieldKey` absent) or
+ * one of its fields — the translation from `strings.documentLabels` while the descriptor still
+ * declares the English label it was written for, otherwise the label exactly as declared (the same
+ * "labels are plain data" rule `lineColumnHeader` above holds). Every language but Japanese carries
+ * no `documentLabels`, so it always gets the declared label back.
+ */
+export function documentLabel(
+  strings: PdfChromeStrings,
+  typeId: string,
+  fieldKey: string | undefined,
+  label: string,
+): string {
+  const entry = strings.documentLabels?.[fieldKey === undefined ? typeId : `${typeId}.${fieldKey}`];
+  return entry && entry.en === label ? entry.text : label;
 }

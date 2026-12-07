@@ -462,3 +462,68 @@ describe('Chromium sandbox (CHROMIUM_SANDBOX)', () => {
     expect(resolveChromiumSandboxMode({})).toBe('auto');
   });
 });
+
+// imagepit/invoicerr#4: a REAL Chromium render of a Japanese invoice. Every other spec in this file
+// drives the `playwright-core` mock; this one unmocks it, because the only thing worth proving here is
+// what the real browser writes into the PDF: the Japanese text, drawn with the bundled Noto Sans JP
+// rather than a system font with no Japanese glyphs (every character a box, the state the PDFs were in
+// before this issue). A developer machine may have no Chromium; CI always does, so it never skips there.
+describe('a Japanese invoice rendered by a real Chromium', () => {
+  it('embeds Noto Sans JP and keeps every Japanese string as text', async (context) => {
+    const chromiumPath = originalEnv.CHROMIUM_EXECUTABLE_PATH ?? originalEnv.PUPPETEER_EXECUTABLE_PATH;
+    if (chromiumPath) process.env.CHROMIUM_EXECUTABLE_PATH = chromiumPath;
+    vi.doUnmock('playwright-core');
+    vi.resetModules();
+    const { renderPdf } = await import('./render-pdf.js');
+    const { renderDocumentHtml } = await import('./render-html.js');
+    const { buildInvoiceDescriptor } = await import('../descriptors/invoice.descriptor.js');
+    const { computeDocumentTotals } = await import('../totals/compute-totals.js');
+    const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs');
+
+    const descriptor = buildInvoiceDescriptor();
+    const data = {
+      client: 'client-1',
+      issueDate: '2026-12-07',
+      dueDate: '2027-01-31',
+      currency: 'JPY',
+      lines: [
+        { description: 'コーヒー豆', quantity: 1, unit: 'H87', unitPrice: 1000, vatRate: 'jp-reduced' },
+        { description: 'コーヒーミル', quantity: 1, unit: 'H87', unitPrice: 5000, vatRate: 'jp-standard' },
+      ],
+    };
+    const html = renderDocumentHtml({
+      descriptor,
+      instance: { id: 'doc-ja', status: 'sent', data, createdAt: new Date('2026-12-07T00:00:00Z') },
+      company: { name: 'サンプル商事株式会社', city: '千代田区', state: '東京都', postalCode: '100-0001' },
+      recipient: { fieldKey: 'client', name: 'テスト工業株式会社', clientType: 'COMPANY' },
+      referenceLabels: { client: 'テスト工業株式会社' },
+      totals: computeDocumentTotals(descriptor, data),
+      language: 'ja',
+    });
+
+    let pdf: Buffer;
+    try {
+      pdf = await renderPdf(html);
+    } catch (error) {
+      if (process.env.CI || !String(error).includes('PDF renderer unavailable')) throw error;
+      context.skip();
+      return;
+    }
+
+    // Chromium names an embedded subset "<6 letters>+<PostScript name>".
+    expect(pdf.toString('latin1')).toMatch(/\+NotoSansJP-Regular/);
+    const document = await getDocument({ data: new Uint8Array(pdf), useSystemFonts: false }).promise;
+    const page = await document.getPage(1);
+    const text = (await page.getTextContent()).items.map((item) => ('str' in item ? item.str : '')).join('');
+    for (const expected of [
+      '請求書',
+      'テスト工業株式会社 御中',
+      'コーヒー豆 ※',
+      '※は軽減税率対象',
+      '2026年12月7日',
+    ]) {
+      expect(text.replace(/\s+/g, ' ')).toContain(expected);
+    }
+    await document.cleanup();
+  }, 120_000);
+});

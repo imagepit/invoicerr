@@ -1,0 +1,141 @@
+{
+  "demo": {
+    "greeting": "こんにちは、{{name}}さん",
+    "itemCount": "{{count}}件"
+  },
+  "layout": {
+    "greeting": "いつもお世話になっております。",
+    "signOffText": "よろしくお願いいたします。\nInvoicerr",
+    "signOffHtml": "よろしくお願いいたします。<br>Invoicerr",
+    "sentFrom": "このメールは {appUrl} から送信されました"
+  },
+  "signatureRequest": {
+    "subject": "文書 #{signatureNumber} への署名のお願い",
+    "intro": "次の文書への署名を依頼されています。",
+    "documentLine": "文書: {signatureNumber}",
+    "signatureIdLine": "署名ID: {signatureId}",
+    "reviewLinkIntro": "次のリンクを開いて内容を確認し、署名してください。",
+    "contactText": "ご不明な点がありましたら、お問い合わせください。",
+    "title": "文書への署名のお願い",
+    "documentLabel": "文書:",
+    "signatureIdLabel": "署名ID:",
+    "clickBelow": "下のボタンから文書を確認し、署名してください。",
+    "buttonLabel": "文書に署名する",
+    "contactHtml": "ご不明な点がありましたら、お気軽にお問い合わせください。"
+  },
+  "verificationCode": {
+    "subject": "確認コードのお知らせ",
+    "codeIntroText": "確認コードは {otpCode} です。",
+    "codeIntroHtml": "確認コードは次のとおりです。",
+    "expiryText": "このコードはまもなく有効期限が切れます。アプリケーションに入力して確認を完了してください。",
+    "expiryHtml": "このコードはまもなく有効期限が切れます。アプリケーションに入力して確認を完了してください。",
+    "ignoreNotice": "このコードに心当たりがない場合は、このメールを無視してください。"
+  },
+  "billingWarning": {
+    "manageLine": "ご契約の管理: {settingsUrl}",
+    "ctaLabel": "契約を管理する",
+    "blockedZip": {
+      "subject": "ご対応のお願い: Invoicerrのデータはあと{{count}}日でアーカイブされます",
+      "heading": "ご対応のお願い",
+      "introText": "貴社のInvoicerrの契約が有効ではありません。{{count}}日後に文書がzipファイルに書き出され、再度ご契約いただくまでアカウントは閲覧のみになります。",
+      "introHtml": "貴社のInvoicerrの契約が有効ではありません。<strong>{{count}}日後</strong>に文書がzipファイルに書き出され、再度ご契約いただくまでアカウントは閲覧のみになります。"
+    },
+    "deletion": {
+      "subject": "最終のお知らせ: Invoicerrの会社はあと{{count}}日で完全に削除されます",
+      "heading": "最終のお知らせ",
+      "textBody": "{{count}}日後に、貴社の会社とそのすべての文書がInvoicerrから完全に削除されます。この操作は取り消せません。データを残すには、それまでに再度ご契約ください。",
+      "htmlBody": "<strong>{{count}}日後</strong>に、貴社の会社とそのすべての文書がInvoicerrから<strong>完全に削除</strong>されます。この操作は取り消せません。データを残すには、それまでに再度ご契約ください。"
+    }
+  },
+  "legalChanged": {
+    "subjectSingular": "規約を更新しました: {title}",
+    "subjectPlural": "規約を更新しました: {titles}",
+    "titlesTwo": "{first}、{second}",
+    "titlesMany": "{first}、{second} ほか{count}件",
+    "heading": "規約の更新",
+    "introText": "次の規約を更新しました。新しい版は次のページでご覧いただけます。",
+    "introHtml": "次の規約を更新しました。",
+    "acceptNotice": "次回のサインイン時に、変更への同意をお願いします。",
+    "acceptButton": "確認して同意する"
+  },
+  "ownershipTransfer": {
+    "request": {
+      "subject": "{fromName}さんから「{companyName}」の所有権の移転依頼が届いています",
+      "textIntro": "{fromName}さんから、Invoicerr上の会社「{companyName}」の所有権をあなたのアカウントへ移転する依頼が届いています。承認すると、あなたがこの会社の所有者になり、{fromName}さんは管理者になります。",
+      "expiryNotice": "この依頼の有効期限は7日間です。",
+      "reviewLinkIntro": "次のページで確認し、承認してください。",
+      "ignoreNotice": "心当たりがない場合は、このメールを無視してください。承認するまで何も変わりません。",
+      "heading": "所有権の移転依頼",
+      "htmlIntro": "<strong>{fromName}</strong>さんから、Invoicerr上の会社<strong>「{companyName}」</strong>の所有権をあなたのアカウントへ移転する依頼が届いています。承認すると、あなたがこの会社の所有者になり、{fromName}さんは管理者になります。",
+      "buttonLabel": "依頼を確認する"
+    },
+    "finalized": {
+      "subjectNewOwner": "「{companyName}」の所有者になりました",
+      "subjectFormerOwner": "「{companyName}」の所有権が移転されました",
+      "bodyLineNewOwner": "あなたはInvoicerr上の「{companyName}」の所有者になりました。",
+      "bodyLineFormerOwner": "新しい所有者が移転を承認したため、あなたは「{companyName}」の所有者ではなくなりました。引き続きこの会社の管理者です。",
+      "heading": "所有権の移転の完了"
+    },
+    "ended": {
+      "subjectExpired": "「{companyName}」の所有権の移転依頼が期限切れになりました",
+      "subjectCanceled": "「{companyName}」の所有権の移転依頼が取り消されました",
+      "bodyExpired": "{toEmail} への「{companyName}」の所有権の移転依頼は、回答がないまま期限切れになりました。あなたは引き続きこの会社の所有者です。",
+      "bodyCanceled": "{toEmail} への「{companyName}」の所有権の移転依頼は取り消されました。あなたは引き続きこの会社の所有者です。",
+      "heading": "所有権の移転依頼の終了"
+    }
+  },
+  "dataExport": {
+    "subject": "会社データの書き出し"
+  },
+  "dangerOtp": {
+    "subject": "確認コードを送信しました",
+    "body": "Invoicerrでの取り消せない操作の確認コードは {{code}} です。有効期間は{{minutes}}分です。心当たりがない場合は、このメッセージを無視してください。"
+  },
+  "dangerDeleteCompany": {
+    "body": "「{{companyName}}」をInvoicerrから完全に削除しようとしています。この会社が保持していたすべてのデータの書き出しを添付します。これが最後の控えです。削除が完了すると、どのデータも復元できません。"
+  },
+  "instanceResetOtp": {
+    "subject": "インスタンスの初期化の確認コード",
+    "body": "このInvoicerrインスタンス全体（すべての会社、ユーザー、文書）を初期化する確認コードは {{code}} です。有効期間は{{minutes}}分です。心当たりがない場合は、このメッセージを無視し、INSTANCE_OPERATOR_EMAILS からあなたのアドレスを外すことを検討してください。"
+  },
+  "changeEmail": {
+    "subject": "メールアドレスの確認",
+    "textIntro": "次のリンクを開いて、Invoicerrのアカウントのメールアドレスを確認してください。",
+    "htmlIntro": "下のボタンを押して、Invoicerrのアカウントのメールアドレスを確認してください。",
+    "ignoreNotice": "心当たりがない場合は、このメッセージを無視してください。上のリンクを開くまで、アカウントのメールアドレスは変わりません。",
+    "buttonLabel": "メールアドレスを確認する"
+  },
+  "mailSettingsTest": {
+    "subject": "Invoicerr — テストメール",
+    "body": "メールサーバーの設定が正しく動作していることを確認するテストメールです。"
+  },
+  "billingZipExport": {
+    "body": "貴社のInvoicerrの契約は14日間停止されています。貴社の文書をすべて書き出したファイルを添付します。対応がない場合、このデータは完全に削除されます。"
+  },
+  "reminders": {
+    "tier7": {
+      "subject": "お支払いのお願い — 請求書 {displayNumber}",
+      "body": "いつもお世話になっております。\n\n請求書 {displayNumber}（未払い額 {amountOutstanding}）のお支払い期限は {dueDate} で、{{count}}日が過ぎております。\n\nお手数ですが、お早めにお支払いくださいますようお願いいたします。すでにお支払いいただいている場合は、行き違いをご容赦ください。\n\n{companyName}"
+    },
+    "tier14": {
+      "subject": "再度のお支払いのお願い — 請求書 {displayNumber}",
+      "body": "いつもお世話になっております。\n\n請求書 {displayNumber}（未払い額 {amountOutstanding}）のお支払い期限は {dueDate} で、{{count}}日が過ぎております。2回目のご連絡となります。至急お支払いくださいますようお願いいたします。\n\nお支払いが難しい事情がございましたら、ご相談ください。\n\n{companyName}"
+    },
+    "tier30": {
+      "subject": "至急 — 請求書 {displayNumber} のお支払いが大幅に遅れています",
+      "body": "いつもお世話になっております。\n\n請求書 {displayNumber}（未払い額 {amountOutstanding}）のお支払い期限は {dueDate} で、{{count}}日が過ぎております。これまでのご連絡にもかかわらず、まだお支払いを確認できておりません。\n\n直ちにお支払いくださいますようお願いいたします。ご請求の内容に疑義がある場合や、当方が把握していない事情がある場合は、至急ご連絡ください。\n\n{companyName}"
+    }
+  },
+  "portalInvite": {
+    "subject": "{companyName} — 顧客ポータルのご案内",
+    "introText": "{companyName}から顧客ポータルへの招待が届いています。ポータルでは、請求書・見積書・残高を確認し、ご回答待ちの見積書に回答できます。",
+    "openPortalIntro": "ポータルを開く:",
+    "buttonLabel": "ポータルを開く",
+    "privacyNotice": "このリンクは他の人に教えないでください。リンクを知っている人は誰でもあなたのアカウントを閲覧できます。",
+    "signOffText": "よろしくお願いいたします。\n{companyName}",
+    "signOffHtml": "よろしくお願いいたします。<br>{companyName}"
+  },
+  "documents": {
+    "multipleOptionsTotal": "各オプションとその合計は添付の文書をご覧ください"
+  }
+}

@@ -1,4 +1,4 @@
-import { pdfChromeStrings } from './pdf-chrome-strings';
+import { documentLabel, lineColumnHeader, pdfChromeStrings } from './pdf-chrome-strings';
 
 describe('pdfChromeStrings', () => {
   // Locks in the pre-existing English literals `rendering/render-html.ts` hardcoded before this
@@ -37,5 +37,49 @@ describe('pdfChromeStrings', () => {
     expect(pdfChromeStrings('de').no).toBe('Nein');
     expect(pdfChromeStrings('pt').yes).toBe('Sim');
     expect(pdfChromeStrings('pt').no).toBe('Não');
+  });
+});
+
+// imagepit/invoicerr#4: Japanese, in the 国税庁 vocabulary of a qualified invoice.
+describe("pdfChromeStrings('ja')", () => {
+  const ja = pdfChromeStrings('ja');
+
+  it('carries the Japanese headings of a quote and an invoice', () => {
+    expect(documentLabel(ja, 'invoice', undefined, 'Invoice')).toBe('請求書');
+    expect(documentLabel(ja, 'quote', undefined, 'Quote')).toBe('見積書');
+    expect(documentLabel(ja, 'invoice', 'issueDate', 'Date')).toBe('請求日');
+    expect(documentLabel(ja, 'invoice', 'dueDate', 'Due date')).toBe('支払期限');
+    expect(ja.net).toBe('小計（税抜）');
+    expect(ja.total).toBe('合計（税込）');
+    expect(ja.vatOn('8', '1,000 JPY')).toBe('8%対象 1,000 JPY の消費税');
+    expect(ja.identifierLabels).toEqual({ VAT: '登録番号', LEGAL_ID: '法人番号' });
+    expect(lineColumnHeader({ key: 'vatRate', label: 'VAT rate' }, ja)).toBe('適用税率');
+    expect(lineColumnHeader({ key: 'description', label: 'Designation' }, ja)).toBe('品名');
+  });
+
+  it('keeps a label a country overlay or a plugin renamed', () => {
+    expect(documentLabel(ja, 'invoice', 'dueDate', 'Payment deadline')).toBe('Payment deadline');
+    expect(documentLabel(ja, 'credit-note', undefined, 'Credit note')).toBe('Credit note');
+  });
+
+  it('formats a stored date as YYYY年M月D日 and leaves anything else alone', () => {
+    expect(ja.formatDate?.('2026-12-07')).toBe('2026年12月7日');
+    expect(ja.formatDate?.('2027-01-31T00:00:00.000Z')).toBe('2027年1月31日');
+    expect(ja.formatDate?.('next week')).toBeNull();
+  });
+
+  it('is the only language with the reduced-rate mark, its legend, honorifics and a date format', () => {
+    expect(ja.reducedRateMark).toBe('※');
+    expect(ja.reducedRateNote).toBe('※は軽減税率対象');
+    expect(ja.recipientHonorifics).toEqual({ company: '御中', individual: '様' });
+    for (const language of ['en', 'fr', 'it', 'pl', 'de', 'pt'] as const) {
+      const strings = pdfChromeStrings(language);
+      expect(strings.reducedRateMark).toBeUndefined();
+      expect(strings.reducedRateNote).toBeUndefined();
+      expect(strings.recipientHonorifics).toBeUndefined();
+      expect(strings.formatDate).toBeUndefined();
+      expect(strings.documentLabels).toBeUndefined();
+      expect(documentLabel(strings, 'invoice', undefined, 'Invoice')).toBe('Invoice');
+    }
   });
 });
