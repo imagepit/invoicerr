@@ -1,0 +1,297 @@
+name: IMAGEPIT image (ghcr.io/imagepit/invoicerr)
+
+# IMAGEPIT-only workflow, never sent upstream (imagepit/invoicerr#6).
+#
+# Builds the fork's image from a commit of `imagepit-main`, starts it next to Postgres and Redis and
+# waits for the migrations and /api/health, and only then publishes it as
+# ghcr.io/imagepit/invoicerr:<source_sha>, recording its digest on the `invoicerr-release` deploy
+# branch. Argo CD syncs that branch by hand, so publishing alone never changes production.
+#
+#   - workflow_dispatch: the whole thing. `source_sha` defaults to the head of `imagepit-main` and must
+#     be a commit of that branch, so nothing unreviewed is ever published.
+#   - pull_request (into imagepit-main, touching this file or the Dockerfile): build and start-up check
+#     only, with a read-only token. workflow_dispatch only runs workflows present on the default
+#     branch, so this is the one way to exercise the file before it is merged.
+#
+# The image that is published is the very image that was checked: the `verify` job hands it to
+# `publish` as a `docker save` archive instead of letting `publish` rebuild it.
+#
+# The upstream workflows in this directory stay disabled on the fork (`gh workflow disable`, recorded
+# on imagepit/invoicerr#6): `docker-dev.yml` and `docker-publish.yml` derive their image name from
+# `github.repository` and would publish upstream's image under this same name.
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Commit of imagepit-main to build (empty = head of imagepit-main)
+        required: false
+        default: ''
+  pull_request:
+    branches: [imagepit-main]
+    paths:
+      - Dockerfile
+      - .github/workflows/imagepit-image.yml
+
+concurrency:
+  group: imagepit-image-${{ github.event.pull_request.number || github.ref }}
+  # A half-finished publish must not be cut off by the next dispatch; a superseded PR run may be.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions: {}
+
+env:
+  IMAGE_NAME: ghcr.io/imagepit/invoicerr
+  LOCAL_TAG: invoicerr:imagepit-verify
+  # Names of the throwaway network/containers/volume of the start-up check, and the host port.
+  SMOKE_NAME: imagepit-smoke
+  SMOKE_PORT: '18080'
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    outputs:
+      source_sha: ${{ steps.source.outputs.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && 'imagepit-main' || '' }}
+          fetch-depth: ${{ github.event_name == 'workflow_dispatch' && '0' || '1' }}
+          persist-credentials: false
+
+      - name: Resolve the source commit
+        id: source
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_SHA: ${{ inputs.source_sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            sha="${INPUT_SHA:-$(git rev-parse HEAD)}"
+            if ! printf '%s' "$sha" | grep -Eq '^[0-9a-f]{40}$'; then
+              echo "::error::source_sha must be a full 40-character commit SHA, got: $sha"
+              exit 1
+            fi
+            # HEAD is imagepit-main here (checkout ref above, full history).
+            if ! git merge-base --is-ancestor "$sha" HEAD; then
+              echo "::error::$sha is not a commit of imagepit-main"
+              exit 1
+            fi
+            git checkout --detach "$sha"
+            ref_name=imagepit-main
+          else
+            # The PR's merge commit, which is what the checkout above put in the work tree.
+            sha="$(git rev-parse HEAD)"
+            ref_name="pr-$PR_NUMBER"
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "ref_name=$ref_name" >> "$GITHUB_OUTPUT"
+          echo "Source commit: $sha ($ref_name)"
+
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+
+      - name: Build the image (linux/amd64)
+        uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: ${{ env.LOCAL_TAG }}
+          build-args: |
+            GIT_REVISION=${{ steps.source.outputs.sha }}
+            GIT_REF_NAME=${{ steps.source.outputs.ref_name }}
+          # Override the Dockerfile's upstream `source` label: this image is built from the fork.
+          labels: |
+            org.opencontainers.image.source=https://github.com/imagepit/invoicerr
+            org.opencontainers.image.revision=${{ steps.source.outputs.sha }}
+          cache-from: type=gha,scope=imagepit-image
+          cache-to: type=gha,scope=imagepit-image,mode=max
+
+      - name: Check the OCI labels
+        env:
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+        run: |
+          src=$(docker image inspect -f '{{ index .Config.Labels "org.opencontainers.image.source" }}' "$LOCAL_TAG")
+          rev=$(docker image inspect -f '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$LOCAL_TAG")
+          echo "source=$src revision=$rev"
+          test "$src" = "https://github.com/imagepit/invoicerr"
+          test "$rev" = "$SOURCE_SHA"
+
+      - name: Generate throwaway secrets
+        # Fresh per run, masked, never printed: they only live as long as the containers below.
+        run: |
+          for name in DB_PASSWORD BETTER_AUTH_SECRET CREDENTIALS_ENCRYPTION_KEY; do
+            value=$(openssl rand -hex 32)
+            echo "::add-mask::$value"
+            printf '%s=%s\n' "$name" "$value" >> "$GITHUB_ENV"
+          done
+
+      - name: Start Postgres, Redis and invoicerr
+        run: |
+          docker network create "$SMOKE_NAME"
+          docker run -d --name "$SMOKE_NAME-db" --network "$SMOKE_NAME" --network-alias db \
+            -e POSTGRES_USER=invoicerr -e POSTGRES_PASSWORD="$DB_PASSWORD" -e POSTGRES_DB=invoicerr_db \
+            postgres:15
+          docker run -d --name "$SMOKE_NAME-redis" --network "$SMOKE_NAME" --network-alias redis redis:7-alpine
+          for _ in $(seq 1 30); do
+            docker exec "$SMOKE_NAME-db" pg_isready -U invoicerr -d invoicerr_db >/dev/null 2>&1 && break
+            sleep 2
+          done
+          # The secrets reach the container through `-e NAME` (inherited), never on the command line.
+          DATABASE_URL="postgresql://invoicerr:${DB_PASSWORD}@db:5432/invoicerr_db" \
+          docker run -d --name "$SMOKE_NAME-app" --network "$SMOKE_NAME" \
+            -p "127.0.0.1:${SMOKE_PORT}:80" -v "$SMOKE_NAME-data:/data" \
+            -e DATABASE_URL -e BETTER_AUTH_SECRET -e CREDENTIALS_ENCRYPTION_KEY \
+            -e APP_URL="http://localhost:${SMOKE_PORT}" \
+            -e REDIS_HOST=redis -e REDIS_PORT=6379 -e WORKER_INLINE=true \
+            -e DOCUMENTS_ARCHIVE_DIR=/data/documents-archive \
+            -e DOCUMENTS_INBOUND_DIR=/data/documents-inbound \
+            "$LOCAL_TAG"
+
+      - name: Wait for /api/health
+        # main.ts runs the schema sync and `migrate deploy` before it listens, so a healthy answer
+        # already implies the migrations ran; the next step checks them explicitly anyway.
+        run: |
+          for _ in $(seq 1 120); do
+            if curl -fsS "http://127.0.0.1:${SMOKE_PORT}/api/health"; then echo; exit 0; fi
+            if [ "$(docker inspect -f '{{.State.Running}}' "$SMOKE_NAME-app")" != "true" ]; then break; fi
+            sleep 2
+          done
+          echo "invoicerr did not become healthy" >&2
+          docker logs "$SMOKE_NAME-app" 2>&1 | tail -200
+          exit 1
+
+      - name: Every migration shipped in the image is applied
+        run: |
+          expected=$(docker exec "$SMOKE_NAME-app" sh -c 'ls -d /usr/share/nginx/backend/prisma/migrations/*/ | wc -l')
+          q() { docker exec "$SMOKE_NAME-db" psql -U invoicerr -d invoicerr_db -tAc "$1"; }
+          applied=$(q "select count(*) from _prisma_migrations where finished_at is not null and rolled_back_at is null")
+          unfinished=$(q "select count(*) from _prisma_migrations where finished_at is null and rolled_back_at is null")
+          echo "migrations in image: $expected, applied: $applied, unfinished: $unfinished"
+          test "$expected" -gt 0
+          test "$applied" -eq "$expected"
+          test "$unfinished" -eq 0
+
+      - name: Container logs
+        if: always()
+        run: docker logs "$SMOKE_NAME-app" 2>&1 | grep -v '\[DEBUG\]' | tail -150 || true
+
+      - name: Stop the start-up check
+        if: always()
+        run: |
+          docker rm -f "$SMOKE_NAME-app" "$SMOKE_NAME-db" "$SMOKE_NAME-redis" >/dev/null 2>&1 || true
+          docker volume rm "$SMOKE_NAME-data" >/dev/null 2>&1 || true
+          docker network rm "$SMOKE_NAME" >/dev/null 2>&1 || true
+
+      - name: Save the checked image for the publish job
+        if: github.event_name == 'workflow_dispatch'
+        run: docker save "$LOCAL_TAG" -o "$RUNNER_TEMP/image.tar"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: imagepit-image
+          path: ${{ runner.temp }}/image.tar
+          retention-days: 1
+          compression-level: 1
+          if-no-files-found: error
+
+  publish:
+    needs: verify
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: imagepit-image
+          path: ${{ runner.temp }}
+
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push ghcr.io/imagepit/invoicerr:<source_sha>
+        id: push
+        env:
+          SOURCE_SHA: ${{ needs.verify.outputs.source_sha }}
+        run: |
+          docker load -i "$RUNNER_TEMP/image.tar"
+          docker tag "$LOCAL_TAG" "$IMAGE_NAME:$SOURCE_SHA"
+          docker push "$IMAGE_NAME:$SOURCE_SHA"
+          repo_digest=$(docker image inspect -f '{{ range .RepoDigests }}{{ println . }}{{ end }}' "$IMAGE_NAME:$SOURCE_SHA" \
+            | grep "^$IMAGE_NAME@" | head -n 1)
+          digest="${repo_digest#*@}"
+          if ! printf '%s' "$digest" | grep -Eq '^sha256:[0-9a-f]{64}$'; then
+            echo "::error::could not read the pushed digest (got: $repo_digest)"
+            exit 1
+          fi
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Published image"
+            echo
+            echo "- Image: \`$IMAGE_NAME:$SOURCE_SHA\`"
+            echo "- Digest: \`$digest\`"
+            echo "- Source: https://github.com/imagepit/invoicerr/commit/$SOURCE_SHA"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  release:
+    needs: [verify, publish]
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      RELEASE_BRANCH: invoicerr-release
+      VALUES_FILE: deploy/imagepit/values-mbp16.yaml
+    steps:
+      - name: Does the deploy branch exist?
+        id: branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/${GITHUB_REPOSITORY}/branches/${RELEASE_BRANCH}" --silent 2>/dev/null; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "- \`$RELEASE_BRANCH\` does not exist: nothing committed." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: steps.branch.outputs.exists == 'true'
+        with:
+          ref: ${{ env.RELEASE_BRANCH }}
+
+      - name: Record the digest on invoicerr-release
+        if: steps.branch.outputs.exists == 'true'
+        env:
+          DIGEST: ${{ needs.publish.outputs.digest }}
+          SOURCE_SHA: ${{ needs.verify.outputs.source_sha }}
+        run: |
+          if [ ! -f "$VALUES_FILE" ]; then
+            echo "- \`$VALUES_FILE\` does not exist on \`$RELEASE_BRANCH\`: nothing committed." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          # mikefarah yq, preinstalled on ubuntu-latest.
+          yq -i '.image.digest = strenv(DIGEST)' "$VALUES_FILE"
+          if git diff --quiet -- "$VALUES_FILE"; then
+            echo "- \`$VALUES_FILE\` already pins \`$DIGEST\`: nothing committed." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- "$VALUES_FILE"
+          git commit -m "deploy(imagepit): pin ${IMAGE_NAME}@${DIGEST}" -m "Built from imagepit-main at ${SOURCE_SHA} by ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}."
+          git push origin "HEAD:${RELEASE_BRANCH}"
+          echo "- Committed \`image.digest: $DIGEST\` to \`$RELEASE_BRANCH\` ($(git rev-parse HEAD))." >> "$GITHUB_STEP_SUMMARY"
