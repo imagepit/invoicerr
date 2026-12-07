@@ -40,7 +40,9 @@ const inputSchema = {
  * whichever gate fired reaches the LLM caller VERBATIM, the exact behavior this tool exists to
  * preserve. The ONE gate ADDED here, ahead of all five above, is this API key's own MCP scope for
  * `typeId` (see scope-mapping.ts) — a request an unscoped key can make that never even reaches
- * `DocumentsService` at all.
+ * `DocumentsService` at all. The key's scopes are also handed to `runAction` itself, whose own
+ * `documents:send` gate decides whether a `:write` key may also send, validate, cancel or request a
+ * signature (utils/scope-check.ts's `SEND_SCOPED_ACTION_IDS`).
  */
 export const runDocumentActionTool: ToolDescriptor<typeof inputSchema> = {
   name: 'run_document_action',
@@ -68,6 +70,13 @@ export const runDocumentActionTool: ToolDescriptor<typeof inputSchema> = {
         data: (input.data as Record<string, unknown>) ?? {},
         params: (input.params as Record<string, unknown>) ?? {},
       },
+      undefined,
+      false,
+      undefined,
+      // This API key's own scopes, so `runAction`'s `documents:send` gate (issue imagepit/invoicerr#5)
+      // refuses "send"/"validate"/"cancel"/"request-signature" to a key that may only write drafts —
+      // with its NAMED reason, which reaches the MCP client verbatim (this handler's own header).
+      ctx.scopes,
     );
 
     const summary =

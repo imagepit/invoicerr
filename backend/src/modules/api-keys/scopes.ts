@@ -62,6 +62,21 @@ export const API_KEY_SCOPES = [
   // but `time-tracking:read` would satisfy the coarse "holds ANY document scope" fallback.
   'time-tracking:read',
   'time-tracking:write',
+  // Sending, finalizing and publishing a document — the ONE scope a key needs, on top of the
+  // document type's own `:write`, to run an action in `SEND_SCOPED_ACTION_IDS`
+  // (`utils/scope-check.ts`): "send", "validate" (takes an irreversible number), "share-link"
+  // (hands an unauthenticated third party a URL), "request-signature" (emails the client) and
+  // "cancel" (irreversibly cancels a sent invoice).
+  // Split from `<type>:write` so a key minted for an AI agent can SAVE drafts without being able to
+  // issue them: `<type>:write` alone used to cover every action of its type, and the approval
+  // threshold (approval/approval-gate.ts) only ever re-gates a MEMBER holder — a key held by an
+  // OWNER could send any total. Never granted to a key that predates it: `apiKey.scopes` is the
+  // array stored at creation, so an existing key simply does not carry it.
+  //
+  // `documents` is NOT a document type (no descriptor resolves it, `scopeForDocumentType` never
+  // computes it) and is deliberately absent from `DOCUMENT_TYPE_RESOURCES`: holding only this scope
+  // grants no read or write on any document.
+  'documents:send',
 ] as const;
 
 export type ApiKeyScope = (typeof API_KEY_SCOPES)[number];

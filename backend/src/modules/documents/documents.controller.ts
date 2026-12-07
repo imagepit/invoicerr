@@ -2,7 +2,10 @@ import {
   BadRequestException,
   Body,
   Controller,
+  createParamDecorator,
   Delete,
+  ExecutionContext,
+  ForbiddenException,
   Get,
   Param,
   Patch,
@@ -33,8 +36,14 @@ import { ActiveCompany } from '@/decorators/active-company.decorator';
 import { ActiveRole } from '@/decorators/active-role.decorator';
 import { Roles } from '@/decorators/roles.decorator';
 import { User } from '@/decorators/user.decorator';
+import { RequestWithUser } from '@/types/request';
 import { CurrentUser } from '@/types/user';
-import { RequiresDocumentTypeScope } from '@/utils/scope-check';
+import {
+  canRunActionWithScopes,
+  isSendScopedAction,
+  RequiresDocumentTypeScope,
+  sendScopeRefusalMessage,
+} from '@/utils/scope-check';
 
 import { AttachmentRef, AttachmentsService, MAX_ATTACHMENT_BYTES } from './attachments/attachments.service';
 import { sendInlinePdf } from './attachments/content-disposition';
@@ -105,6 +114,16 @@ interface UploadedMulterFile {
 // `AuthGuard#assertDocumentTypeNamed` for what an omitted `typeId` otherwise switches off. That
 // refusal applies to sessions too, so a `:id/...` route answers about the type it was asked about,
 // never about whatever type the id happens to be.
+/**
+ * The caller's API-key scopes (`request.scopes`, set by `guards/auth.guard.ts`): `null` for a session
+ * (a human), the key's granted scopes for an API key. Read by the `documents:send` gates below
+ * (issue imagepit/invoicerr#5) — `runAction`, the share-link route and the two schedule writes.
+ */
+const CallerScopes = createParamDecorator(
+  (_data: unknown, ctx: ExecutionContext): string[] | null =>
+    (ctx.switchToHttp().getRequest() as RequestWithUser).scopes,
+);
+
 @ApiTags('documents')
 @Controller('documents')
 export class DocumentsController {
@@ -143,7 +162,18 @@ export class DocumentsController {
   @ApiResponse({ status: 201, description: 'Schedule created' })
   @ApiResponse({ status: 400, description: 'Unknown cadence, or an unparseable firstOccurrenceAt' })
   @ApiResponse({ status: 404, description: 'Unknown type/action, or the source document does not exist' })
-  createSchedule(@ActiveCompany() companyId: string, @Body() body: CreateDocumentScheduleDto) {
+  @ApiResponse({
+    status: 403,
+    description:
+      'An API key without "documents:send" asked for a recurrence that sends, validates or publishes ' +
+      '(a send-scoped actionId, or thenSend: true)',
+  })
+  createSchedule(
+    @ActiveCompany() companyId: string,
+    @Body() body: CreateDocumentScheduleDto,
+    @CallerScopes() scopes: string[] | null,
+  ) {
+    assertScheduleAllowed(scopes, body.actionId, body.thenSend === true);
     return this.schedulesService.create(companyId, body);
   }
 
@@ -157,11 +187,27 @@ export class DocumentsController {
   @ApiParam({ name: 'id', type: String })
   @ApiResponse({ status: 200, description: 'Schedule updated' })
   @ApiResponse({ status: 404, description: 'Not found for this company' })
-  updateSchedule(
+  @ApiResponse({
+    status: 403,
+    description:
+      'An API key without "documents:send" tried to change a recurrence that sends, validates or publishes',
+  })
+  async updateSchedule(
     @ActiveCompany() companyId: string,
     @Param('id') id: string,
     @Body() body: UpdateDocumentScheduleDto,
+    @CallerScopes() scopes: string[] | null,
   ) {
+    // Only an API key is ever checked here, so a session pays no extra lookup. The schedule is read
+    // through the service's own company-scoped `list` (a controller never touches Prisma); an id it
+    // does not find falls through to `setEnabled`, which owns the 404.
+    if (scopes !== null) {
+      const existing = (await this.schedulesService.list(companyId)).find((schedule) => schedule.id === id);
+      if (existing) {
+        const params = (existing.params ?? {}) as { thenSend?: unknown };
+        assertScheduleAllowed(scopes, existing.actionId, params.thenSend === true);
+      }
+    }
     return this.schedulesService.setEnabled(companyId, id, body);
   }
 
@@ -815,20 +861,35 @@ export class DocumentsController {
     @Param('typeId') typeId: string,
     @Param('actionId') actionId: string,
     @Body() body: RunActionDto,
-    // Undefined only for API-key auth (see ActiveRole's own header) - `documentsService.runAction`
-    // treats that exactly like OWNER/ADMIN for the approval-threshold gate (never re-gated).
+    // For API-key auth this is the key holder's REAL, current company role (`guards/auth.guard.ts`
+    // re-reads the membership on every request) — so a MEMBER's key is re-gated by the approval
+    // threshold exactly like that MEMBER's own session, and an OWNER's or ADMIN's key is not.
+    // Undefined only for a session with no active role, which `documentsService.runAction` treats as
+    // "not a MEMBER" (see ActiveRole's own header).
     @ActiveRole() role: CompanyRole | undefined,
     // Both session AND API-key auth set `request.user` (`guards/auth.guard.ts`) - unlike `role`
     // above, this is never undefined for an authenticated call. See ActionContext.actor's own header
     // (actions/action-registry.ts) for why an action that needs to know WHO ran it (issue #421's
     // manual quote acceptance) reads this rather than a caller-supplied `params` field.
     @User() user: CurrentUser,
+    // `null` for a session, the key's scopes for an API key — `runAction` refuses a send/validate to a
+    // key without "documents:send" (issue imagepit/invoicerr#5, see its own `scopes` parameter).
+    @CallerScopes() scopes: string[] | null,
   ) {
-    return this.documentsService.runAction(companyId, typeId, actionId, body, role, false, {
-      id: user.id,
-      name: `${user.firstname} ${user.lastname}`.trim(),
-      email: user.email,
-    });
+    return this.documentsService.runAction(
+      companyId,
+      typeId,
+      actionId,
+      body,
+      role,
+      false,
+      {
+        id: user.id,
+        name: `${user.firstname} ${user.lastname}`.trim(),
+        email: user.email,
+      },
+      scopes,
+    );
   }
 
   @Post('types/:typeId/actions/:actionId/params/defaults')
@@ -1296,11 +1357,18 @@ export class DocumentsController {
   @ApiResponse({ status: 404, description: 'Not found for this company/type, or type has no such action' })
   @ApiResponse({ status: 403, description: "The active company's country document-action policy forbids it" })
   @ApiResponse({ status: 409, description: "Not available for the record's current status (e.g. a draft)" })
+  @ApiResponse({ status: 403, description: 'An API key without the "documents:send" scope' })
   createShareLink(
     @ActiveCompany() companyId: string,
     @Param('id') id: string,
     @Query('typeId') typeId: string,
+    @CallerScopes() scopes: string[] | null,
   ) {
+    // "share-link" never reaches `runAction` (see invoice.descriptor.ts's own comment on it), so its
+    // `documents:send` gate (issue imagepit/invoicerr#5) is checked here, before a token is minted.
+    if (!canRunActionWithScopes(scopes, 'share-link')) {
+      throw new ForbiddenException(sendScopeRefusalMessage('share-link'));
+    }
     return this.shareLinksService.create(companyId, typeId, id);
   }
 
@@ -1363,5 +1431,20 @@ export class DocumentsController {
   @ApiResponse({ status: 404, description: 'Not found for this company/type' })
   getDocument(@ActiveCompany() companyId: string, @Param('id') id: string, @Query('typeId') typeId: string) {
     return this.documentsService.getDocumentView(companyId, typeId, id);
+  }
+}
+
+/**
+ * The `documents:send` gate for a RECURRENCE (issue imagepit/invoicerr#5). The schedule sweep
+ * (`schedules/schedule-sweep-runner.ts`) later calls `runAction` with no request and no scopes, so a
+ * key that may not send must be stopped when it creates or changes a schedule that would send for
+ * it: a send-scoped `actionId`, or any action with `thenSend: true` (the sweep chains "send" onto the
+ * duplicate). `null` (a session) is always allowed. A schedule an API key created BEFORE this gate
+ * existed keeps running as it was — the sweep itself is deliberately unchanged.
+ */
+function assertScheduleAllowed(scopes: string[] | null, actionId: string, thenSend: boolean): void {
+  const sendingActionId = isSendScopedAction(actionId) ? actionId : thenSend ? 'send' : undefined;
+  if (sendingActionId !== undefined && !canRunActionWithScopes(scopes, sendingActionId)) {
+    throw new ForbiddenException(sendScopeRefusalMessage(sendingActionId));
   }
 }

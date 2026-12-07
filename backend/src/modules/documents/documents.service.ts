@@ -33,6 +33,7 @@ import {
   resolveApprovalThresholdMinor,
 } from './approval/approval-gate';
 import prisma from '@/prisma/prisma.service';
+import { canRunActionWithScopes, sendScopeRefusalMessage } from '@/utils/scope-check';
 
 import {
   ArchiveVerificationResult,
@@ -1357,6 +1358,14 @@ export class DocumentsService implements OnModuleInit {
     // own header (actions/action-registry.ts) for why a handler must never trust a caller-supplied
     // "who did this" instead.
     actor?: { id: string; name: string; email: string },
+    // A FOURTH, ADDITIVE trailing parameter (issue imagepit/invoicerr#5): the CALLER's API-key scopes,
+    // checked against `documents:send` for a send/finalize/publish action (`SEND_SCOPED_ACTION_IDS`,
+    // utils/scope-check.ts) by the gate right before the approval threshold below. `null` is a
+    // session (a human), `undefined` is every internal caller with no request behind it (the
+    // worker's replay, the schedule sweep, demo seeding, hosted billing) — both are let through
+    // unchanged. Only `documents.controller.ts` (API-key requests) and the MCP `run_document_action`
+    // tool pass a real array.
+    scopes?: readonly string[] | null,
   ): Promise<ActionResult> {
     const { descriptor, action } = this.resolveAction(typeId, actionId);
 
@@ -1662,6 +1671,16 @@ export class DocumentsService implements OnModuleInit {
     // case is `requiresApproval(...) === false` for ANY threshold (see its own header), so there is
     // nothing to gain from a DB round trip the vast majority of "send" calls (OWNER/ADMIN, or no role
     // at all) would otherwise pay for no reason.
+    // The `documents:send` gate (issue imagepit/invoicerr#5), next to the approval threshold for the
+    // same reason that gate sits here: strictly BEFORE `handler`, so a refused send/validate never
+    // takes a number, transitions status or enqueues delivery. A key's `<type>:write` scope already
+    // passed (AuthGuard / the MCP tool's own check) — this is the second, narrower permission an
+    // issuing action needs. The approval threshold alone cannot stand in for it: it only re-gates a
+    // MEMBER, and an API key carries its holder's real role, so an OWNER's key would sail through.
+    if (scopes !== undefined && !canRunActionWithScopes(scopes, actionId)) {
+      throw new ForbiddenException(sendScopeRefusalMessage(actionId));
+    }
+
     if (actionId === 'send' && role === 'MEMBER') {
       const thresholdMinor = await resolveApprovalThresholdMinor(companyId);
       // Issue #373 follow-up: a quote offering 2+ options has no single gross to compare against the

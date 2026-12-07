@@ -90,6 +90,61 @@ export function hasAnyDocumentScope(
   return hasAnyScope(request, mode === 'read' ? DOCUMENT_READ_SCOPES : DOCUMENT_WRITE_SCOPES);
 }
 
+/**
+ * The actions that SEND, FINALIZE or PUBLISH a document — each one needs `documents:send` from an
+ * API-key caller on top of the document type's own `:write` scope (see `api-keys/scopes.ts`'s own
+ * comment on that scope for why it is split out). Checked against every action the quote, invoice
+ * and credit-note descriptors declare (issue imagepit/invoicerr#5):
+ *
+ *  - `send`              — delivers the document (email / PDP / KSeF / SdI) and numbers it.
+ *  - `validate`          — numbers and locks an invoice without delivering it: irreversible.
+ *  - `share-link`        — mints a public, unauthenticated URL. Declared on the descriptors but NOT
+ *                          run through `runAction` (share-links/ REST routes and the MCP
+ *                          `get_document_pdf_link` tool call `ShareLinksService.create` directly), so
+ *                          those two call sites check this list themselves.
+ *  - `request-signature` — emails the client an OTP signature request for a sent quote.
+ *  - `cancel`            — cancels a SENT invoice: irreversible, changes a document the client
+ *                          already holds (owner's decision on issue #5, plan v5).
+ *
+ * Deliberately NOT here: `save-draft`, `convert-to-invoice`, `request-deposit`,
+ * `request-installments` (each only writes a draft), `accept-manually`, `record-payment`,
+ * `download-xml`, `export-accounting`, `delete` (a never-numbered draft only). An action id is matched whatever the type, so a future type's own
+ * "send" (purchase-order's already is) is covered without a second list.
+ */
+export const SEND_SCOPED_ACTION_IDS: readonly string[] = [
+  'send',
+  'validate',
+  'share-link',
+  'request-signature',
+  'cancel',
+];
+
+export const DOCUMENTS_SEND_SCOPE: ApiKeyScope = 'documents:send';
+
+export function isSendScopedAction(actionId: string): boolean {
+  return SEND_SCOPED_ACTION_IDS.includes(actionId);
+}
+
+/**
+ * Whether a caller holding `scopes` may run `actionId`, as far as `documents:send` is concerned
+ * (the type's own `:write` scope is checked elsewhere). `null` is a session (a human): always
+ * allowed, exactly like `hasScope`. Any action outside `SEND_SCOPED_ACTION_IDS`: always allowed.
+ */
+export function canRunActionWithScopes(scopes: readonly string[] | null, actionId: string): boolean {
+  if (!isSendScopedAction(actionId)) return true;
+  if (scopes === null) return true;
+  return scopes.includes(DOCUMENTS_SEND_SCOPE);
+}
+
+/** The refusal every send-scope gate returns, so REST and MCP callers read the same reason. */
+export function sendScopeRefusalMessage(actionId: string): string {
+  return (
+    `This API key cannot run "${actionId}": sending, validating, publishing or cancelling a document requires the ` +
+    `"${DOCUMENTS_SEND_SCOPE}" scope. A person can run it from the app, or an owner can create a key ` +
+    `that carries "${DOCUMENTS_SEND_SCOPE}".`
+  );
+}
+
 export const REQUIRES_SCOPE_KEY = 'requiresScope';
 
 /**

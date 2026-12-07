@@ -1,6 +1,6 @@
 import { vi, type Mock } from 'vitest';
 
-import { ConflictException } from '@nestjs/common';
+import { ConflictException, ForbiddenException } from '@nestjs/common';
 
 import { ActionExtensionRegistry } from '../../documents/actions/action-extensions';
 import { ActionRegistry } from '../../documents/actions/action-registry';
@@ -135,6 +135,36 @@ describe('runDocumentActionTool — the real four gates, via DocumentsService.ru
 
     await expect(call).rejects.toBeInstanceOf(ConflictException);
     await expect(call).rejects.toThrow(/status "sent"/);
+  });
+
+  // Issue imagepit/invoicerr#5: a key with `quotes:write` but no `documents:send` may save drafts
+  // (the test right below) but not send — the tool hands `ctx.scopes` to `runAction`, whose named
+  // 403 reaches the MCP client verbatim, and nothing is persisted or numbered.
+  it('refuses "send" to a key without documents:send, with the reason, before anything is written', async () => {
+    (countryPolicy.evaluateCountryPolicy as Mock).mockResolvedValue({ allowed: true });
+    (persistence.findOwnedDocument as Mock).mockResolvedValue({
+      id: 'doc-1',
+      typeId: 'quote',
+      status: 'draft',
+      data: validQuoteData,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    const service = buildDocumentsService();
+    const ctx = buildContext(service, ['quotes:write', 'clients:read']);
+
+    const call = runDocumentActionTool.handler(ctx, {
+      typeId: 'quote',
+      actionId: 'send',
+      documentId: 'doc-1',
+      data: validQuoteData,
+      params: { recipient: 'client@example.com' },
+    });
+
+    await expect(call).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(call).rejects.toThrow(/cannot run "send".*"documents:send" scope/);
+    expect(persistence.upsertDocument).not.toHaveBeenCalled();
+    expect(persistence.updateDocumentStatus).not.toHaveBeenCalled();
   });
 
   it('save-draft actually creates a new document instance — the real handler runs, not a stub', async () => {
