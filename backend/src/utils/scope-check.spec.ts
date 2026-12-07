@@ -1,10 +1,12 @@
 import { API_KEY_SCOPES } from '@/modules/api-keys/scopes';
 import {
+  canRunActionWithScopes,
   DOCUMENT_READ_SCOPES,
   DOCUMENT_WRITE_SCOPES,
   hasAnyDocumentScope,
   hasAnyScope,
   hasScope,
+  SEND_SCOPED_ACTION_IDS,
   scopeForDocumentType,
 } from '@/utils/scope-check';
 
@@ -132,6 +134,10 @@ describe('every resource in API_KEY_SCOPES is classified as document or non-docu
     'api-keys',
     'webhooks',
     'billing',
+    // `documents:send` — a permission on top of a document type's own `:write`, not a document type:
+    // classifying it as one would make `documents:send` alone satisfy the coarse "holds ANY document
+    // scope" fallback and read every document (issue imagepit/invoicerr#5).
+    'documents',
   ];
 
   const documentResources = new Set(DOCUMENT_READ_SCOPES.map((scope) => scope.replace(/:read$/, '')));
@@ -152,5 +158,60 @@ describe('every resource in API_KEY_SCOPES is classified as document or non-docu
     // what turns "silently" into one red test naming every scope nobody classified.
     expect(unclassified).toEqual([]);
     expect(doubleClassified).toEqual([]);
+  });
+});
+
+/**
+ * `documents:send` (issue imagepit/invoicerr#5): a document type's `:write` scope no longer covers
+ * sending, finalizing or publishing it. The list is pinned here so a change to it is a visible diff.
+ */
+describe('canRunActionWithScopes (documents:send)', () => {
+  it('pins the send/finalize/publish action list', () => {
+    expect([...SEND_SCOPED_ACTION_IDS].sort()).toEqual([
+      'cancel',
+      'request-signature',
+      'send',
+      'share-link',
+      'validate',
+    ]);
+  });
+
+  it('always allows a session (scopes === null)', () => {
+    for (const actionId of SEND_SCOPED_ACTION_IDS) {
+      expect(canRunActionWithScopes(null, actionId)).toBe(true);
+    }
+  });
+
+  it('refuses every listed action to a key without documents:send', () => {
+    for (const actionId of SEND_SCOPED_ACTION_IDS) {
+      expect(canRunActionWithScopes(['invoices:write', 'quotes:write'], actionId)).toBe(false);
+      expect(canRunActionWithScopes([], actionId)).toBe(false);
+    }
+  });
+
+  it('allows every listed action to a key with documents:send', () => {
+    for (const actionId of SEND_SCOPED_ACTION_IDS) {
+      expect(canRunActionWithScopes(['invoices:write', 'documents:send'], actionId)).toBe(true);
+    }
+  });
+
+  it('allows draft-only actions without documents:send', () => {
+    for (const actionId of [
+      'save-draft',
+      'convert-to-invoice',
+      'request-deposit',
+      'accept-manually',
+      'delete',
+    ]) {
+      expect(canRunActionWithScopes(['invoices:write'], actionId)).toBe(true);
+    }
+  });
+
+  it('documents:send alone grants no document access', () => {
+    expect(DOCUMENT_READ_SCOPES).not.toContain('documents:send');
+    expect(DOCUMENT_WRITE_SCOPES).not.toContain('documents:send');
+    expect(hasAnyDocumentScope({ scopes: ['documents:send'] }, 'read')).toBe(false);
+    expect(hasAnyDocumentScope({ scopes: ['documents:send'] }, 'write')).toBe(false);
+    expect(scopeForDocumentType('document', 'read')).toBeUndefined();
   });
 });

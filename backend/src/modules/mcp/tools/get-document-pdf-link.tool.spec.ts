@@ -1,6 +1,6 @@
 import { vi, type Mock } from 'vitest';
 
-import { ConflictException } from '@nestjs/common';
+import { ConflictException, ForbiddenException } from '@nestjs/common';
 
 import { ActionExtensionRegistry } from '../../documents/actions/action-extensions';
 import { ActionRegistry } from '../../documents/actions/action-registry';
@@ -53,7 +53,9 @@ function buildServices() {
 
 function buildContext(
   shareLinksService: ShareLinksService,
-  scopes: string[] | null = ['invoices:read'],
+  // `documents:send` by default (issue imagepit/invoicerr#5): minting a public link publishes the
+  // document, so every pre-existing test here that exercises ShareLinksService's own gates needs it.
+  scopes: string[] | null = ['invoices:read', 'documents:send'],
 ): ToolContext {
   return {
     companyId: 'company-1',
@@ -78,6 +80,27 @@ describe('getDocumentPdfLinkTool — the real gates, via ShareLinksService.creat
     await expect(
       getDocumentPdfLinkTool.handler(ctx, { typeId: 'invoice', documentId: 'doc-1' }),
     ).rejects.toThrow(/invoices:read/);
+  });
+
+  it('refuses a key without documents:send, with the reason, before ShareLinksService runs', async () => {
+    (countryPolicy.evaluateCountryPolicy as Mock).mockResolvedValue({ allowed: true });
+    (persistence.findOwnedDocument as Mock).mockResolvedValue({
+      id: 'doc-1',
+      typeId: 'invoice',
+      status: 'sent', // a numbered invoice the share-link gates would otherwise let through
+      data: {},
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    const { shareLinksService } = buildServices();
+    const ctx = buildContext(shareLinksService, ['invoices:read', 'invoices:write']);
+
+    const call = getDocumentPdfLinkTool.handler(ctx, { typeId: 'invoice', documentId: 'doc-1' });
+
+    await expect(call).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(call).rejects.toThrow(/cannot run "share-link".*"documents:send" scope/);
+    expect(persistence.findOwnedDocument).not.toHaveBeenCalled();
+    expect(shareLinkPersistence.createShareLinkToken).not.toHaveBeenCalled();
   });
 
   it('refuses a DRAFT by saying so — a draft has no number and no legal existence to share yet', async () => {

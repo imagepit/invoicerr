@@ -1,6 +1,8 @@
 import { z } from 'zod';
 
-import { hasAnyScope } from '@/utils/scope-check';
+import { ForbiddenException } from '@nestjs/common';
+
+import { canRunActionWithScopes, hasAnyScope, sendScopeRefusalMessage } from '@/utils/scope-check';
 
 import { ANY_DOCUMENT_SCOPE, assertCanReadDocumentType } from './scope-mapping';
 import { documentTypeIdInput, ToolDescriptor } from './types';
@@ -36,12 +38,19 @@ export const getDocumentPdfLinkTool: ToolDescriptor<typeof inputSchema> = {
     "Create a public, unauthenticated link to a document's PDF, valid for 30 days, so a chat " +
     'client that does not render MCP resource blocks can still offer the user a clickable URL. ' +
     'Refuses a draft the same way the app\'s own "share link" button would — a draft has no number ' +
-    'and no legal existence yet to hand a stranger a link to.',
+    'and no legal existence yet to hand a stranger a link to. Needs the "documents:send" scope: ' +
+    'a key without it is refused, with the reason.',
   isRegistered: (scopes) => hasAnyScope({ scopes }, ANY_DOCUMENT_SCOPE),
   inputSchema,
   outputSchema,
   handler: async (ctx, input) => {
     assertCanReadDocumentType(ctx.scopes, input.typeId, 'create a share link for it');
+    // Minting a public link PUBLISHES the document, so it needs `documents:send` (issue
+    // imagepit/invoicerr#5), not just the read scope above: a draft-only key must never hand a
+    // stranger a URL. Checked before `ShareLinksService.create`, so no token row is ever written.
+    if (!canRunActionWithScopes(ctx.scopes, 'share-link')) {
+      throw new ForbiddenException(sendScopeRefusalMessage('share-link'));
+    }
 
     const link = await ctx.services.shareLinksService.create(ctx.companyId, input.typeId, input.documentId);
     const downloadUrl = `${ctx.baseUrl}${link.path}`;
