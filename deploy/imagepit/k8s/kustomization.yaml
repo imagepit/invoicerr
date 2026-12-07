@@ -1,0 +1,9 @@
+# The second source of the Argo CD Application (application.yaml): everything mbp16 needs next to
+# the Helm chart. Namespaces carry their own `namespace`, so no `namespace:` override here (it would
+# move the tunnel into `invoicerr`).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - postgres.yaml
+  - tunnel.yaml
