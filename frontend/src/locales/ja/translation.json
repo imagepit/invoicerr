@@ -98,15 +98,2200 @@
                         "HALF_UP": "四捨五入",
                         "CEIL": "切り上げ"
                     }
+                },
+                "company": {
+                    "label": "会社名",
+                    "placeholder": "会社名を入力",
+                    "description": "事業者の正式な名称",
+                    "errors": {
+                        "required": "会社名を入力してください",
+                        "empty": "会社名を空にはできません",
+                        "maxLength": "会社名は100文字未満にしてください"
+                    }
+                },
+                "description": {
+                    "label": "説明",
+                    "placeholder": "会社の簡単な説明",
+                    "description": "事業内容の簡単な説明",
+                    "errors": {
+                        "maxLength": "説明は500文字未満にしてください"
+                    }
+                },
+                "foundedAt": {
+                    "label": "設立日",
+                    "placeholder": "設立日を選択",
+                    "description": "会社を設立した日",
+                    "errors": {
+                        "future": "設立日に未来の日付は指定できません"
+                    }
+                },
+                "currency": {
+                    "label": "通貨",
+                    "description": "請求書と見積書の既定の通貨",
+                    "errors": {
+                        "required": "通貨を選んでください",
+                        "select": "通貨を選んでください"
+                    }
+                },
+                "address": {
+                    "label": "住所（番地）",
+                    "placeholder": "町名・番地を入力",
+                    "description": "会社の町名・番地",
+                    "errors": {
+                        "empty": "住所を入力してください"
+                    }
+                },
+                "addressLine2": {
+                    "label": "住所2（任意）",
+                    "placeholder": "建物名、部屋番号、階など",
+                    "description": "住所の補足（任意）"
+                },
+                "postalCode": {
+                    "label": "郵便番号",
+                    "placeholder": "郵便番号を入力",
+                    "errors": {
+                        "format": "郵便番号の形式が正しくありません"
+                    }
+                },
+                "city": {
+                    "label": "市区町村",
+                    "placeholder": "市区町村を入力",
+                    "errors": {
+                        "empty": "市区町村を入力してください"
+                    }
+                },
+                "state": {
+                    "label": "都道府県（任意）",
+                    "placeholder": "都道府県を入力",
+                    "description": "都道府県（例: 東京都、大阪府）"
+                },
+                "country": {
+                    "label": "国",
+                    "description": "使える会社の検索を決めるために使います（例: フランスのSIRET）",
+                    "errors": {
+                        "empty": "国を入力してください"
+                    },
+                    "placeholder": "国を入力"
+                },
+                "phone": {
+                    "label": "電話番号",
+                    "placeholder": "電話番号を入力",
+                    "description": "会社の代表電話番号",
+                    "errors": {
+                        "minLength": "電話番号は8文字以上にしてください",
+                        "format": "電話番号の形式が正しくありません"
+                    }
+                },
+                "email": {
+                    "label": "メールアドレス",
+                    "placeholder": "メールアドレスを入力",
+                    "description": "会社の代表メールアドレス",
+                    "errors": {
+                        "required": "メールアドレスを入力してください",
+                        "format": "メールアドレスの形式が正しくありません"
+                    }
+                },
+                "iban": {
+                    "label": "IBAN",
+                    "placeholder": "例: DE89 3704 0044 0532 0130 00",
+                    "description": "入金を受ける銀行口座です。XRechnungなど、支払指示（BG-16）を必要とする形式で使います。任意で、請求書で振込を受けない場合や未設定の場合は空欄にしてください。",
+                    "errors": {
+                        "format": "IBANの形式が正しくありません"
+                    }
+                },
+                "invoicePDFFormat": {
+                    "label": "請求書のPDFの形式",
+                    "placeholder": "請求書のPDFの形式を選択",
+                    "description": "顧客に送る請求書のPDFの形式を選んでください",
+                    "options": {
+                        "pdf": "標準のPDF",
+                        "facturx": "Factur-X",
+                        "zugferd": "ZUGFeRD",
+                        "xrechnung": "XRechnung",
+                        "ubl": "UBL",
+                        "cii": "CII"
+                    },
+                    "errors": {
+                        "format": "請求書のPDFの形式が正しくありません",
+                        "required": "請求書のPDFの形式を選んでください"
+                    }
+                },
+                "invoiceTransportId": {
+                    "label": "請求書の送信方法",
+                    "placeholder": "未設定",
+                    "description": "送信した請求書を届ける方法です。このインスタンスに登録された送信方法から選んでください。未設定のままだと、送信時に分かりやすいメッセージで止まります。"
+                },
+                "referenceCurrency": {
+                    "label": "基準通貨",
+                    "description": "換算した合計を表示するには、実際に使うその他の通貨ごとに為替レート（下）が必要です。"
+                },
+                "revenueBasis": {
+                    "label": "売上の計上基準",
+                    "description": "「発行ベース」は文書を発行した時点で売上を数え（この製品のダッシュボードの合計）、「入金ベース」は実際に入金があった時点で数えます。",
+                    "options": {
+                        "default": "既定を使う（{{basis}}）",
+                        "invoiced": "発行ベース",
+                        "cashed": "入金ベース"
+                    }
+                },
+                "revenuePeriod": {
+                    "label": "申告の期間",
+                    "description": "入金ベースの売上の画面（「入金ベースの売上」タブ）で、受け取った金額を区切る期間に使います。",
+                    "options": {
+                        "default": "既定を使う（毎月）",
+                        "monthly": "毎月",
+                        "quarterly": "四半期ごと"
+                    }
+                },
+                "approvalThreshold": {
+                    "label": "承認が必要な金額",
+                    "placeholder": "上限なし（どの役割でも送信可）",
+                    "description": "会社の既定の通貨で指定します。メンバーは合計がこの金額を超える文書を送信できず、管理者か所有者が送信します。承認を不要にするには空欄にしてください。",
+                    "errors": {
+                        "min": "承認が必要な金額は0以上にしてください"
+                    }
+                },
+                "dateFormat": {
+                    "label": "日付の形式",
+                    "placeholder": "日付の形式を選択",
+                    "description": "見積書と請求書での日付の表示形式を選んでください",
+                    "errors": {
+                        "required": "日付の形式を選んでください",
+                        "format": "日付の形式が正しくありません",
+                        "maxLength": "日付の形式は50文字以内にしてください"
+                    }
+                },
+                "exemptVat": {
+                    "label": "消費税を課さない（免税事業者）",
+                    "description": "今後の国内の請求書に消費税を課さず、国の法令が求める小規模事業者の免税の表示を印字します（例: フランスでは「VAT not applicable, art. 293 B of the CGI」）。"
+                },
+                "distanceSalesRegime": {
+                    "label": "他のEU加盟国の消費者への販売にかかる付加価値税",
+                    "options": {
+                        "undeclared": "未申告（これらの請求書は送信できません）",
+                        "origin": "自国（EU内の消費者への販売が1万ユーロ未満で、選択していない）",
+                        "destination": "顧客の国（1万ユーロ超、または選択した。ワンストップショップ）"
+                    }
+                },
+                "language": {
+                    "label": "文書の既定の言語",
+                    "description": "顧客に文書の言語が設定されていないときに、その顧客のPDFとメールに使う言語です。「自動」のままにすると英語を使います。"
+                },
+                "remindersEnabled": {
+                    "label": "支払いの督促を自動で送る",
+                    "description": "有効にすると、期限を過ぎた請求書のある顧客に、7日・14日・30日の超過で段階的に督促メールを送ります。初期設定はオフです。"
+                },
+                "identifiers": {
+                    "label": "国ごとの識別番号",
+                    "unknownCountry": "この国の識別番号の要件はまだ分かっていません。番号なしで保存できます。",
+                    "patternMismatch": "{{label}} の形式が正しくありません",
+                    "onFile": {
+                        "label": "登録済みのその他の識別番号",
+                        "description": "以前にこの会社に保存されたものの、現在選んでいる国では求められていない番号です。自動では削除せずに残しています。不要だと確かな場合だけ削除してください。",
+                        "remove": "削除"
+                    }
+                },
+                "saving": "保存しています...",
+                "saveSettings": "設定を保存",
+                "peppol": {
+                    "label": "Peppol・電子送信（任意）"
+                },
+                "peppolEndpointId": {
+                    "helpText": "会社がPeppolネットワークに登録していない場合は空欄にしてください",
+                    "label": "PeppolエンドポイントID",
+                    "placeholder": "例: 7300010000001"
+                },
+                "peppolSchemeId": {
+                    "label": "Peppolスキーム"
+                },
+                "legalId": {
+                    "label": "法人番号等",
+                    "placeholder": "法人番号等を入力",
+                    "description": "会社の登記上の番号",
+                    "errors": {
+                        "required": "法人番号等を入力してください",
+                        "empty": "法人番号等を空にはできません",
+                        "maxLength": "法人番号等は50文字未満にしてください"
+                    }
+                },
+                "vat": {
+                    "label": "登録番号",
+                    "placeholder": "登録番号を入力（例: T1234567890123）",
+                    "description": "会社の登録番号",
+                    "errors": {
+                        "required": "登録番号を入力してください",
+                        "empty": "登録番号を空にはできません",
+                        "maxLength": "登録番号は15文字未満にしてください",
+                        "format": "登録番号の形式が正しくありません（例: T1234567890123）"
+                    }
+                },
+                "reconciliationTolerancePercent": {
+                    "label": "3点照合の許容差（%）",
+                    "description": "発注書と検収書に照らして確認する、すべての受領した請求書に適用します。",
+                    "errors": {
+                        "min": "許容差は0以上にしてください",
+                        "saveFailed": "照合の許容差を保存できませんでした"
+                    }
+                },
+                "companyLaw": {
+                    "label": "会社法上の情報",
+                    "description": "国の会社法が文書に求める情報（会社の形態、資本金、商業登記など）です。会社名の下に印字します。項目は選んだ会社の形態で変わります。",
+                    "legalFormPlaceholder": "会社の形態を選択",
+                    "amountPlaceholder": "金額"
                 }
+            },
+            "title": "会社の設定",
+            "description": "会社の情報と事業の詳細を管理します",
+            "basicInfo": "基本情報",
+            "basicInfoDescription": "会社についての基本的な情報",
+            "address": {
+                "title": "住所",
+                "description": "会社の所在地"
+            },
+            "contact": {
+                "title": "連絡先",
+                "description": "顧客が会社に連絡する方法"
+            },
+            "numberFormats": {
+                "title": "番号の形式",
+                "description": "国と文書の種類ごとに、それを制約するルール（税法、電子インボイスの形式、確認の仕組み）で決まっているため、変更できません。",
+                "types": {
+                    "quote": "見積書",
+                    "invoice": "請求書",
+                    "creditNote": "返還請求書",
+                    "purchaseOrder": "発注書",
+                    "goodsReceipt": "検収書"
+                },
+                "source": {
+                    "country": "{{country}} の形式",
+                    "runningSeries": "使用中の連番を継続"
+                },
+                "next": "次の番号:",
+                "superseded": "以前の形式 {{pattern}} はこの国のルール（{{reasons}}）に反する可能性があるため、次の番号からこの形式を使います。番号はリセットせずに続きます。",
+                "provenance": {
+                    "legal": "出典を{{date}}に確認",
+                    "unverified": "出典は未確認"
+                },
+                "reset": {
+                    "yearly": "毎年リセット",
+                    "never": "リセットしない",
+                    "yearlyHint": "法令が認める場合、1月1日に番号を1に戻します。",
+                    "neverHint": "番号はリセットせず、年をまたいで増え続けます。"
+                },
+                "runningSeriesTitle": "すでに使い始めた連番:"
+            },
+            "other": {
+                "title": "その他の設定",
+                "description": "会社のその他の設定"
+            },
+            "profile": {
+                "title": "会社のプロフィール",
+                "description": "国のルールが判断に使う情報です。あなたの国が求める質問だけを表示します。",
+                "notDeclared": "未申告",
+                "derivedReason": "上の免税の設定で決まります"
+            },
+            "approval": {
+                "title": "承認の流れ",
+                "description": "一定の金額を超える文書の送信に、管理者または所有者を必要にします。メンバーはその金額以下ならどの文書も送信できます。管理者・所有者が上限を超える文書を送信すること自体が承認で、別の承認手続きはありません。"
+            },
+            "currency": {
+                "title": "複数通貨",
+                "description": "基準通貨を選ぶと、通貨ごとのダッシュボードの数値の横に換算した合計を表示します。空欄にすると、すべての集計を通貨ごとのまま表示します。"
+            },
+            "revenueBasis": {
+                "title": "売上の計上基準",
+                "description": "この会社が売上として申告する金額と、その期間です。国に明確な制度がある場合はその既定を使い、いつでも変更できます。参考のための機能で税務の助言ではありません。会計の記録と照らし合わせてください。"
+            },
+            "reminders": {
+                "title": "支払いの督促",
+                "description": "期限を過ぎた請求書について、7日・14日・30日の超過で段階的に顧客へ自動でメールを送ります。初期設定はオフです。"
+            },
+            "currencyRates": {
+                "title": "為替レート",
+                "description": "ここで入力したレートで、ダッシュボードの合計を上の基準通貨に換算し、請求書と異なる通貨で記録した入金を換算します。登録済みの通貨ペアと、文書・顧客・入金で実際に使う通貨ペアは、毎日自動で更新します。",
+                "empty": "為替レートはまだ入力されていません。",
+                "form": {
+                    "from": "換算元",
+                    "to": "換算先",
+                    "rate": "レート",
+                    "add": "レートを追加"
+                },
+                "table": {
+                    "pair": "通貨ペア",
+                    "rate": "レート",
+                    "asOf": "基準日",
+                    "source": "出典"
+                },
+                "messages": {
+                    "createSuccess": "為替レートを追加しました",
+                    "createError": "為替レートを追加できませんでした",
+                    "currenciesRequired": "両方の通貨を選んでください",
+                    "sameCurrency": "換算元と換算先には異なる通貨を選んでください",
+                    "invalidRate": "レートは正の数にしてください"
+                },
+                "attribution": {
+                    "text": "欧州中央銀行が公表しない通貨のレートの提供元:",
+                    "linkLabel": "exchangerate-api.com"
+                },
+                "gaps": {
+                    "title": "自動のレートがありません",
+                    "description": "これらの通貨ペアは、欧州中央銀行の配信からもexchangerate-api.comからも自動で更新されたことがありません。上に表示されたレートは、最後に手動で入力したものです。"
+                }
+            },
+            "onboarding": {
+                "stepLabelCountry": "国",
+                "stepLabelIdentifier": "識別番号",
+                "stepLabelCompany": "会社",
+                "stepLabelChannels": "送信方法",
+                "stepIndicator": "ステップ {{current}}/{{total}}",
+                "countryStep": {
+                    "title": "会社の所在国はどこですか？",
+                    "description": "次に入力していただく国の識別番号が決まります。"
+                },
+                "identifierStep": {
+                    "title": "会社の識別番号",
+                    "descriptionAvailable": "公式の登記を検索し、残りの入力を手伝います。",
+                    "descriptionUnavailable": "手動で入力してください。自動検索が使えない理由は下に表示しています。",
+                    "genericLabel": "国の会社識別番号",
+                    "noAutoSearchTitle": "この国には自動検索がありません",
+                    "noAutoSearchFallback": "このインスタンスでは、この国の会社を自動で検索できません。詳細を手動で入力してください。"
+                },
+                "step2Title": "電子インボイスの送信方法を接続",
+                "step2Description": "会社を作成しました。いま電子インボイスの送信方法を接続するか、後で設定から接続してください。",
+                "summary": {
+                    "title": "{{name}} の準備ができました",
+                    "country": "国",
+                    "identifier": "識別番号"
+                },
+                "connectChannels": "送信方法を接続",
+                "errorTitle": "会社を作成できませんでした",
+                "retry": "再試行"
+            },
+            "messages": {
+                "updateSuccess": "会社の設定を更新しました",
+                "updateError": "会社の設定を更新できませんでした"
+            },
+            "reconciliation": {
+                "title": "照合",
+                "description": "発注書・検収書・受領した請求書の間で許す差（%）です。これを超えると3点照合の画面で明細に「要確認」が付きます。0は差を一切許さず、どんな差も要確認にします。"
+            }
+        },
+        "title": "設定",
+        "common": {
+            "saved": "保存しました",
+            "rowMenu": "その他の操作",
+            "navLabel": "設定の項目",
+            "navSelectLabel": "設定の項目",
+            "refresh": "更新",
+            "remove": "削除",
+            "delete": "削除",
+            "copy": "コピー",
+            "loading": "読み込んでいます…",
+            "sourceLabel": "出典"
+        },
+        "nav": {
+            "groups": {
+                "company": "会社",
+                "invoicing": "請求",
+                "compliance": "送信とコンプライアンス",
+                "team": "チーム",
+                "integrations": "連携",
+                "danger": "危険な操作"
+            }
+        },
+        "tabs": {
+            "company": "会社",
+            "emailTemplates": "メールのテンプレート",
+            "mail": "メール送信",
+            "logs": "ログ",
+            "invitations": "招待",
+            "dangerZone": "危険な操作",
+            "webhooks": "Webhook",
+            "apiKeys": "APIキー",
+            "channels": "電子インボイス",
+            "payments": "決済",
+            "signing": "署名用の証明書",
+            "atcud": "ATCUD",
+            "members": "メンバー",
+            "seats": "シート",
+            "recurring": "定期作成",
+            "accountingExport": "会計への書き出し",
+            "cashedRevenue": "入金ベースの売上",
+            "sso": "SSO",
+            "customFields": "カスタム項目",
+            "expenseCategories": "経費の区分",
+            "branding": "PDFのデザイン",
+            "billing": "契約",
+            "paymentTerms": "支払条件"
+        },
+        "paymentTerms": {
+            "title": "支払条件",
+            "description": "新しい見積書・請求書の期限の初期値です。発行日から数えます。文書ごとに変更することもできます。",
+            "quote": {
+                "title": "見積書",
+                "description": "新しい見積書に提案する有効期限です。"
+            },
+            "invoice": {
+                "title": "請求書",
+                "description": "新しい請求書に提案する支払期限です。"
+            },
+            "form": {
+                "days": "日数",
+                "daysPlaceholder": "初期値なし",
+                "daysHint": "期限を空欄のままにするには、空欄にしてください。",
+                "daysInvalid": "0から365までの整数の日数を入力してください。",
+                "mode": "数え方",
+                "modes": {
+                    "net": "発行日から数える",
+                    "endOfMonth": "発行日の月末から数える"
+                }
+            },
+            "capWarning": "この条件は、あなたの国の法定の上限（発行日から{{maxNetDays}}日、月末から{{maxEndOfMonthDays}}日）を超えています。このまま保存することもできます。",
+            "save": "保存",
+            "messages": {
+                "saveSuccess": "支払条件を保存しました",
+                "saveError": "支払条件を保存できませんでした"
+            }
+        },
+        "identifiers": {
+            "help": {
+                "JP": {
+                    "LEGAL_ID": "法人番号です。13桁の数字で入力します（例: 1234567890123）。任意です。",
+                    "VAT": "適格請求書発行事業者の登録番号です。「T」に続けて13桁の数字を、ハイフンや空白を入れずに入力します（例: T1234567890123）。法人の登録番号は「T」と法人番号です。任意で、適格請求書発行事業者でない場合は空欄にしてください。"
+                }
+            }
+        },
+        "branding": {
+            "title": "PDFのデザイン",
+            "description": "ロゴ、アクセントカラー、フォントで文書を自社らしくします。レイアウト自体は変わりません。",
+            "loading": "読み込んでいます…",
+            "presets": {
+                "title": "プリセット"
+            },
+            "logo": {
+                "label": "ロゴ",
+                "loading": "読み込んでいます…",
+                "upload": "ロゴをアップロード",
+                "replace": "ロゴを差し替え",
+                "remove": "ロゴを削除",
+                "maxSize": "最大10MB"
+            },
+            "appearance": {
+                "title": "色とフォント"
+            },
+            "accentColor": {
+                "label": "アクセントカラー"
+            },
+            "font": {
+                "label": "フォント",
+                "default": "既定"
+            },
+            "actions": {
+                "save": "保存"
+            },
+            "preview": {
+                "title": "プレビュー",
+                "loading": "プレビューを読み込んでいます…"
+            },
+            "messages": {
+                "saveSuccess": "デザインを更新しました",
+                "saveError": "デザインを更新できませんでした",
+                "invalidColor": "「#1a2b3c」のような16進数の色にしてください",
+                "logoUploadSuccess": "ロゴをアップロードしました",
+                "logoUploadError": "ロゴをアップロードできませんでした",
+                "logoRemoveSuccess": "ロゴを削除しました",
+                "logoRemoveError": "ロゴを削除できませんでした",
+                "invalidFileType": "PNG・JPEG・WebPの画像を選んでください",
+                "fileTooLarge": "ファイルが上限の10MBを超えています"
+            },
+            "template": {
+                "label": "文書のテンプレート",
+                "hint": "PDFのレイアウトを変えます。内容は変わりません。色、フォント、ロゴはそのまま適用されます。",
+                "options": {
+                    "classic": "クラシック",
+                    "atelier": "アトリエ",
+                    "original": "オリジナル（v1）"
+                }
+            }
+        },
+        "emailTemplates": {
+            "title": "メールのテンプレート",
+            "description": "この会社が送るすべてのメールを、文書の種類ごとと、システムメールごとに編集できます",
+            "system": {
+                "title": "システムメール",
+                "description": "文書以外についての2種類のメール",
+                "families": {
+                    "SIGNATURE_REQUEST": "署名のお願い",
+                    "VERIFICATION_CODE": "確認コード"
+                }
+            },
+            "documents": {
+                "title": "文書のメール",
+                "description": "文書の種類ごとに1つのテンプレートで、文書を送信するときに使います",
+                "empty": "この会社で使える文書の種類はまだありません"
+            },
+            "source": {
+                "customised": "カスタマイズ済み",
+                "shippedDefault": "既定"
+            },
+            "editor": {
+                "edit": "編集",
+                "close": "閉じる",
+                "subject": "件名",
+                "subjectPlaceholder": "メールの件名を入力",
+                "body": "本文",
+                "bodyPlaceholder": "メッセージを入力...",
+                "textTip": "HTMLを表示しないメールソフトの受信者に表示するテキストの部分です",
+                "htmlBody": "HTMLの本文（任意）",
+                "htmlPlaceholder": "HTMLを入力...",
+                "htmlTip": "書式にはHTMLのタグを使えます",
+                "systemHtmlTip": "このメールはHTMLで保存され、送信時にテキスト版をそこから作ります",
+                "availableVariables": "使える変数",
+                "variablesTip": "テンプレートでは、{placeholder} のように波かっこ1つで囲んで変数を使います"
+            },
+            "preview": {
+                "from": "差出人",
+                "to": "宛先",
+                "subject": "件名",
+                "reply": "返信",
+                "forward": "転送",
+                "archive": "アーカイブ"
+            },
+            "saveButton": "テンプレートを保存",
+            "resetButton": "既定に戻す",
+            "warningsTitle": "不明な変数があります",
+            "readOnlyNotice": "メールのテンプレートを変更できるのは所有者か管理者だけです",
+            "messages": {
+                "saveSuccess": "{{name}} のテンプレートを保存しました",
+                "saveError": "テンプレートを保存できませんでした",
+                "resetSuccess": "{{name}} のテンプレートを既定に戻しました",
+                "resetError": "テンプレートを既定に戻せませんでした"
+            }
+        },
+        "dataExport": {
+            "title": "すべてのデータを書き出す",
+            "description": "会社が保持するすべての文書を、保存データと（可能なものは）文書のPDFとあわせて1つのアーカイブとしてダウンロードします。控えとしての保管や、他のツールへの移行に使えます。",
+            "form": {
+                "export": "すべてのデータを書き出す",
+                "hint": "小さい書き出しはすぐにダウンロードされます。大きい場合はメールでお送りします。"
+            },
+            "messages": {
+                "downloaded": "書き出したファイルをダウンロードしました。",
+                "emailed": "書き出したデータが大きいため、ダウンロードの代わりにメールでお送りしました。",
+                "error": "書き出しに失敗しました",
+                "memberNotice": "会社のデータを書き出せるのは、会社の所有者か管理者だけです。"
+            }
+        },
+        "declareLastNumber": {
+            "title": "最後に発行した番号の登録",
+            "description": "他のツールから移行する場合は、そのツールで最後に発行した番号を登録してください。番号の続き（最後の番号 + 1）から、欠番なく採番します。文書を1件も取り込まなくても使えます。",
+            "type": "文書の種類",
+            "typeInvoice": "請求書",
+            "typeCreditNote": "返還請求書",
+            "lastNumber": "最後に発行した番号（以前のツールでの表記どおり）",
+            "lastIssueDate": "その番号の発行日",
+            "pattern": "パターン",
+            "patternHint": "上の例から推定するか、直接入力してください。最後の番号をそのまま再現できるパターンにする必要があります。",
+            "infer": "例から推定",
+            "submit": "登録する",
+            "errors": {
+                "infer": "パターンを推定できませんでした",
+                "declare": "最後に発行した番号を登録できませんでした"
+            },
+            "result": {
+                "pattern": "適用されるパターン:",
+                "sourceRunning": "（自社の連番）",
+                "sourceCountry": "（国の既定の形式）",
+                "next": "次の番号:",
+                "violations": "入力したパターンはこの国の規則を満たさないため、国の既定の形式を適用します: {{reasons}}",
+                "atcudSeries": "この種類の最初の文書を発行する前に、シリーズ「{{series}}」を税務当局に登録してください。"
             }
         }
     },
     "documents": {
         "custom": {
             "receivedInvoiceUpload": {
-                "ocrPending": "書類を読み取り中…完了すると自動的に項目が入力されます。今のうちに入力を始めても構いません。"
+                "ocrPending": "文書を読み取っています…完了すると項目が入力されます。先に入力を始めることもできます。",
+                "button": "アップロード",
+                "title": "受領した請求書をアップロード",
+                "dropHint": "PDF、またはXML・Factur-Xの請求書をここにドラッグ＆ドロップ",
+                "maxSize": "最大10MB",
+                "browse": "ファイルを選択",
+                "error": "アップロードに失敗しました",
+                "tooLarge": "ファイルが上限の10MBを超えています",
+                "supplierNotMatched": "一致する仕入先が見つかりません。既存の仕入先を選ぶか、顧客の画面で作成してください。",
+                "supplierAmbiguous": "この仕入先の登録番号または名前に一致する顧客が複数います。正しいものを手動で選んでください。",
+                "ocrUnavailable": "この文書を読み取るOCRがありません。項目を手動で入力してください。",
+                "ocrExtracted": "OCRで項目を読み取りました。保存する前に確認してください。",
+                "ocrFailed": "OCRの読み取りに失敗しました: {{message}}"
+            },
+            "receivedInvoiceDownload": {
+                "button": "元のファイルをダウンロード",
+                "error": "ダウンロードに失敗しました"
+            },
+            "importDocument": {
+                "button": "取り込む",
+                "uploadTitle": "過去の文書を取り込む",
+                "uploadDescription": "以前のツールが作成した元のファイル（PDFまたはXML）をアップロードしてください。Factur-X・CII・UBLの電子請求書はフォームに自動入力し、それ以外のファイルは添付して手入力します。",
+                "dropHint": "PDF、またはXMLの請求書をここにドラッグ＆ドロップ",
+                "maxSize": "最大10MB",
+                "browse": "ファイルを選択",
+                "uploadError": "アップロードに失敗しました",
+                "formTitle": "{{label}}を取り込む",
+                "formDescription": "元のファイル: {{fileName}}",
+                "originalNumber": "元の番号（以前のツールが印字したもの）",
+                "transmissionTitle": "送信の証跡",
+                "transmissionHint": "以前のツールはこの文書を実際に送信しましたか？分からない場合は空欄のままにしてください。取り込みはできますが、正規の手続きが必要という警告を表示します。",
+                "transmissionSdiId": "SdIのID（イタリア）",
+                "transmissionKsefNumber": "KSeF番号（ポーランド）",
+                "transmissionPaReference": "認定プラットフォームの参照（フランス）",
+                "transmissionAtcud": "ATCUD（ポルトガル）",
+                "cancel": "キャンセル",
+                "confirm": "取り込む",
+                "imported": "文書を取り込みました。",
+                "importedUntransmitted": "文書を取り込みました。送信の証跡がないため、正規の手続きが必要です。",
+                "importError": "取り込みに失敗しました",
+                "prefillError": "このファイルを読み取ってフォームに入力できませんでした。",
+                "prefillRefused": "フォームに自動入力しませんでした:",
+                "prefillWarnings": "取り込む前に確認してください:",
+                "clientProposal": "このファイルの買手「{{name}}」に一致する顧客がいません。いま作成するか、既存の顧客を選んでください。",
+                "createClient": "この顧客を作成",
+                "clientCreated": "顧客「{{name}}」を作成して選びました。",
+                "clientCreateError": "この顧客を作成できませんでした。",
+                "clientProposalIncomplete": "このファイルには顧客を作成できるだけの買手の情報がありません。手動で選ぶか作成してください。"
+            },
+            "importCsv": {
+                "button": "CSVを取り込む",
+                "title": "CSVファイルから{{label}}を取り込む",
+                "description": "1行につき1文書と、その行がファイル名で参照する元のファイル（PDFまたはXML）を取り込みます。",
+                "downloadTemplate": "CSVのひな形をダウンロード",
+                "step1": "1. 元のファイル（PDFまたはXML）をまとめて選ぶ",
+                "filesHint": "これまでに{{count}}件のファイルをアップロードしました。",
+                "step2": "2. CSVファイルを選ぶ",
+                "dropHint": "CSVファイルをここにドラッグ＆ドロップするか、クリックして選んでください",
+                "uploadError": "アップロードに失敗しました",
+                "filesUploaded": "{{count}}件のファイルをアップロードしました。",
+                "fileTooLarge": "ファイルが上限の{{maxKb}}KBを超えています",
+                "empty": "ファイルに取り込むデータの行がありません。",
+                "tooManyRows": "このファイルは{{count}}行あり、1回で取り込める{{max}}行を超えています。",
+                "previewFailed": "プレビューに失敗しました",
+                "parseFailed": "このファイルを読み取れませんでした",
+                "confirmFailed": "取り込みに失敗しました",
+                "summary": {
+                    "willImport": "{{count}}件を取り込みます",
+                    "rejected": "{{count}}件を除外"
+                },
+                "preview": {
+                    "row": "行",
+                    "originalNumber": "元の番号",
+                    "status": "状態",
+                    "detail": "詳細"
+                },
+                "status": {
+                    "valid": "取り込み可",
+                    "rejected": "除外"
+                },
+                "confirm": "{{count}}件を取り込む",
+                "result": {
+                    "imported": "取り込み済み",
+                    "rejected": "除外"
+                }
             }
+        },
+        "descriptors": {
+            "invoice": {
+                "label": "請求書",
+                "fields": {
+                    "client": {
+                        "label": "請求先"
+                    },
+                    "origin": {
+                        "label": "元の文書",
+                        "helpText": "この請求書の元になった見積書や請求書です（ある場合）。"
+                    },
+                    "issueDate": {
+                        "label": "請求日"
+                    },
+                    "dueDate": {
+                        "label": "支払期限"
+                    },
+                    "currency": {
+                        "label": "通貨"
+                    },
+                    "notes": {
+                        "label": "備考"
+                    },
+                    "clientReference": {
+                        "label": "ご注文番号（顧客の参照番号）",
+                        "helpText": "この文書についての買手側の参照番号（注文書番号や案件番号など）です。"
+                    },
+                    "lines": {
+                        "label": "明細",
+                        "fields": {
+                            "description": {
+                                "label": "品名"
+                            },
+                            "quantity": {
+                                "label": "数量"
+                            },
+                            "unit": {
+                                "label": "単位",
+                                "suggestedValues": {
+                                    "H87": "個",
+                                    "C62": "単位",
+                                    "HUR": "時間",
+                                    "DAY": "日",
+                                    "WEE": "週",
+                                    "MON": "月",
+                                    "ANN": "年",
+                                    "KGM": "キログラム",
+                                    "GRM": "グラム",
+                                    "LTR": "リットル",
+                                    "MTR": "メートル",
+                                    "KMT": "キロメートル",
+                                    "SET": "セット",
+                                    "BX": "箱"
+                                },
+                                "helpText": "数量の数え方です。単位を選ぶか、自由に入力してください。"
+                            },
+                            "unitPrice": {
+                                "label": "単価"
+                            },
+                            "vatRate": {
+                                "label": "適用税率",
+                                "helpText": "この明細に適用する消費税の税率です。"
+                            },
+                            "discountPercent": {
+                                "label": "値引率（%）",
+                                "helpText": "この明細に適用する、税抜金額に対する値引の割合です。"
+                            },
+                            "date": {
+                                "label": "作業日",
+                                "helpText": "この明細の作業をした日です。文書の日付と異なる場合に入力します。"
+                            },
+                            "articleId": {
+                                "label": "商品"
+                            }
+                        }
+                    },
+                    "correctsInvoiceId": {
+                        "helpText": "この請求書が訂正する請求書です（ある場合）。通常の請求書では空欄にしてください。",
+                        "label": "訂正する請求書"
+                    }
+                },
+                "actions": {
+                    "save-draft": {
+                        "label": "下書きを保存"
+                    },
+                    "send": {
+                        "label": "送信"
+                    },
+                    "cancel": {
+                        "label": "取り消す"
+                    },
+                    "record-payment": {
+                        "label": "入金を記録",
+                        "params": {
+                            "amount": {
+                                "label": "金額"
+                            },
+                            "currency": {
+                                "label": "通貨"
+                            },
+                            "paidAt": {
+                                "label": "入金日"
+                            },
+                            "method": {
+                                "label": "方法",
+                                "options": {
+                                    "bank_transfer": "銀行振込",
+                                    "card": "カード",
+                                    "cash": "現金",
+                                    "other": "その他"
+                                }
+                            },
+                            "note": {
+                                "label": "メモ"
+                            }
+                        }
+                    },
+                    "download-xml": {
+                        "label": "標準形式のXMLをダウンロード",
+                        "params": {
+                            "syntax": {
+                                "label": "形式",
+                                "options": {
+                                    "cii": "CII（UN/CEFACT Cross Industry Invoice）",
+                                    "ubl": "UBL 2.1",
+                                    "facturx": "Factur-X（CIIを埋め込んだPDF/A-3）",
+                                    "fa3": "FA(3) — ポーランドKSeFの国内形式",
+                                    "fatturapa": "FatturaPA — イタリアSdIの国内形式",
+                                    "peppol-bis": "Peppol BIS Billing 3.0",
+                                    "xrechnung": "XRechnung 3.0（KoSIT、ドイツ）"
+                                }
+                            }
+                        }
+                    },
+                    "export-accounting": {
+                        "label": "会計へ書き出す"
+                    },
+                    "share-link": {
+                        "label": "共有リンク"
+                    },
+                    "delete": {
+                        "label": "削除"
+                    },
+                    "duplicate": {
+                        "label": "複製",
+                        "params": {
+                            "occurrenceDate": {
+                                "helpText": "定期作成が複製の日付を計算し直すために設定します。通常の手動の複製では空欄のままです。",
+                                "label": "発生日"
+                            }
+                        }
+                    },
+                    "validate": {
+                        "label": "確定"
+                    }
+                },
+                "statuses": {
+                    "draft": "下書き",
+                    "sending": "送信中",
+                    "sent": "送信済み",
+                    "send_failed": "送信失敗",
+                    "cancelled": "取消済み",
+                    "imported": "取込済み",
+                    "validated": "確定済み"
+                },
+                "widgets": {
+                    "invoice:pending": {
+                        "label": "未入金の請求書"
+                    },
+                    "invoice:issued-per-month": {
+                        "label": "発行した請求書"
+                    },
+                    "invoice:pending-total:consolidated": {
+                        "label": "未入金の請求書の合計（換算・合算）"
+                    },
+                    "invoice:all": {
+                        "label": "すべての請求書"
+                    },
+                    "invoice:count": {
+                        "label": "請求書の件数"
+                    }
+                }
+            },
+            "quote": {
+                "label": "見積書",
+                "fields": {
+                    "client": {
+                        "label": "見積先"
+                    },
+                    "issueDate": {
+                        "label": "見積日"
+                    },
+                    "dueDate": {
+                        "label": "有効期限"
+                    },
+                    "currency": {
+                        "label": "通貨"
+                    },
+                    "notes": {
+                        "label": "備考"
+                    },
+                    "clientReference": {
+                        "label": "ご注文番号（顧客の参照番号）",
+                        "helpText": "この文書についての買手側の参照番号（注文書番号や案件番号など）です。"
+                    },
+                    "lines": {
+                        "label": "明細",
+                        "fields": {
+                            "description": {
+                                "label": "品名"
+                            },
+                            "quantity": {
+                                "label": "数量"
+                            },
+                            "unit": {
+                                "label": "単位",
+                                "suggestedValues": {
+                                    "H87": "個",
+                                    "C62": "単位",
+                                    "HUR": "時間",
+                                    "DAY": "日",
+                                    "WEE": "週",
+                                    "MON": "月",
+                                    "ANN": "年",
+                                    "KGM": "キログラム",
+                                    "GRM": "グラム",
+                                    "LTR": "リットル",
+                                    "MTR": "メートル",
+                                    "KMT": "キロメートル",
+                                    "SET": "セット",
+                                    "BX": "箱"
+                                },
+                                "helpText": "数量の数え方です。単位を選ぶか、自由に入力してください。"
+                            },
+                            "unitPrice": {
+                                "label": "単価"
+                            },
+                            "vatRate": {
+                                "label": "適用税率",
+                                "helpText": "この明細に適用する消費税の税率です。"
+                            },
+                            "discountPercent": {
+                                "label": "値引率（%）",
+                                "helpText": "この明細に適用する、税抜金額に対する値引の割合です。"
+                            },
+                            "date": {
+                                "label": "作業日",
+                                "helpText": "この明細の作業をした日です。文書の日付と異なる場合に入力します。"
+                            },
+                            "articleId": {
+                                "label": "商品"
+                            },
+                            "option": {
+                                "helpText": "この明細を名前付きのオプション（例: 「ベーシック」「プレミアム」）にまとめます。通常の見積書では、すべての明細のオプションを空欄か同じ名前にしてください。",
+                                "label": "オプション"
+                            }
+                        }
+                    }
+                },
+                "actions": {
+                    "save-draft": {
+                        "label": "下書きを保存"
+                    },
+                    "send": {
+                        "label": "送信",
+                        "params": {
+                            "recipient": {
+                                "label": "送信先メールアドレス"
+                            }
+                        }
+                    },
+                    "convert-to-invoice": {
+                        "label": "請求書に変換"
+                    },
+                    "request-deposit": {
+                        "label": "前受金を請求",
+                        "params": {
+                            "percent": {
+                                "label": "前受金の割合"
+                            }
+                        }
+                    },
+                    "request-installments": {
+                        "label": "分割請求書を作成",
+                        "params": {
+                            "milestones": {
+                                "label": "支払時期",
+                                "fields": {
+                                    "percent": {
+                                        "label": "割合"
+                                    },
+                                    "dueDate": {
+                                        "label": "支払期限"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "request-signature": {
+                        "label": "署名を依頼"
+                    },
+                    "share-link": {
+                        "label": "共有リンク"
+                    },
+                    "accept-manually": {
+                        "label": "承諾済みにする",
+                        "params": {
+                            "note": {
+                                "label": "顧客はどのように承諾しましたか？"
+                            },
+                            "option": {
+                                "label": "顧客が承諾したオプションはどれですか？"
+                            },
+                            "attachment": {
+                                "label": "添付ファイル"
+                            }
+                        }
+                    },
+                    "delete": {
+                        "label": "削除"
+                    },
+                    "duplicate": {
+                        "label": "複製",
+                        "params": {
+                            "occurrenceDate": {
+                                "helpText": "定期作成が複製の日付を計算し直すために設定します。通常の手動の複製では空欄のままです。",
+                                "label": "発生日"
+                            }
+                        }
+                    }
+                },
+                "statuses": {
+                    "draft": "下書き",
+                    "sending": "送信中",
+                    "sent": "送信済み",
+                    "send_failed": "送信失敗",
+                    "signed": "署名済み",
+                    "refused": "辞退",
+                    "accepted": "承諾済み"
+                },
+                "widgets": {
+                    "quote:draft": {
+                        "label": "下書きの見積書"
+                    },
+                    "quote:all": {
+                        "label": "すべての見積書"
+                    },
+                    "quote:sent-count": {
+                        "label": "送信した見積書"
+                    }
+                }
+            },
+            "credit-note": {
+                "label": "返還請求書",
+                "statuses": {
+                    "draft": "下書き",
+                    "sending": "送信中",
+                    "sent": "送信済み",
+                    "send_failed": "送信失敗",
+                    "imported": "取込済み"
+                }
+            },
+            "expense": {
+                "label": "経費",
+                "statuses": {
+                    "draft": "下書き"
+                }
+            },
+            "received-invoice": {
+                "label": "受領した請求書",
+                "statuses": {
+                    "received": "受領",
+                    "approved": "承認済み",
+                    "rejected": "却下"
+                }
+            },
+            "purchase-order": {
+                "label": "発注書",
+                "statuses": {
+                    "draft": "下書き",
+                    "sending": "送信中",
+                    "sent": "送信済み",
+                    "send_failed": "送信失敗",
+                    "cancelled": "取消済み"
+                }
+            },
+            "goods-receipt": {
+                "label": "検収書",
+                "statuses": {
+                    "draft": "下書き",
+                    "recorded": "記録済み"
+                }
+            }
+        },
+        "index": {
+            "title": "文書",
+            "description": "バックエンドに登録されたすべての文書の種類です。種類ごとの専用コードなしで表示しています。",
+            "empty": "登録された文書の種類はまだありません。"
+        },
+        "numbering": {
+            "noneYet": "下書き（番号は未採番）",
+            "issuedWithoutNumber": "番号なしで発行"
+        },
+        "form": {
+            "reference": {
+                "searchPlaceholder": "検索...",
+                "noResults": "該当なし",
+                "createNew": "{{label}}を新規作成"
+            },
+            "array": {
+                "addRow": "行を追加",
+                "removeRow": "行を削除",
+                "foldRow": "完了",
+                "readOnlyFromSource": "これらの明細は仕入先の電子請求書から取り込んだもので、編集できません。"
+            },
+            "select": {
+                "lockedFromReference": "紐づいた記録に従うため、直接は編集できません。"
+            },
+            "rowSelection": {
+                "selectSourceFirst": "先に上で関連する文書を選んでください。",
+                "loading": "行を読み込んでいます...",
+                "noRows": "この文書には選べる行がありません。",
+                "missingRow": "以前に選んだ行が使えなくなっています。",
+                "removeMissing": "削除"
+            },
+            "file": {
+                "browse": "ファイルを選択",
+                "remove": "削除",
+                "loadingPreview": "プレビューを読み込んでいます...",
+                "previewAlt": "添付ファイルのプレビュー",
+                "openFile": "ファイルを開く",
+                "uploadError": "アップロードに失敗しました",
+                "maxSize": "最大10MB",
+                "tooLarge": "ファイルが上限の10MBを超えています"
+            },
+            "unsupportedKind": "項目「{{label}}」の種類「{{kind}}」を表示する機能が登録されていません。",
+            "unknownType": "不明な文書の種類「{{typeId}}」です。",
+            "actionBlockedByPolicy": "使えません: {{reason}}",
+            "actionBlockedTitle": "国のルールにより使えません",
+            "saveLocked": {
+                "invoice": "この請求書は発行済みのため、編集できません。訂正するには、返還請求書か新しい請求書を発行してください。",
+                "creditNote": "この返還請求書は発行済みのため、編集できません。訂正するには、新しい返還請求書を発行してください。",
+                "quote": "この見積書は署名または承諾済みのため、編集できません。条件を変えるには、新しい見積書を作成してください。",
+                "generic": "この文書は現在のステータスでは編集できません。"
+            },
+            "transitionHint": "{{from}} → {{to}}",
+            "transitionFromNew": "新規",
+            "editingTitle": "編集中: {{label}}",
+            "newButton": "新規作成",
+            "actionParams": {
+                "title": "{{label}}",
+                "description": "この操作を実行するには、いくつかの情報が必要です。",
+                "confirm": "実行",
+                "cancel": "キャンセル"
+            },
+            "lockConfirmation": {
+                "title": "{{label}}",
+                "description": "「{{label}}」を実行すると、この文書はロックされ、以後は編集できなくなります。",
+                "descriptionWithNumbering": "「{{label}}」を実行すると、この文書はロックされて正式な番号が採番され、以後は編集できなくなります。",
+                "transmits": "「{{label}}」を実行すると、この文書は {{channel}} へも送信されます。この操作は取り消せません。",
+                "confirm": "実行",
+                "cancel": "キャンセル"
+            },
+            "deleteConfirmation": {
+                "title": "この文書を削除しますか？",
+                "description": "完全に削除されます。この操作は取り消せません。",
+                "confirm": "削除",
+                "cancel": "キャンセル"
+            },
+            "deleteRefused": {
+                "hasDependents": "{{type}} {{number}} がこの文書を参照しています。先にそれを削除するか、紐づけを外してください。",
+                "recurrenceTemplate": "定期作成がこの文書をひな形として使っています。先に定期作成を削除してください。",
+                "numbered": "この文書にはすでに番号（{{number}}）があるため、削除できません。",
+                "changed": "削除中にこの文書が変更されました。再読み込みしてから、もう一度お試しください。",
+                "linkGone": "この文書が紐づく文書が、その間に削除されました。再読み込みしてから、もう一度お試しください。",
+                "unnumbered": "（下書き）"
+            },
+            "messages": {
+                "invalid": "続ける前に、強調表示された項目を修正してください。",
+                "actionSuccess": "完了しました。",
+                "actionError": "この操作の実行中に問題が発生しました。",
+                "domesticInvoiceCurrencyMismatch": "{{country}} の会社どうしの請求書は {{currencyName}}（{{currencyCode}}）で作成する必要があります。送信する前に通貨を {{currencyCode}} に変えてください。",
+                "clientIncomplete": "{{client}} に {{fields}} がありません。この請求書を確定・送信する前に、顧客の情報を入力してください。",
+                "clientIncompleteAction": "顧客を編集",
+                "clientIncompleteField_address": "住所",
+                "clientIncompleteField_city": "市区町村",
+                "invoiceIdentifiersMissing": "この請求書を確定・送信する前に、{{fields}} を入力してください。",
+                "invoiceIdentifierMissingSeller": "{{label}}（自社）",
+                "invoiceIdentifierMissingBuyer": "{{label}}（顧客）",
+                "invoiceIdentifiersEditCompany": "会社を編集"
+            },
+            "newTitle": "新規: {{label}}",
+            "transitionOr": "または",
+            "customFields": {
+                "heading": "カスタム項目"
+            },
+            "stepped": {
+                "compactIndicator": "{{current}}/{{total}}・{{label}}",
+                "stepsNav": "手順",
+                "discardTitle": "変更を破棄しますか？",
+                "discardDescription": "保存していない変更があります。いま閉じると失われます。",
+                "keepEditing": "編集を続ける",
+                "discardConfirm": "破棄",
+                "steps": {
+                    "details": "基本情報",
+                    "lines": "明細",
+                    "options": "オプション",
+                    "recap": "確認"
+                },
+                "recap": {
+                    "clientLabel": "顧客",
+                    "noClient": "顧客が選ばれていません",
+                    "lineCountLabel": "明細",
+                    "lineCountValue": "{{count}}行",
+                    "lineCountValue_other": "{{count}}行",
+                    "totalsTitle": "合計",
+                    "noTotals": "合計を表示するには、明細を1行以上追加してください。",
+                    "notesTitle": "備考"
+                }
+            },
+            "lineTotalWarningsTitle": "明細の合計が記載された合計と一致しません",
+            "editor": {
+                "description": "フォームに入力すると、文書がその場で組み上がります。",
+                "previewLabel": "顧客が見るとおりのプレビュー",
+                "recapTitle": "確認"
+            }
+        },
+        "list": {
+            "title": "保存済み",
+            "empty": "保存したものはまだありません。",
+            "columns": {
+                "status": "ステータス",
+                "updatedAt": "更新日時",
+                "actions": "操作",
+                "amount": "合計"
+            },
+            "searchPlaceholder": "検索...",
+            "actions": {
+                "create": "{{label}}を新規作成"
+            },
+            "emptyState": {
+                "noResults": "検索に一致する文書がありません。",
+                "noResultsHint": "検索語や絞り込みを変えてみてください。",
+                "startCreatingHint": "最初の{{label}}を作成して始めましょう。",
+                "noneYetTitle": "{{label}}はまだありません"
+            },
+            "tooltips": {
+                "open": "開く"
+            },
+            "fieldValue": {
+                "yes": "はい",
+                "no": "いいえ",
+                "rowCount": "{{count}}行を選択",
+                "attachmentOpen": "開く",
+                "attachmentError": "添付ファイルを開けませんでした"
+            },
+            "item": {
+                "fallbackTitle": "{{label}} #{{id}}"
+            },
+            "previewPdf": "PDFをプレビュー",
+            "downloadPdf": "PDFをダウンロード",
+            "downloadPdfError": "PDFを作成できませんでした。",
+            "downloadPdfNotPdfOriginal": "この文書は他のツールから取り込んだもので、元のファイルはPDFではありません。発行されたままのファイルは「元のファイルをダウンロード」で取得してください。",
+            "downloadOriginal": "元のファイルをダウンロード",
+            "downloadOriginalError": "元のファイルをダウンロードできませんでした。",
+            "downloadXml": "標準形式のXMLをダウンロード",
+            "downloadXmlCii": "CII（UN/CEFACT）",
+            "downloadXmlUbl": "UBL 2.1",
+            "downloadXmlFacturx": "Factur-X（PDF/A-3）",
+            "downloadXmlPeppolBis": "Peppol BIS Billing 3.0",
+            "downloadXmlXrechnung": "XRechnung 3.0（ドイツ）",
+            "downloadXmlError": "標準形式のXMLを作成できませんでした。",
+            "shareLink": "共有リンク",
+            "processing": "処理中…",
+            "amountInclVat": "税込",
+            "lastActionError": "直近のエラー: {{message}}",
+            "rowMenu": "その他の操作",
+            "sort": {
+                "label": "並べ替え",
+                "updatedDesc": "更新が新しい順",
+                "updatedAsc": "更新が古い順",
+                "amountDesc": "金額が大きい順",
+                "amountAsc": "金額が小さい順",
+                "numberDesc": "番号の大きい順",
+                "numberAsc": "番号の小さい順"
+            },
+            "filters": {
+                "all": "すべて",
+                "ariaLabel": "ステータスで絞り込む",
+                "clientPlaceholder": "顧客で絞り込む",
+                "dateFrom": "開始日",
+                "dateTo": "終了日",
+                "clear": "解除",
+                "settlementUnsettled": "未入金のみ",
+                "settlementOverdue": "期限超過のみ",
+                "toggle": "並べ替えと絞り込み"
+            }
+        },
+        "totals": {
+            "net": "小計（税抜）",
+            "vat": "{{rate}}%対象 {{base}} の消費税",
+            "gross": "合計（税込）",
+            "taxWarningsTitle": "消費税の適用を確認してください",
+            "optionAccepted": "承諾済み",
+            "commonToAllOptions": "すべてのオプションに共通",
+            "grossIncludingCommon": "合計（共通の明細を含む）",
+            "taxableInNationalCurrency": "課税標準額（{{currency}}）",
+            "vatInNationalCurrency": "消費税額（{{currency}}）",
+            "exchangeRate": "為替レート: {{rate}}（{{date}}）",
+            "warnings": {
+                "noUsableVatRate": "{{line}}行目に使える税率がないため、税抜金額にだけ含めています"
+            }
+        },
+        "settlement": {
+            "title": "入金状況",
+            "paid": "入金済み",
+            "credited": "返還済み",
+            "outstanding": "未入金",
+            "excess": "過入金",
+            "empty": "入金の記録はまだありません。",
+            "paymentsTitle": "入金",
+            "convertedNote": "≈ {{converted}}（{{from}}→{{to}} @ {{rate}}、{{date}}）",
+            "creditsTitle": "返還請求書",
+            "creditsEmpty": "返還請求書の記録はまだありません。",
+            "warningsTitle": "返還額を確認してください",
+            "badge": {
+                "unpaid": "未入金",
+                "partiallyPaid": "一部入金",
+                "settled": "入金済み",
+                "late": "期限超過"
+            }
+        },
+        "detail": {
+            "backToList": "一覧に戻る",
+            "actions": "操作",
+            "unsavedChanges": "保存していない変更",
+            "discard": "破棄",
+            "totalsTitle": "合計",
+            "notFound": "この文書が見つかりませんでした。",
+            "importNotTransmitted": "この文書は送信の証跡（SdIのID、KSeF番号、認定プラットフォームの参照、ATCUD）なしで取り込まれました。所管の当局で正規の手続きをしてください。",
+            "importNotTransmittedTitle": "税務当局へ未送信",
+            "allFields": "すべての項目"
+        },
+        "countryFields": {
+            "supplyType": {
+                "label": "取引の種類",
+                "options": {
+                    "goods": "物品",
+                    "services": "サービス"
+                }
+            }
+        },
+        "fieldHelp": {
+            "noVatRateCatalog": "この会社の国の税率一覧がありません。適用する税率を直接入力してください。"
+        },
+        "paper": {
+            "ariaLabel": "顧客が見るとおりの{{label}}",
+            "for": "宛先",
+            "amount": "金額",
+            "vatAt": "消費税 {{rate}}%"
+        },
+        "archive": {
+            "title": "法定保存",
+            "retainUntil": "{{date}} まで保存",
+            "noRetention": "保存期間の定めはありません",
+            "retentionStaleTitle": "この日付は早すぎる可能性があります",
+            "retentionStale": "この日付は、保存期間を法令の起算日ではなく保存した時点から数えていた以前の版の規則で計算されました。実際の日付は最大で1年遅くなる場合があるため、上に表示した日付より後まで保存してください。",
+            "verify": "検証",
+            "resultIntact": "改ざんなし",
+            "resultCorrupted": "破損あり",
+            "corruptedDetail": "{{role}}: 期待値 {{expected}}、実際の値 {{actual}}",
+            "corruptedMissing": "ファイルがありません",
+            "lastArchiveError": "この文書は送付しましたが、保存に失敗したため自動で再試行しています: {{message}}"
+        },
+        "shareLink": {
+            "title": "公開の共有リンク",
+            "description": "このリンクを知っている人は誰でも、アカウントなしでPDFをダウンロードできます。表示は1回だけなので、いまコピーしてください。",
+            "createButton": "リンクを作成",
+            "createError": "共有リンクを作成できませんでした。",
+            "copy": "コピー",
+            "copied": "リンクをクリップボードにコピーしました。",
+            "copyFailed": "リンクをコピーできませんでした。上のリンクを選んで手動でコピーしてください。",
+            "activeLinksTitle": "有効なリンク",
+            "noActiveLinks": "有効なリンクはまだありません。",
+            "createdAt": "作成日 {{date}}",
+            "expiresAt": "有効期限 {{date}}",
+            "revoke": "無効にする",
+            "revokeError": "リンクを無効にできませんでした。",
+            "close": "閉じる"
+        },
+        "messages": {
+            "totals": {
+                "currencyMissing": "文書の通貨が見つからないため、既定（小数2桁）を使います。",
+                "nonNumericQuantity": "{{line}}行目の数量が数値ではないため（{{value}}）、1として数えます",
+                "nonNumericUnitPrice": "{{line}}行目の単価が数値ではないため（{{value}}）、0として数えます",
+                "vatRateMissing": "{{line}}行目に使える税率がないため、税抜金額にだけ含めています"
+            },
+            "retention": {
+                "single": "{{rule}}。",
+                "none": "この国には保存期間の規則が定められていないため、期間を推測しません。",
+                "noneForCountry": "{{country}} には保存期間の規則が定められていないため、期間を推測しません。"
+            }
+        }
+    },
+    "sidebar": {
+        "navigation": {
+            "dashboard": "ダッシュボード",
+            "clients": "顧客",
+            "articles": "商品",
+            "timeTracking": "時間記録",
+            "bankReconciliation": "銀行照合",
+            "paymentMethods": "支払方法",
+            "declarations": "申告",
+            "stats": "統計",
+            "settings": "設定",
+            "documents": "文書"
+        },
+        "groups": {
+            "data": "データ",
+            "account": "アカウント"
+        },
+        "documents": {
+            "empty": "この会社の国で使える文書の種類がありません。"
+        },
+        "company": {
+            "plan": "会社",
+            "switcherLabel": "あなたの会社",
+            "createNew": "会社を新規作成",
+            "manage": "会社を管理"
+        },
+        "menu": "メニュー",
+        "theme": {
+            "toggleTheme": "テーマを切り替え",
+            "light": "ライト",
+            "dark": "ダーク",
+            "system": "システム"
+        },
+        "userMenu": {
+            "account": "マイアカウント",
+            "logout": "ログアウト"
+        },
+        "companyDialog": {
+            "title": "会社の設定を完了してください",
+            "description": "アプリケーションを使い続けるには、会社の情報を入力してください。",
+            "goButton": "会社の設定へ"
+        },
+        "version": {
+            "label": "{{version}}",
+            "updateAvailable": "更新があります",
+            "updateTooltip": "{{version}} が公開されています。クリックするとリリースノートを開きます",
+            "sourceCode": "ソースコード"
+        },
+        "mobile": {
+            "more": "その他",
+            "navLabel": "主な項目",
+            "home": "ホーム"
+        }
+    },
+    "auth": {
+        "shell": {
+            "tagline": "あなたのペースに合わせる請求業務。",
+            "sample": {
+                "title": "請求書",
+                "reference": "INV-2026-0143",
+                "line1": "ブランドアイデンティティの刷新",
+                "line2": "印刷物",
+                "line3": "ブランドブック 5部",
+                "approved": "顧客の承認済み",
+                "currency": "JPY"
+            }
+        },
+        "serverUnavailable": {
+            "title": "一時的にサービスを利用できません",
+            "description": "サーバーに接続できません。ログを確認してください。"
+        },
+        "betaBanner": {
+            "title": "ベータ版",
+            "description": "Invoicerrはベータ版です。課金はテストモードで動き、料金は発生しません。ここで発行した請求書には頼らず、実際の請求書はいつものツールで発行してください。"
+        },
+        "or": "または",
+        "password": {
+            "show": "パスワードを表示",
+            "hide": "パスワードを隠す"
+        },
+        "login": {
+            "title": "ログイン",
+            "description": "アカウントにログインするには、認証情報を入力してください",
+            "form": {
+                "email": {
+                    "label": "メールアドレス"
+                },
+                "password": {
+                    "label": "パスワード"
+                },
+                "loggingIn": "ログインしています...",
+                "loginButton": "ログイン"
+            },
+            "noAccount": "アカウントをお持ちでないですか？",
+            "signUpLink": "新規登録",
+            "messages": {
+                "loginSuccess": "ログインしました",
+                "loginError": "認証情報が正しくありません",
+                "loginErrorTitle": "ログインに失敗しました",
+                "invalidOriginTitle": "このアドレスからはログインできません",
+                "invalidOrigin": "{{origin}} は、このインスタンスに設定されたアドレスではありません。APP_URL に設定したアドレスでInvoicerrを開くか、管理者にこのアドレスを CORS_ORIGINS へ追加するよう依頼してください。",
+                "sessionNotStoredTitle": "ログインしましたが、セッションが保存されませんでした",
+                "sessionNotStored": "ブラウザーがセッションを保存しませんでした。インスタンスが https:// で設定されているのに http:// で開いた場合や、このサイトのCookieがブロックされている場合に起こります。"
+            },
+            "oidc": "OIDCでログインします。",
+            "oidcLink": "OIDCでログイン",
+            "errors": {
+                "invalidEmail": "正しいメールアドレスを入力してください",
+                "passwordRequired": "パスワードを入力してください"
+            },
+            "sso": {
+                "button": "{{label}} でログイン",
+                "direct": "シングルサインオンで続ける",
+                "oidcOnly": "このインスタンスはシングルサインオンだけを使います。"
+            },
+            "twoFactor": {
+                "description": "認証アプリに表示された6桁のコードを入力してください。",
+                "backupDescription": "2要素認証を有効にしたときに保存したバックアップコードを1つ入力してください。各コードは1回だけ使えます。",
+                "label": "認証コード",
+                "backupLabel": "バックアップコード",
+                "trustDevice": "このデバイスを30日間信頼する",
+                "submit": "確認",
+                "useBackup": "バックアップコードを使う",
+                "useApp": "認証アプリを使う",
+                "errorTitle": "確認に失敗しました",
+                "error": "コードが正しくないか、有効期限が切れています。"
+            }
+        },
+        "signup": {
+            "title": "アカウントを作成",
+            "description": "新しいアカウントを作成して始めましょう",
+            "form": {
+                "firstname": {
+                    "label": "名",
+                    "placeholder": "名を入力"
+                },
+                "lastname": {
+                    "label": "姓",
+                    "placeholder": "姓を入力"
+                },
+                "email": {
+                    "label": "メールアドレス",
+                    "placeholder": "メールアドレスを入力"
+                },
+                "password": {
+                    "label": "パスワード",
+                    "placeholder": "パスワードを作成",
+                    "requirements": "パスワードの条件:",
+                    "strength": {
+                        "label": "パスワードの強度:",
+                        "weak": "弱い",
+                        "fair": "普通",
+                        "good": "良い",
+                        "strong": "強い"
+                    }
+                },
+                "invitationCode": {
+                    "toggle": "既存の会社に参加しますか？招待コードを入力してください",
+                    "label": "招待コード",
+                    "labelOptional": "招待コード（任意）",
+                    "placeholder": "招待コードを入力",
+                    "hint": "既存の会社に参加するにはコードを入力してください。自分の会社を作る場合は空欄のままにしてください。",
+                    "requiredHint": "このインスタンスは招待されたユーザーだけを受け付けます。受け取ったコードを入力してください。"
+                },
+                "creatingAccount": "アカウントを作成しています...",
+                "createButton": "アカウントを作成",
+                "acceptLegal": {
+                    "prefix": "次に同意します:",
+                    "terms": "利用規約",
+                    "and": "および",
+                    "privacy": "プライバシーポリシー"
+                }
+            },
+            "hasAccount": "すでにアカウントをお持ちですか？",
+            "signInLink": "ログイン",
+            "closedBanner": {
+                "title": "自由な新規登録は無効になっています",
+                "description": "このインスタンスでは、既存のメンバーから受け取った招待コードがある場合だけアカウントを作成できます。下に入力するか、管理者に招待を依頼してください。"
+            },
+            "errors": {
+                "invitationCodeRequired": "このインスタンスでは自由な新規登録が無効のため、招待コードが必要です",
+                "invalidInvitationCode": "招待コードが正しくないか、有効期限が切れています",
+                "genericError": "アカウントの作成中にエラーが発生しました",
+                "firstnameMinLength": "名は2文字以上で入力してください",
+                "lastnameMinLength": "姓は2文字以上で入力してください",
+                "invalidEmail": "正しいメールアドレスを入力してください",
+                "passwordMinLength": "パスワードは8文字以上にしてください",
+                "passwordLetter": "パスワードには英字を1文字以上含めてください",
+                "passwordNumber": "パスワードには数字を1文字以上含めてください",
+                "passwordSpecial": "パスワードには記号を1文字以上含めてください",
+                "legalAcceptanceRequired": "アカウントを作成するには、利用規約とプライバシーポリシーへの同意が必要です。"
+            },
+            "messages": {
+                "accountCreated": "アカウントを作成しました"
+            },
+            "oidc": "OIDCで登録します。",
+            "oidcLink": "OIDCで登録",
+            "oidcOnly": {
+                "title": "シングルサインオンのみ",
+                "description": "このインスタンスではパスワードを使いません。組織のIDプロバイダーでログインしてください。",
+                "backToSignIn": "ログインに戻る"
+            }
+        }
+    },
+    "component": {
+        "rich-text-editor": {
+            "editorAriaLabel": "メール本文",
+            "paragraph": "段落",
+            "heading1": "見出し1",
+            "heading2": "見出し2",
+            "heading3": "見出し3",
+            "bold": "太字",
+            "italic": "斜体",
+            "underline": "下線",
+            "bulletList": "箇条書き",
+            "orderedList": "番号付きリスト",
+            "blockquote": "引用",
+            "link": "リンク",
+            "removeLink": "リンクを解除",
+            "linkUrlPlaceholder": "https://example.com",
+            "linkApply": "適用",
+            "undo": "元に戻す",
+            "redo": "やり直す",
+            "insertVariable": "変数を挿入"
+        },
+        "currency-select": {
+            "placeholder": "通貨を選択",
+            "searchPlaceholder": "通貨を検索...",
+            "noResults": "通貨が見つかりません"
+        },
+        "date-picker": {
+            "today": "今日",
+            "placeholder": "日付を選択"
+        },
+        "country-select": {
+            "placeholder": "国を選択",
+            "searchPlaceholder": "国を検索...",
+            "noResults": "国が見つかりません"
+        },
+        "address-autocomplete": {
+            "suggestionsLabel": "住所の候補"
+        },
+        "catalog-search": {
+            "suggestionsLabel": "商品の候補",
+            "noMatch": "一致する商品がありません"
+        },
+        "document-language-select": {
+            "automatic": "自動",
+            "languages": {
+                "en": "English",
+                "fr": "Français",
+                "it": "Italiano",
+                "pl": "Polski",
+                "de": "Deutsch",
+                "pt": "Português",
+                "ja": "日本語"
+            }
+        },
+        "country-readiness-alert": {
+            "title": "{{country}} にはまだ完全には対応していません",
+            "description": "この国では次の機能がまだ使えません: {{list}}。このまま続けることはできますが、対応するまで一部のコンプライアンス機能が正しく動かない場合があります。",
+            "openIssue": "GitHubでissueを作成",
+            "mechanisms": {
+                "countryPolicy": "文書のルール",
+                "vatRates": "税率",
+                "taxSystems": "税制",
+                "correctionRoutes": "訂正の方法",
+                "countryIdentifiers": "識別番号の要件"
+            },
+            "issue": {
+                "title": "{{country}}（{{code}}）への対応のお願い",
+                "bodyCountry": "国: {{country}}（{{code}}）",
+                "bodyPresent": "対応済み: {{list}}",
+                "bodyMissing": "未対応: {{list}}",
+                "none": "なし"
+            }
+        }
+    },
+    "common": {
+        "fieldHelp": {
+            "trigger": "ヘルプを表示",
+            "triggerFor": "{{field}} のヘルプ"
+        },
+        "fieldLock": {
+            "trigger": "この項目がロックされている理由",
+            "triggerFor": "{{field}} がロックされている理由"
+        },
+        "loading": "読み込んでいます...",
+        "finish": "完了",
+        "valueWithCurrency": "{{amount}} {{currency}}",
+        "cancel": "キャンセル",
+        "close": "閉じる",
+        "previous": "戻る",
+        "next": "次へ",
+        "back": "戻る",
+        "clearFilterNamed": "{{label}} の絞り込みを解除",
+        "units": {
+            "day": "日",
+            "week": "週",
+            "month": "月",
+            "year": "年"
+        },
+        "markdownNotes": {
+            "edit": "編集",
+            "preview": "プレビュー",
+            "hint": "Markdownを使えます"
+        },
+        "vatRates": {
+            "selectAriaLabel": "税率",
+            "customOption": "税率を直接入力…",
+            "backToList": "一覧から選ぶ",
+            "unavailable": {
+                "notAVatSystem": "この国には付加価値税がありません。税率を直接入力してください。",
+                "destinationBasedSystem": "この国の税は会社の国の固定税率ではなく、買手の州や仕向地で決まります。税率を直接入力してください。",
+                "noCatalogYet": "この国の出典付きの税率一覧はまだありません。税率を直接入力してください。"
+            }
+        },
+        "emptyState": {
+            "noResultsTitle": "該当するものがありません",
+            "noResultsHint": "検索語や絞り込みを変えてみてください。",
+            "clearFilters": "絞り込みを解除",
+            "clearSearch": "検索を解除",
+            "loadErrorTitle": "一覧を読み込めませんでした。",
+            "loadErrorHint": "接続を確認してから、もう一度お試しください。",
+            "retry": "再試行"
+        },
+        "formPage": {
+            "edit": "編集",
+            "preview": "プレビュー"
+        },
+        "save": "保存"
+    },
+    "clients": {
+        "search": {
+            "placeholder": "顧客を検索..."
+        },
+        "actions": {
+            "addNew": "顧客を追加"
+        },
+        "stats": {
+            "active": "有効",
+            "inactive": "無効",
+            "total": "顧客数",
+            "suppliers": "仕入先"
+        },
+        "emptyState": {
+            "noClients": "まだ顧客がいません",
+            "noResults": "顧客が見つかりません",
+            "startAdding": "最初の顧客を登録して始めましょう。",
+            "tryDifferentSearch": "検索語を変えてみてください。"
+        },
+        "list": {
+            "status": {
+                "active": "有効",
+                "inactive": "無効"
+            },
+            "role": {
+                "supplier": "仕入先"
+            },
+            "kind": {
+                "government": "官公庁"
+            },
+            "tooltips": {
+                "view": "顧客の詳細を表示",
+                "edit": "顧客を編集",
+                "delete": "顧客を削除",
+                "statement": "取引明細",
+                "portalAccess": "顧客ポータルへのアクセス",
+                "paymentMethods": "支払方法"
+            },
+            "filters": {
+                "ariaLabel": "顧客を絞り込む",
+                "all": "すべて"
+            },
+            "rowMenu": "その他の操作",
+            "title": "すべての顧客",
+            "description": "すべての顧客を1か所で管理・確認できます。"
+        },
+        "paymentMethods": {
+            "title": "支払方法",
+            "description": "有効にした支払方法のうち、この顧客に提示するものを制限します。制限しない場合は、有効なすべての支払方法を提示します。",
+            "restrictLabel": "支払方法を制限する",
+            "restrictDescription": "下でチェックした支払方法だけをこの顧客に提示します。",
+            "noCompanyMethods": "有効な支払方法がまだありません。先に「支払方法」で有効にしてください。",
+            "emptySelectionHint": "支払方法を1つ以上選ぶか、制限をオフにしてください。",
+            "cancel": "キャンセル",
+            "save": "保存",
+            "messages": {
+                "updateSuccess": "支払方法を更新しました",
+                "updateError": "この顧客の支払方法を更新できませんでした"
+            }
+        },
+        "upsert": {
+            "title": {
+                "create": "顧客を追加",
+                "edit": "顧客を編集"
+            },
+            "sections": {
+                "classification": "区分",
+                "identity": "基本情報",
+                "business": "事業の情報",
+                "contact": "連絡先",
+                "address": "住所"
+            },
+            "fields": {
+                "contactFirstname": {
+                    "label": "名",
+                    "placeholder": "名を入力"
+                },
+                "contactLastname": {
+                    "label": "姓",
+                    "placeholder": "姓を入力"
+                },
+                "name": {
+                    "label": "会社名",
+                    "placeholder": "会社名を入力"
+                },
+                "description": {
+                    "label": "説明",
+                    "placeholder": "会社の説明を入力"
+                },
+                "currency": {
+                    "label": "通貨"
+                },
+                "foundedAt": {
+                    "label": "設立日",
+                    "placeholder": "設立日を選択",
+                    "description": "登記上の設立日です。会社の検索で自動的に入力されます。"
+                },
+                "contactEmail": {
+                    "label": "メールアドレス",
+                    "placeholder": "メールアドレスを入力"
+                },
+                "contactPhone": {
+                    "label": "電話番号",
+                    "placeholder": "電話番号を入力"
+                },
+                "address": {
+                    "label": "住所（番地）",
+                    "placeholder": "町名・番地を入力"
+                },
+                "addressLine2": {
+                    "label": "住所2（任意）",
+                    "placeholder": "建物名、部屋番号、階など"
+                },
+                "postalCode": {
+                    "label": "郵便番号",
+                    "placeholder": "郵便番号を入力"
+                },
+                "city": {
+                    "label": "市区町村",
+                    "placeholder": "市区町村を入力"
+                },
+                "state": {
+                    "label": "都道府県（任意）",
+                    "placeholder": "都道府県を入力"
+                },
+                "type": {
+                    "label": "顧客の種類",
+                    "company": "法人",
+                    "individual": "個人",
+                    "description": "顧客が個人か法人かを選んでください"
+                },
+                "kind": {
+                    "label": "顧客の区分",
+                    "business": "民間企業",
+                    "government": "官公庁・公的機関"
+                },
+                "isSupplier": {
+                    "label": "仕入先",
+                    "description": "この会社はこの顧客から仕入れもしています。受領した請求書をこの顧客に紐づけると自動で設定されますが、手動でも設定できます。"
+                },
+                "vatRegistered": {
+                    "label": "課税事業者として登録済み",
+                    "description": "登録済みの事業者である顧客は、買手の番号を求める請求書に登録番号を記載します。登録していない事業者（免税事業者など）の場合はチェックを外してください。"
+                },
+                "b2gHint": {
+                    "knownTitle": "この国では、公的機関あての請求書に決まった送信方法・形式が必要です",
+                    "channel": "送信方法: 「{{transportId}}」・形式: 「{{formatSyntax}}」",
+                    "documentFields": "請求書自体にも次の項目が必要です: {{fields}}",
+                    "noRule": "この国の公的機関向けの送信ルールはまだ定義されていません。追加されるまで、この顧客への請求書は送信できません。"
+                },
+                "country": {
+                    "label": "国",
+                    "placeholder": "国を入力"
+                },
+                "language": {
+                    "label": "文書の言語",
+                    "description": "この顧客あてのPDFとメールを作る言語です。「自動」のままにすると、会社の既定の言語を使います。",
+                    "suggested": "選んだ国から提案しています。いつでも変更できます。"
+                },
+                "identifiers": {
+                    "label": "国ごとの識別番号",
+                    "onFile": {
+                        "label": "登録済みのその他の識別番号",
+                        "description": "以前にこの顧客に保存されたものの、現在の国や区分では求められていない番号です。自動では削除せずに残しています。不要だと確かな場合だけ削除してください。",
+                        "remove": "削除",
+                        "removeScheme": "{{scheme}} を削除"
+                    },
+                    "unknownCountry": "この国の識別番号の要件はまだ分かっていません。番号なしで顧客を保存できます。"
+                },
+                "peppol": {
+                    "label": "Peppol・電子送信（任意）"
+                },
+                "peppolEndpointId": {
+                    "helpText": "この顧客がPeppolネットワークを使っていない場合は空欄にしてください",
+                    "label": "PeppolエンドポイントID",
+                    "placeholder": "例: 7300010000001"
+                },
+                "peppolSchemeId": {
+                    "label": "Peppolスキーム"
+                },
+                "legalId": {
+                    "label": "法人番号等",
+                    "placeholder": "法人番号等を入力"
+                },
+                "vat": {
+                    "label": "登録番号",
+                    "placeholder": "登録番号を入力（例: T1234567890123）"
+                },
+                "portalAccess": {
+                    "label": "顧客ポータル",
+                    "description": "この顧客を招待し、自分あての請求書・見積書・残高をログインして確認できるようにします。"
+                },
+                "paymentMethods": {
+                    "label": "支払方法",
+                    "description": "有効にした支払方法のうち、この顧客に提示するものを制限します。"
+                },
+                "contacts": {
+                    "label": "担当者",
+                    "add": "担当者を追加",
+                    "remove": "削除",
+                    "role": "役割",
+                    "primaryBadge": "主担当",
+                    "setPrimary": "主担当にする",
+                    "primaryFromIdentity": "基本情報の欄から入力されます",
+                    "primaryLockedHint": "個人の顧客の主担当には、基本情報の欄の人だけがなれます。",
+                    "removeLockedTitle": "個人の顧客の主担当は基本情報の欄の人のため、ここでは削除できません"
+                }
+            },
+            "stepped": {
+                "steps": {
+                    "identity": "基本情報",
+                    "address": "住所",
+                    "fiscal": "税と識別番号",
+                    "contact": "連絡先とポータル",
+                    "recap": "確認"
+                },
+                "recap": {
+                    "typeLabel": "種類",
+                    "nameLabel": "名前"
+                }
+            },
+            "duplicates": {
+                "email": "このメールアドレスの顧客がすでにいます: {{name}}。",
+                "nameCountry": "{{country}} にこの名前の顧客がすでにいます: {{name}}。",
+                "viewLink": "既存の顧客を表示"
+            },
+            "validation": {
+                "name": {
+                    "required": "会社名を入力してください"
+                },
+                "description": {
+                    "maxLength": "説明は500文字未満にしてください",
+                    "required": "説明を入力してください"
+                },
+                "foundedAt": {
+                    "future": "設立日に未来の日付は指定できません"
+                },
+                "contactFirstname": {
+                    "required": "名を入力してください"
+                },
+                "contactLastname": {
+                    "required": "姓を入力してください"
+                },
+                "contactPhone": {
+                    "format": "電話番号の形式が正しくありません",
+                    "minLength": "電話番号は8文字以上にしてください"
+                },
+                "contactEmail": {
+                    "required": "メールアドレスを入力してください",
+                    "format": "メールアドレスの形式が正しくありません"
+                },
+                "address": {
+                    "required": "住所を入力してください"
+                },
+                "postalCode": {
+                    "format": "郵便番号の形式が正しくありません"
+                },
+                "city": {
+                    "required": "市区町村を入力してください"
+                },
+                "country": {
+                    "required": "国を入力してください"
+                },
+                "identifiers": {
+                    "patternMismatch": "{{label}} の形式が正しくありません"
+                },
+                "legalId": {
+                    "required": "法人番号等を入力してください",
+                    "empty": "法人番号等を空にはできません",
+                    "maxLength": "法人番号等は50文字未満にしてください"
+                },
+                "vat": {
+                    "required": "登録番号を入力してください",
+                    "empty": "登録番号を空にはできません",
+                    "maxLength": "登録番号は15文字未満にしてください",
+                    "format": "登録番号の形式が正しくありません（例: T1234567890123）"
+                }
+            },
+            "actions": {
+                "cancel": "キャンセル",
+                "create": "顧客を登録",
+                "save": "変更を保存",
+                "lookupCompany": "検索"
+            },
+            "messages": {
+                "saveError": "顧客を保存できませんでした",
+                "validationError": "保存する前に、強調表示された項目を修正してください",
+                "lookupSuccess": "会社の情報を取得しました。",
+                "lookupNotFound": "会社が見つかりません。情報を手動で入力できます。",
+                "lookupError": "会社の名簿に接続できませんでした。",
+                "lookupInvalid": "この国の識別番号として正しくないようです。",
+                "lookupUnavailable": "この国では会社の登記情報を検索できません。"
+            },
+            "customFields": {
+                "heading": "カスタム項目"
+            },
+            "quick": {
+                "title": "新しい顧客",
+                "description": "いまは名前と国だけで登録できます。残りは後で入力でき、請求書を確定する前に必要になります。",
+                "openFull": "すべての項目を入力する"
+            }
+        },
+        "view": {
+            "title": "顧客の詳細",
+            "description": "この顧客の情報をまとめて確認できます。",
+            "actions": {
+                "close": "閉じる",
+                "edit": "編集",
+                "statement": "取引明細を表示",
+                "paymentMethods": "管理"
+            },
+            "sections": {
+                "contact": "連絡先",
+                "address": "住所",
+                "documents": "文書",
+                "contacts": "担当者",
+                "paymentMethods": "支払方法"
+            },
+            "documents": {
+                "empty": "この顧客の文書はまだありません"
+            },
+            "fields": {
+                "companyName": "会社名",
+                "contactPerson": "担当者",
+                "email": "メールアドレス",
+                "phone": "電話番号",
+                "address": "住所",
+                "addressLine2": "住所2",
+                "postalCode": "郵便番号",
+                "city": "市区町村",
+                "state": "都道府県",
+                "country": "国",
+                "primary": "主担当",
+                "noContacts": "担当者はいません",
+                "paymentMethodsNone": "有効なものはありません",
+                "paymentMethodsRestricted": "制限あり"
+            }
+        },
+        "delete": {
+            "title": "顧客を削除",
+            "description": "この顧客を削除してもよいですか？この操作は取り消せません。",
+            "actions": {
+                "cancel": "キャンセル",
+                "delete": "顧客を削除"
+            },
+            "messages": {
+                "error": "顧客を削除できませんでした"
+            }
+        },
+        "header": {
+            "subtitle": "顧客を管理します",
+            "count": "{{count}}件の顧客{{found}}",
+            "found": "が見つかりました"
+        },
+        "import": {
+            "button": "CSVを取り込む"
+        }
+    },
+    "articles": {
+        "description": "繰り返し使う商品・サービスの一覧を管理します。",
+        "empty": "まだ商品がありません",
+        "actions": {
+            "cancel": "キャンセル",
+            "add": "追加",
+            "save": "変更を保存",
+            "edit": "編集",
+            "delete": "削除",
+            "deleting": "削除しています..."
+        },
+        "search": {
+            "placeholder": "商品を検索..."
+        },
+        "filters": {
+            "ariaLabel": "商品を絞り込む",
+            "all": "すべて",
+            "lowStock": "在庫わずか"
+        },
+        "list": {
+            "add": "商品を追加"
+        },
+        "picker": {
+            "placeholder": "商品一覧から追加...",
+            "noResults": "商品が見つかりません"
+        },
+        "fields": {
+            "name": {
+                "label": "名前",
+                "placeholder": "例: Web開発（1時間）"
+            },
+            "description": {
+                "label": "説明",
+                "placeholder": "明細の品名に入る文"
+            },
+            "type": {
+                "label": "種類",
+                "hour": "時間",
+                "day": "日",
+                "deposit": "前受金",
+                "service": "サービス",
+                "product": "商品"
+            },
+            "unitPrice": {
+                "label": "単価"
+            },
+            "vatRate": {
+                "label": "税率（%）"
+            },
+            "quantity": {
+                "label": "在庫数",
+                "placeholder": "管理しない",
+                "helpText": "在庫を管理しない場合は空欄にしてください。"
+            },
+            "lowStockThreshold": {
+                "label": "在庫わずかの警告のしきい値",
+                "placeholder": "警告しない",
+                "helpText": "残りの数量がこの数以下になったら警告します。"
+            }
+        },
+        "stock": {
+            "lowStockBadge": "在庫わずか"
+        },
+        "upsert": {
+            "title": {
+                "create": "商品を追加",
+                "edit": "商品を編集"
+            },
+            "steps": {
+                "identity": "基本情報",
+                "pricing": "価格と税率",
+                "stock": "在庫"
+            },
+            "messages": {
+                "addSuccess": "商品を追加しました",
+                "addError": "商品を追加できませんでした",
+                "updateSuccess": "商品を更新しました",
+                "updateError": "商品を更新できませんでした",
+                "deleteSuccess": "商品を削除しました",
+                "deleteError": "商品を削除できませんでした",
+                "validationError": "保存する前に、強調表示された項目を修正してください"
+            },
+            "errors": {
+                "nameRequired": "名前を入力してください",
+                "priceRequired": "価格を入力してください",
+                "priceMin": "価格は0以上にしてください",
+                "vatRateRequired": "税率を入力してください",
+                "vatRateMin": "税率は0以上にしてください",
+                "nonNegative": "0以上にしてください"
+            }
+        },
+        "delete": {
+            "description": "「{{name}}」を削除してもよいですか？この操作は取り消せません。"
+        },
+        "title": "商品"
+    },
+    "account": {
+        "nav": {
+            "security": "セキュリティ",
+            "preferences": "環境設定"
         }
     }
 }

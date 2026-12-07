@@ -7,6 +7,9 @@ export interface VersionInfo {
   latestUrl: string | null
   updateAvailable: boolean
   checkedAt: string | null
+  /** Where this instance's source code is published (AGPL-3.0 section 13) — upstream by default,
+   *  `SOURCE_CODE_URL` on the backend for a fork (imagepit/invoicerr#4). */
+  sourceUrl: string
 }
 
 /**

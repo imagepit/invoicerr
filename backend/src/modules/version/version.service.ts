@@ -47,6 +47,22 @@ import { isUpdateCheckDisabled } from './update-check-flag';
 
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6h
 
+/** Upstream's repository: where the source of an unmodified build lives. */
+export const DEFAULT_SOURCE_CODE_URL = 'https://github.com/invoicerr-app/invoicerr';
+
+/**
+ * Where a user of THIS instance can get its source code (imagepit/invoicerr#4). AGPL-3.0 section 13
+ * obliges whoever runs a MODIFIED version over a network to offer its users the corresponding source;
+ * the sidebar links here. Upstream by default, which is right for an unmodified build; a fork that
+ * deploys its own changes sets `SOURCE_CODE_URL` to its own repository. Read on every call (an env
+ * var, no I/O), never cached with the release check, so a change applies on the next request after a
+ * restart. Anything that is not an http(s) URL is ignored rather than rendered as a link.
+ */
+export function sourceCodeUrl(): string {
+  const configured = process.env.SOURCE_CODE_URL?.trim();
+  return configured && /^https?:\/\//i.test(configured) ? configured : DEFAULT_SOURCE_CODE_URL;
+}
+
 export interface VersionInfo {
   /** The exact string to show the operator — a build-ref git tag/branch, or the package.json
    *  fallback for a non-Docker run. Always present. */
@@ -62,10 +78,19 @@ export interface VersionInfo {
    *  `null` until the first attempt has happened at all. Never "now" on every request: most requests
    *  are served straight from cache. */
   checkedAt: string | null;
+  /** Where the source code of this instance is published — see `sourceCodeUrl`. Always present. */
+  sourceUrl: string;
 }
 
 function emptyResult(currentVersion: string, checkedAt: string | null = null): VersionInfo {
-  return { currentVersion, latestVersion: null, latestUrl: null, updateAvailable: false, checkedAt };
+  return {
+    currentVersion,
+    latestVersion: null,
+    latestUrl: null,
+    updateAvailable: false,
+    checkedAt,
+    sourceUrl: sourceCodeUrl(),
+  };
 }
 
 @Injectable()
@@ -95,7 +120,7 @@ export class VersionService {
 
     const now = Date.now();
     if (this.cached && now - this.cachedAt < CACHE_TTL_MS) {
-      return { ...this.cached, currentVersion: current.version };
+      return { ...this.cached, currentVersion: current.version, sourceUrl: sourceCodeUrl() };
     }
 
     // Coalesce concurrent callers onto the SAME in-flight fetch — several requests landing while the
@@ -127,7 +152,7 @@ export class VersionService {
       // Keep any previous good answer rather than flip a working "you're up to date" into "unknown"
       // just because GitHub happened to be unreachable on this one attempt.
       this.cached = this.cached ?? emptyResult(currentVersionString, new Date(this.cachedAt).toISOString());
-      return { ...this.cached, currentVersion: currentVersionString };
+      return { ...this.cached, currentVersion: currentVersionString, sourceUrl: sourceCodeUrl() };
     }
 
     const currentIsPrerelease = isPrerelease(parsedCurrent);
@@ -148,6 +173,7 @@ export class VersionService {
       latestUrl: best?.release.htmlUrl ?? null,
       updateAvailable: best ? compareVersions(best.parsed, parsedCurrent) > 0 : false,
       checkedAt: new Date(this.cachedAt).toISOString(),
+      sourceUrl: sourceCodeUrl(),
     };
     this.cached = result;
     return result;

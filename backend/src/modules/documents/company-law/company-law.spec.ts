@@ -1,5 +1,6 @@
 import {
   CompanyLawCatalog,
+  companyLawMentions,
   companyLawSettings,
   demoCompanyLaw,
   normalizeCompanyLawDetails,
@@ -47,6 +48,13 @@ describe('a country companyLaw section is refused at load time when', () => {
     delete (file.mentions[0].template as Partial<Record<string, string>>).pt;
 
     expect(() => assertValidCompanyLawSection(file, 'xx.json')).toThrow(/no "pt" template/);
+  });
+
+  it('a Japanese template is present but uses other placeholders than the required ones', () => {
+    const file = section();
+    file.mentions[0].template.ja = '{legalForm}';
+
+    expect(() => assertValidCompanyLawSection(file, 'xx.json')).toThrow(/different placeholders in its "ja"/);
   });
 
   it('a template quotes a field the section does not declare', () => {
@@ -280,5 +288,39 @@ describe('what a company submits is checked before it is stored', () => {
       legalForm: null,
       values: {},
     });
+  });
+});
+
+// imagepit/invoicerr#4: Japanese joined the render languages, but no existing country's mention has a
+// Japanese template, and translating a foreign statutory mention would present a translation as the
+// legal wording. Japanese is optional in a section, and a mention without it prints its English one.
+describe('a company-law mention rendered in Japanese', () => {
+  const details = { legalForm: 'XX_LTD', values: { shareCapital: { amount: '10000', currency: 'EUR' } } };
+
+  it('is accepted at load time with no Japanese template', () => {
+    expect(() => assertValidCompanyLawSection(section(), 'xx.json')).not.toThrow();
+  });
+
+  it('prints the English template when it has no Japanese one', () => {
+    const catalog = new CompanyLawCatalog([section()]);
+    const { lines } = companyLawMentions(
+      { countryCode: 'XX', documentTypeId: 'invoice', language: 'ja', details, identifiers: [] },
+      catalog,
+    );
+
+    expect(lines).toEqual([{ parts: [{ text: 'Ltd' }, { text: ', capital ' }, { text: '10000.00 EUR' }] }]);
+  });
+
+  it('prints its own Japanese template when it has one', () => {
+    const file = section();
+    file.mentions[0].template.ja = '{legalForm}（資本金 {shareCapital}）';
+    const { lines } = companyLawMentions(
+      { countryCode: 'XX', documentTypeId: 'invoice', language: 'ja', details, identifiers: [] },
+      new CompanyLawCatalog([file]),
+    );
+
+    expect(lines[0].parts.map((part) => ('text' in part ? part.text : '')).join('')).toBe(
+      'Ltd（資本金 10000.00 EUR）',
+    );
   });
 });

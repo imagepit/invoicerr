@@ -39,6 +39,16 @@ export interface MissingCompanyLawField {
   label: string;
 }
 
+/**
+ * The template a mention prints in `language`: its own when it has one, the English one otherwise.
+ * Only the six languages of `REQUIRED_TEMPLATE_LANGUAGES` are guaranteed a template; Japanese
+ * (imagepit/invoicerr#4) has none in any existing catalog, and an English rendering of a foreign
+ * statutory mention is preferred to a translation printed as if it were the legal text.
+ */
+function templateFor(mention: CompanyLawMention, language: RenderLanguage): string {
+  return mention.template[language] ?? mention.template.en;
+}
+
 export interface CompanyLawMentions {
   /** Every line the document prints, a required one with a gap included, in declaration order. */
   lines: CompanyLawLine[];
@@ -170,7 +180,7 @@ export function companyLawMentions(
   const lines: CompanyLawLine[] = [];
   const missing = new Map<string, MissingCompanyLawField>();
   for (const mention of declared.filter((candidate) => candidate.legalForms.includes(form.code))) {
-    const parts: CompanyLawLinePart[] = parseTemplate(mention.template[input.language]).map((part) => {
+    const parts: CompanyLawLinePart[] = parseTemplate(templateFor(mention, input.language)).map((part) => {
       if ('text' in part) return part;
       const resolution = resolve(part.placeholder);
       return resolution.value === undefined
@@ -179,7 +189,7 @@ export function companyLawMentions(
     });
     const gaps = parts.filter((part) => 'missing' in part);
     if (gaps.length > 0 && !mention.required) continue;
-    for (const placeholder of templatePlaceholders(mention.template[input.language])) {
+    for (const placeholder of templatePlaceholders(templateFor(mention, input.language))) {
       const resolution = resolve(placeholder);
       if (resolution.value === undefined) missing.set(resolution.missing.key, resolution.missing);
     }

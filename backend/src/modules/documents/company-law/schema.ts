@@ -1,6 +1,18 @@
 import { byCodeUnit } from '@/lib/compare';
 
-import { SUPPORTED_RENDER_LANGUAGES, RenderLanguage } from '../rendering/language/supported-languages';
+import { RenderLanguage } from '../rendering/language/supported-languages';
+
+/**
+ * The languages every company-law mention MUST carry a template in: the six render languages that
+ * existed when these catalogs were written. Fixed here rather than read from
+ * `SUPPORTED_RENDER_LANGUAGES` (imagepit/invoicerr#4): Japanese joined that list later, and none of
+ * the existing countries' mentions has a Japanese template. Translating a French or Italian statutory
+ * mention into Japanese would present a translation as the legal wording, so a template in any other
+ * supported language is OPTIONAL — validated when present, and replaced by the English one at render
+ * time when absent (`company-law.ts#templateFor`).
+ */
+export const REQUIRED_TEMPLATE_LANGUAGES = ['en', 'fr', 'it', 'pl', 'de', 'pt'] as const;
+export type RequiredTemplateLanguage = (typeof REQUIRED_TEMPLATE_LANGUAGES)[number];
 
 /** The seller's legal form, share capital and trade register a country requires on its documents. */
 
@@ -54,7 +66,7 @@ export interface CompanyLawMention {
   legalForms: string[];
   /** `false`: printed once every placeholder is filled, never asked for. */
   required: boolean;
-  template: Record<RenderLanguage, string>;
+  template: Record<RequiredTemplateLanguage, string> & Partial<Record<RenderLanguage, string>>;
   provenance: CompanyLawProvenance;
   notes?: string;
 }
@@ -145,9 +157,15 @@ function assertValidProvenance(mention: CompanyLawMention, fail: Fail): void {
 
 function assertValidTemplate(mention: CompanyLawMention, fieldKeys: Set<string>, fail: Fail): void {
   let reference: string | undefined;
-  for (const language of SUPPORTED_RENDER_LANGUAGES) {
+  for (const language of REQUIRED_TEMPLATE_LANGUAGES) {
     const template = mention.template?.[language];
     if (!template?.trim()) fail(`mention "${mention.id}" has no "${language}" template.`);
+  }
+  // Every template present is checked, a required one or an optional one (see
+  // `REQUIRED_TEMPLATE_LANGUAGES`): an optional template still has to use the same placeholders.
+  for (const [language, template] of Object.entries(mention.template ?? {})) {
+    if (typeof template !== 'string' || !template.trim())
+      fail(`mention "${mention.id}" has an empty "${language}" template.`);
     const tokens = [...template.matchAll(PLACEHOLDER)].map((match) => match[1]);
     for (const token of tokens) {
       const placeholder = parsePlaceholder(token);

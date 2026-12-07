@@ -1,7 +1,9 @@
 import { logger } from '@/logger/logger.service';
 import { MailService } from '@/mail/mail.service';
+import prisma from '@/prisma/prisma.service';
 import { backendPublicUrl } from '@/utils/backend-public-url';
 
+import { findClientReferenceField } from '../descriptors/recipient-reference';
 import { DocumentTypeRegistry } from '../descriptors/type-registry';
 import { findShareLinkAction, onEnterStatuses } from '../descriptors/types';
 import { takeDocumentNumberForTransition } from '../numbering/take-number';
@@ -186,6 +188,18 @@ export async function sendDocumentInstanceEmail(
       ? await createDocumentShareLink(companyId, descriptor, document.id)
       : undefined;
 
+  // imagepit/invoicerr#4: the recipient client's type, so a Japanese email addresses a company with
+  // 御中 and a person with 様 (the choice is `buildEmailTemplateParts`'s). Read only, and only when the
+  // document's recipient is a client: a supplier has no such type.
+  const clientField = findClientReferenceField(descriptor);
+  const clientId =
+    clientField?.entity === 'client' ? (document.data as Record<string, unknown>)[clientField.key] : null;
+  const recipientType =
+    typeof clientId === 'string'
+      ? ((await prisma.client.findFirst({ where: { id: clientId, companyId }, select: { type: true } }))
+          ?.type ?? null)
+      : null;
+
   const parts = buildEmailTemplateParts({
     descriptor,
     displayNumber: document.displayNumber,
@@ -200,6 +214,7 @@ export async function sendDocumentInstanceEmail(
     // Same recipient language the template itself was just resolved for, two lines up - see
     // `buildEmailTemplateParts`'s own `language` header for why this is the ONE part it needs it for.
     language: rendered.language,
+    recipientType,
   });
   const { subject, body: renderedBody, html: renderedHtml, warnings } = renderEmailTemplate(template, parts);
 

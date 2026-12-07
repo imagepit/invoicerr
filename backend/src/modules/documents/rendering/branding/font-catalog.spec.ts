@@ -1,4 +1,6 @@
 import {
+  cssFamilyFor,
+  fallbackFontKeyFor,
   FONT_CATALOG,
   fontCatalogEntry,
   fontFaceCssFor,
@@ -7,11 +9,11 @@ import {
 } from './font-catalog';
 
 describe('branding font catalog', () => {
-  it('has exactly 5 families, each with a 400 and a 700 weight file', () => {
-    expect(FONT_CATALOG).toHaveLength(5);
+  it('has exactly 6 families, each with a 400 and a 700 weight file but Noto Sans JP (400 only)', () => {
+    expect(FONT_CATALOG).toHaveLength(6);
     for (const entry of FONT_CATALOG) {
       const weights = entry.weights.map((w) => w.weight).sort();
-      expect(weights).toEqual([400, 700]);
+      expect(weights).toEqual(entry.key === 'notoSansJp' ? [400] : [400, 700]);
     }
   });
 
@@ -77,5 +79,36 @@ describe('branding font catalog', () => {
       // `nest-cli.json`'s asset copy has to uphold for `dist/` (see fonts/LICENSES.md's own header).
       expect(fontFaceCssFor(key).length).toBeGreaterThan(0);
     });
+  });
+});
+
+// imagepit/invoicerr#4: Noto Sans JP, the only family with Japanese glyphs.
+describe('Noto Sans JP, the Japanese fallback font', () => {
+  it('is registered as notoSansJp with its one bundled weight', () => {
+    const entry = fontCatalogEntry('notoSansJp');
+    expect(entry).toMatchObject({
+      label: 'Noto Sans JP',
+      dir: 'noto-sans-jp',
+      cssFamily: 'InvoicerrBrandNotoSansJP',
+    });
+    expect(entry?.weights.map((w) => w.fileName)).toEqual(['noto-sans-jp-400.woff2']);
+    expect(isBrandingFontKey('notoSansJp')).toBe(true);
+  });
+
+  it('embeds the weight file, so it is not missing from the build', () => {
+    const css = fontFaceCssFor('notoSansJp');
+    expect((css.match(/@font-face/g) || []).length).toBe(1);
+    expect(css).toContain('InvoicerrBrandNotoSansJP');
+  });
+
+  it('is the fallback of a Japanese render, and of any render holding Japanese text', () => {
+    expect(fallbackFontKeyFor('ja')).toBe('notoSansJp');
+    for (const language of ['en', 'fr', 'it', 'pl', 'de', 'pt']) {
+      expect(fallbackFontKeyFor(language)).toBeNull();
+      expect(fallbackFontKeyFor(language, 'Invoice — Société Générale, Straße, Łódź')).toBeNull();
+      expect(fallbackFontKeyFor(language, '株式会社サンプル商事')).toBe('notoSansJp');
+      expect(fallbackFontKeyFor(language, 'ｻﾝﾌﾟﾙ')).toBe('notoSansJp');
+    }
+    expect(cssFamilyFor('notoSansJp')).toBe('InvoicerrBrandNotoSansJP');
   });
 });

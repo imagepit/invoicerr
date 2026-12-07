@@ -2,8 +2,8 @@
  * The CLOSED font set document branding may choose from (chantier B,
  * 2026-09-15 product decision: a preset picks a font from a fixed, embedded catalog — never an
  * arbitrary webfont a company could point at, exactly the same "a country is data" discipline this
- * codebase already holds for its compliance catalogs, applied here to typography instead). Five
- * OFL-1.1 licensed families, `.woff2`, weights 400/700 only — see the sibling `fonts/LICENSES.md`
+ * codebase already holds for its compliance catalogs, applied here to typography instead). Six
+ * OFL-1.1 licensed families (Noto Sans JP added by imagepit/invoicerr#4), `.woff2`, weights 400/700 only (Noto Sans JP: 400 only) — see the sibling `fonts/LICENSES.md`
  * for the exact copyright line and upstream URL of each. Every `key` here doubles as
  * `Company.brandingFont`'s only valid values (`isBrandingFontKey` is the one place that enforces
  * that) and as the id the frontend's font picker renders.
@@ -13,7 +13,7 @@ import { join } from 'node:path';
 
 import { logger } from '@/logger/logger.service';
 
-export type BrandingFontKey = 'inter' | 'sourceSerif4' | 'ibmPlexSans' | 'dmSans' | 'lora';
+export type BrandingFontKey = 'inter' | 'sourceSerif4' | 'ibmPlexSans' | 'dmSans' | 'lora' | 'notoSansJp';
 
 interface FontWeightFile {
   weight: 400 | 700;
@@ -99,7 +99,46 @@ export const FONT_CATALOG: readonly BrandingFontCatalogEntry[] = [
       { weight: 700, fileName: 'lora-700.woff2' },
     ],
   },
+  // imagepit/invoicerr#4: the one family here with Japanese glyphs (JIS X 0208 levels 1 and 2 plus
+  // symbols, see `fonts/LICENSES.md`). Selectable like the others, and also the fallback a Japanese
+  // render appends after whatever font the company picked (`fallbackFontKeyFor` below), so Japanese
+  // text never falls through to a system font with no Japanese glyphs (every character a box).
+  // Weight 400 only (owner decision, imagepit/invoicerr#4 plan v10): every Japanese render inlines the
+  // file as base64, and the 700 file as well pushed a 50-line invoice's render over the worker's 768Mi
+  // memory limit. Chromium synthesizes the bold of a heading or label from this one face.
+  {
+    key: 'notoSansJp',
+    label: 'Noto Sans JP',
+    dir: 'noto-sans-jp',
+    cssFamily: 'InvoicerrBrandNotoSansJP',
+    fallbackStack: '"Hiragino Sans", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif',
+    weights: [{ weight: 400, fileName: 'noto-sans-jp-400.woff2' }],
+  },
 ];
+
+/**
+ * Kana, CJK punctuation, the CJK ideographs and the full-width forms: text no Latin font of this
+ * catalog draws, and Noto Sans JP does.
+ */
+const JAPANESE_TEXT = /[\u3000-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff00-\uffef]/;
+
+/**
+ * imagepit/invoicerr#4: the font a render appends after every `font-family` it declares, for the
+ * characters the chosen fonts lack — Noto Sans JP for a Japanese render, and for a render in any other
+ * language whose `text` holds Japanese (an English invoice from a Japanese company prints its name,
+ * address and 「登録番号」 label in Japanese, which would otherwise come out as boxes). Any other
+ * render gets none and stays byte-for-byte what it was. Chromium falls back character by character
+ * along a `font-family` list, so the Latin text keeps the company's font and only the Japanese text
+ * reaches this one.
+ */
+export function fallbackFontKeyFor(language: string, text = ''): BrandingFontKey | null {
+  return language === 'ja' || JAPANESE_TEXT.test(text) ? 'notoSansJp' : null;
+}
+
+/** The CSS family name `fallbackFontKeyFor` appends. */
+export function cssFamilyFor(key: BrandingFontKey): string {
+  return (fontCatalogEntry(key) as BrandingFontCatalogEntry).cssFamily;
+}
 
 export function isBrandingFontKey(value: unknown): value is BrandingFontKey {
   return typeof value === 'string' && FONT_CATALOG.some((entry) => entry.key === value);

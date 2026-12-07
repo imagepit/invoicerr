@@ -1,14 +1,13 @@
 /**
  * Pins the values of Japan's own file (`jp.json`, imagepit/invoicerr#2) that a later edit could
  * quietly water down: the consumption-tax rate ladder, the registration-number shape, the number
- * formats, the reduced-rate legend and the retention bound. Each value is sourced in the file itself
+ * formats, the registration-number label, the absence of a mention and the retention bound. Each value is sourced in the file itself
  * (e-Gov 法令検索 and 国税庁 guidance, read 2026-12-04); this spec only makes a change to any of them a
  * named failure instead of a silent diff.
  */
 import { describe, expect, it } from 'vitest';
 
 import { computeRetention } from '../../archive/retention/compute-retention';
-import { resolveInvoiceNotes } from '../../mentions/invoice-notes';
 import { defaultComposedCountryCatalog } from '../registry';
 
 const jp = defaultComposedCountryCatalog.get('JP');
@@ -96,6 +95,10 @@ describe('countries/data/jp.json: registration number (適格請求書発行事�
     expect(section('identifiers').invoiceRequirements ?? []).toEqual([]);
   });
 
+  it('is labelled 登録番号, the statutory term, in every document language (imagepit/invoicerr#4)', () => {
+    expect(scheme()?.label).toBe('登録番号');
+  });
+
   it('carries the help keys and a demo generator matching its own pattern', () => {
     expect(scheme()?.helpTextKey).toBe('settings.identifiers.help.JP.VAT');
     expect(scheme()?.helpText).toBeTruthy();
@@ -148,11 +151,11 @@ describe('countries/data/jp.json: policy and number formats', () => {
 });
 
 describe('countries/data/jp.json: invoice notes', () => {
-  it('prints the reduced-rate legend only, from the start of the qualified invoice system', () => {
-    const notes = resolveInvoiceNotes(section('mentions'), new Date('2026-12-04'));
-    expect(notes.map((n) => n.text)).toEqual(['※は軽減税率対象']);
-    expect(notes[0].legalRef).toBe('消費税法 第五十七条の四 第一項第三号');
-    expect(resolveInvoiceNotes(section('mentions'), new Date('2023-09-30'))).toEqual([]);
+  // imagepit/invoicerr#4: the reduced-rate legend left this file. The Japanese PDF strings print the
+  // ※ mark and its legend only when a line is at the reduced rate; a country mention would print the
+  // legend on every Japanese company's document, in every language, whether or not a line carries ※.
+  it('declares no mention', () => {
+    expect(jp?.mentions).toBeUndefined();
   });
 });
 

@@ -56,6 +56,20 @@ describe('mailT — language resolution and fallback', () => {
     const t = mailT('pt');
     expect(t('demo.greeting', { name: 'Mundo' })).toBe('Olá, Mundo!');
   });
+
+  // imagepit/invoicerr#4: Japanese joined `SUPPORTED_RENDER_LANGUAGES`, so `locales/ja/mails.json` is
+  // loaded like the other six, with the same keys as the English catalog.
+  it("resolves 'ja' to the Japanese catalog", () => {
+    const t = mailT('ja');
+    expect(t('demo.greeting', { name: '山田' })).toBe('こんにちは、山田さん');
+    expect(t('reminders.tier7.subject')).toBe('お支払いのお願い — 請求書 {displayNumber}');
+  });
+
+  it("uses Japanese's single plural form for every count", () => {
+    const t = mailT('ja');
+    expect(t('demo.itemCount', { count: 1 })).toBe('1件');
+    expect(t('demo.itemCount', { count: 3 })).toBe('3件');
+  });
 });
 
 describe('mailT — interpolation', () => {

@@ -5,9 +5,15 @@ import { decimalsFor, formatMinor } from '@/utils/financial';
 import type { PaymentMethodPresentation } from '../payment-methods/types';
 import type { DocumentTotals } from '../totals/compute-totals';
 import type { CompanyLawLine } from '../company-law/company-law';
-import { fontFaceCssFor, fontStackFor } from './branding/font-catalog';
+import { cssFamilyFor, fallbackFontKeyFor, fontFaceCssFor, fontStackFor } from './branding/font-catalog';
 import { templateStyleBlock } from './branding/templates';
-import { lineColumnHeader, pdfChromeStrings, PdfChromeStrings } from './language/pdf-chrome-strings';
+import { defaultVatRateCatalog, findVatRateById } from '../vat-rates/registry';
+import {
+  documentLabel,
+  lineColumnHeader,
+  pdfChromeStrings,
+  PdfChromeStrings,
+} from './language/pdf-chrome-strings';
 import { DEFAULT_RENDER_LANGUAGE, RenderLanguage } from './language/supported-languages';
 
 /** The EXACT pre-branding values (chantier B, 2026-09-15) — what every render used unconditionally
@@ -38,6 +44,59 @@ export function escapeHtml(value: string): string {
  *  is a local helper shared by both call sites in THIS file rather than duplicated inline twice. */
 function isEmptyFieldValue(value: unknown): boolean {
   return value === undefined || value === null || value === '';
+}
+
+/** A stored date in the render language's own format (`PdfChromeStrings.formatDate`, Japanese only),
+ *  or unchanged when the language has none or the value is not a date. Never escapes: callers do. */
+function formatDocumentDate(value: string, strings: PdfChromeStrings): string {
+  return strings.formatDate?.(value) ?? value;
+}
+
+/**
+ * imagepit/invoicerr#4: appends `family` to every `font-family` declaration of a stylesheet, so a
+ * character none of the declared fonts carries (Japanese, in a Latin font) is drawn with it instead of
+ * a box. Chromium falls back character by character along the list, so every other character keeps the
+ * font it had. `@font-face` rules are left alone (their `font-family` names one face, never a list),
+ * and so is a CSS-wide keyword (`inherit`), which cannot be followed by a family.
+ */
+function appendFontFamily(css: string, family: string): string {
+  return css.replace(/@font-face\s*\{[^}]*\}|font-family:\s*([^;}]+)/g, (match, value?: string) => {
+    if (value === undefined) return match;
+    const trimmed = value.trim();
+    if (/^(inherit|initial|unset|revert|revert-layer)$/i.test(trimmed)) return match;
+    return `font-family: ${trimmed}, "${family}"`;
+  });
+}
+
+/**
+ * imagepit/invoicerr#4: the lines of an 'array' field with the render language's reduced-rate mark
+ * (`PdfChromeStrings.reducedRateMark`, Japanese only) appended to the description of every line whose
+ * `vatRate` is a catalog rate of category REDUCED (`vat-rates/registry.ts#findVatRateById`).
+ * `marked` says whether any line got it, which is what prints the legend. A language without a mark,
+ * a field that is not a line table, or a line whose rate is not a catalog id (a document saved with
+ * a bare percentage such as "8", whose country is unknown) is returned untouched.
+ */
+function markReducedRateLines(
+  field: DocumentFieldDescriptor,
+  value: unknown,
+  strings: PdfChromeStrings,
+): { value: unknown; marked: boolean } {
+  const mark = strings.reducedRateMark;
+  if (!mark || field.kind !== 'array' || !Array.isArray(value)) return { value, marked: false };
+  const keys = new Set((field.fields ?? []).map((subField) => subField.key));
+  if (!keys.has('vatRate') || !keys.has('description')) return { value, marked: false };
+
+  let marked = false;
+  const rows = (value as Record<string, unknown>[]).map((row) => {
+    const rate = row?.vatRate;
+    if (rate === undefined || rate === null || rate === '') return row;
+    if (findVatRateById(defaultVatRateCatalog, String(rate))?.category !== 'REDUCED') return row;
+    marked = true;
+    const description =
+      row.description === undefined || row.description === null ? '' : String(row.description);
+    return { ...row, description: `${description} ${mark}` };
+  });
+  return { value: marked ? rows : value, marked };
 }
 
 /**
@@ -98,8 +157,9 @@ function renderFieldValue(
       // `--no-sandbox` (see render-pdf.ts#launchBrowser) and reachable anonymously through a public
       // share link — so what renders here decides whether submitted data can run as script inside
       // the backend's own network. Escape first; there is no formatting to preserve, this returns
-      // the stored string either way.
-      return escapeHtml(String(value));
+      // the stored string either way. A language with its own date format (Japanese, imagepit/invoicerr#4)
+      // reformats a YYYY-MM-DD value before the same escaping; any other value prints unchanged.
+      return escapeHtml(formatDocumentDate(String(value), strings));
     }
 
     case 'boolean': {
@@ -107,6 +167,14 @@ function renderFieldValue(
     }
 
     case 'select': {
+      // imagepit/invoicerr#4: a catalog VAT rate is stored as its id (`fr-standard`, `jp-reduced`),
+      // and the descriptor a PDF renders from carries no catalog options, so the id itself used to
+      // print. Print the rate as a percentage instead, in every language; a value the catalog does not
+      // know (a bare percentage saved before the catalog existed) prints as stored.
+      if (field.usesVatRateCatalog) {
+        const rate = findVatRateById(defaultVatRateCatalog, String(value));
+        if (rate) return escapeHtml(`${rate.rate}%`);
+      }
       const option = field.options?.find((o) => o.value === String(value));
       return escapeHtml(option?.label ?? String(value));
     }
@@ -386,6 +454,9 @@ export interface PartyAddress {
   addressLine2?: string | null;
   city?: string | null;
   postalCode?: string | null;
+  /** State, province or prefecture. Printed only by a language whose address order names it
+   *  (`PdfChromeStrings.addressOrder`, Japanese); every other language prints the address as before. */
+  state?: string | null;
   country?: string | null;
 }
 
@@ -431,7 +502,17 @@ function renderCompanyLaw(lines: readonly CompanyLawLine[] | undefined, strings:
   return `\n        <div class="party-identifiers company-law">${rendered}</div>`;
 }
 
-function renderPartyAddress(party: PartyAddress): string {
+function renderPartyAddress(party: PartyAddress, strings: PdfChromeStrings): string {
+  if (strings.addressOrder === 'postalCodeFirst') {
+    // imagepit/invoicerr#4: the order a Japanese address is written in — 〒 postal code, then the
+    // prefecture (`state`), city and street run together, then the second line and the country.
+    const postalCode = party.postalCode ? `〒${party.postalCode}` : null;
+    const locality = [party.state, party.city, party.address].filter(Boolean).join('');
+    return [postalCode, locality, party.addressLine2, party.country]
+      .filter(Boolean)
+      .map((line) => `<div>${escapeHtml(String(line))}</div>`)
+      .join('');
+  }
   const locality = [party.postalCode, party.city].filter(Boolean).join(' ');
   return [party.address, party.addressLine2, locality, party.country]
     .filter(Boolean)
@@ -481,7 +562,15 @@ export interface RenderDocumentHtmlInput {
    * field. `fieldKey` names the descriptor field it stands for, which the field loop then skips. Absent
    * keeps that field in the ordinary field list.
    */
-  recipient?: PartyAddress & { fieldKey: string; name: string; identifiers?: readonly PartyIdentifierLine[] };
+  recipient?: PartyAddress & {
+    fieldKey: string;
+    name: string;
+    identifiers?: readonly PartyIdentifierLine[];
+    /** `Client.type`: picks the honorific a language prints after the name
+     *  (`PdfChromeStrings.recipientHonorifics`, Japanese: 御中 for a company, 様 for an individual).
+     *  Absent prints the bare name. */
+    clientType?: 'COMPANY' | 'INDIVIDUAL' | null;
+  };
   referenceLabels: Record<string, string>;
   /**
    * Issue #507 - the invoice a LINKED credit note corrects, printed in the header next to the date
@@ -659,9 +748,13 @@ export interface RenderDocumentHtmlInput {
  */
 export function renderDocumentHtml(input: RenderDocumentHtmlInput): string {
   const { descriptor, instance, company, referenceLabels } = input;
-  const strings = pdfChromeStrings(input.language ?? DEFAULT_RENDER_LANGUAGE);
+  const language = input.language ?? DEFAULT_RENDER_LANGUAGE;
+  const strings = pdfChromeStrings(language);
+  const typeLabel = documentLabel(strings, descriptor.id, undefined, descriptor.label);
+  const fieldLabel = (field: DocumentFieldDescriptor) =>
+    documentLabel(strings, descriptor.id, field.key, field.label);
 
-  const createdDate = new Date(instance.createdAt).toISOString().split('T')[0];
+  const createdDate = formatDocumentDate(new Date(instance.createdAt).toISOString().split('T')[0], strings);
 
   // Chantier B — see `RenderDocumentHtmlInput.branding`'s own header for the byte-for-byte guarantee
   // every one of these three defaults exists to uphold when `input.branding` (or a given field on it)
@@ -669,6 +762,8 @@ export function renderDocumentHtml(input: RenderDocumentHtmlInput): string {
   const accentColor = input.branding?.accentColor || DEFAULT_ACCENT_COLOR;
   const companyFontStack = fontStackFor(input.branding?.font);
   const bodyFontStack = companyFontStack ?? DEFAULT_BODY_FONT_STACK;
+  // imagepit/invoicerr#4: the Japanese fallback font (Noto Sans JP) is decided at the end of this
+  // function, once the whole body is known (see `fallbackFontKeyFor` and `appendFontFamily` there).
   const fontFaceCss = fontFaceCssFor(input.branding?.font);
   // A trailing `\n  ` (matching this file's own indentation) ONLY when non-empty, so splicing this
   // right after the main `</style>` below adds nothing at all — not even a blank line — for the
@@ -680,16 +775,45 @@ export function renderDocumentHtml(input: RenderDocumentHtmlInput): string {
   // block's own splice point in the header markup below.
   const logoBlockHtml = logoDataUri ? `<img src="${escapeHtml(logoDataUri)}" alt="" class="logo">` : '';
   const recipient = input.recipient;
-  const recipientLabel = recipient
-    ? (descriptor.fields.find((field) => field.key === recipient.fieldKey)?.label ?? '')
-    : '';
+  const recipientField = recipient
+    ? descriptor.fields.find((field) => field.key === recipient.fieldKey)
+    : undefined;
+  const recipientLabel = recipientField ? fieldLabel(recipientField) : '';
+  const honorific =
+    recipient?.clientType && strings.recipientHonorifics
+      ? recipient.clientType === 'INDIVIDUAL'
+        ? strings.recipientHonorifics.individual
+        : strings.recipientHonorifics.company
+      : null;
+  const recipientName = recipient ? (honorific ? `${recipient.name} ${honorific}` : recipient.name) : '';
+
+  // imagepit/invoicerr#4: each line table with its reduced-rate lines marked (Japanese only, see
+  // `markReducedRateLines`), computed once so the flat table and the per-option tables agree, and so
+  // the legend below is printed once, only when a line actually carries the mark.
+  const lineValues = new Map<string, unknown>();
+  let reducedRateMarked = false;
+  for (const field of descriptor.fields) {
+    const result = markReducedRateLines(field, instance.data[field.key], strings);
+    if (result.marked) {
+      lineValues.set(field.key, result.value);
+      reducedRateMarked = true;
+    }
+  }
+  const reducedRateNoteHtml =
+    reducedRateMarked && strings.reducedRateNote
+      ? `
+      <div class="totals-row reduced-rate-note">
+        <span class="totals-note">${escapeHtml(strings.reducedRateNote)}</span>
+      </div>
+`
+      : '';
 
   let html = `
 <!DOCTYPE html>
 <html>
 <head>
   <meta charset="UTF-8">
-  <title>${escapeHtml(descriptor.label)}</title>
+  <title>${escapeHtml(typeLabel)}</title>
   <style>
     * {
       margin: 0;
@@ -1022,7 +1146,7 @@ export function renderDocumentHtml(input: RenderDocumentHtmlInput): string {
     <div class="header">
       <div class="header-brand">${logoBlockHtml}</div>
       <div class="document-heading">
-        <div class="document-title">${escapeHtml(descriptor.label)}</div>
+        <div class="document-title">${escapeHtml(typeLabel)}</div>
         ${
           descriptor.numbering
             ? `<div class="document-number">${escapeHtml(
@@ -1040,13 +1164,17 @@ export function renderDocumentHtml(input: RenderDocumentHtmlInput): string {
           ${
             input.printStatus === false
               ? ''
-              : `<div><strong>${escapeHtml(strings.status)}:</strong> ${escapeHtml(instance.status)}</div>`
+              : `<div><strong>${escapeHtml(strings.status)}:</strong> ${escapeHtml(strings.statusLabels?.[instance.status] ?? instance.status)}</div>`
           }
           <div><strong>${escapeHtml(strings.date)}:</strong> ${escapeHtml(createdDate)}</div>${
             input.correctedInvoice
               ? `\n          <div class="corrected-invoice">${strings.correctsInvoice(
                   escapeHtml(input.correctedInvoice.displayNumber ?? strings.issuedWithoutNumber),
-                  escapeHtml(input.correctedInvoice.issueDate ?? '-'),
+                  escapeHtml(
+                    input.correctedInvoice.issueDate
+                      ? formatDocumentDate(input.correctedInvoice.issueDate, strings)
+                      : '-',
+                  ),
                 )}</div>`
               : ''
           }
@@ -1057,14 +1185,14 @@ export function renderDocumentHtml(input: RenderDocumentHtmlInput): string {
       <div class="company-info">
         ${recipient ? '<div class="field-label party-label-spacer">&nbsp;</div>' : ''}
         <div class="company-name">${escapeHtml(company.name)}</div>${renderCompanyLaw(company.companyLaw, strings)}
-        <div class="company-address">${renderPartyAddress(company)}</div>${renderPartyIdentifiers(company.identifiers, strings)}
+        <div class="company-address">${renderPartyAddress(company, strings)}</div>${renderPartyIdentifiers(company.identifiers, strings)}
       </div>${
         recipient
           ? `
       <div class="recipient-info">
         <div class="field-label">${escapeHtml(recipientLabel)}</div>
-        <div class="company-name">${escapeHtml(recipient.name)}</div>
-        <div class="company-address">${renderPartyAddress(recipient)}</div>${renderPartyIdentifiers(recipient.identifiers, strings)}
+        <div class="company-name">${escapeHtml(recipientName)}</div>
+        <div class="company-address">${renderPartyAddress(recipient, strings)}</div>${renderPartyIdentifiers(recipient.identifiers, strings)}
       </div>`
           : ''
       }
@@ -1077,7 +1205,7 @@ export function renderDocumentHtml(input: RenderDocumentHtmlInput): string {
       ? `
     <div class="totals-section">
       <div class="totals-label">${escapeHtml(strings.totals)}</div>
-${renderTotalsRows(input.totals, strings)}${input.vatNationalCurrency ? renderVatNationalCurrencyRows(input.vatNationalCurrency, strings) : ''}
+${renderTotalsRows(input.totals, strings)}${input.vatNationalCurrency ? renderVatNationalCurrencyRows(input.vatNationalCurrency, strings) : ''}${reducedRateNoteHtml}
     </div>
 `
       : '';
@@ -1096,7 +1224,7 @@ ${renderTotalsRows(input.totals, strings)}${input.vatNationalCurrency ? renderVa
       continue;
     }
 
-    const value = instance.data[field.key];
+    const value = lineValues.has(field.key) ? lineValues.get(field.key) : instance.data[field.key];
 
     // Same emptiness test as `validate.ts#isMissing`: a 0 or `false` value is not empty.
     if (field.hideWhenEmpty && (value === undefined || value === null || value === '')) {
@@ -1134,7 +1262,7 @@ ${renderTotalsRows(input.totals, strings)}${input.vatNationalCurrency ? renderVa
         : renderFieldValue(field, value, referenceLabels, instance.data, strings, tail);
     const renderRow = (tail?: string) => `
     <div class="field-row">
-      <div class="field-label">${escapeHtml(field.label)}</div>
+      <div class="field-label">${escapeHtml(fieldLabel(field))}</div>
       <div class="field-value">${renderValue(tail)}</div>
     </div>
 `;
@@ -1145,7 +1273,7 @@ ${renderTotalsRows(input.totals, strings)}${input.vatNationalCurrency ? renderVa
     } else if (COMPACT_FIELD_KINDS.has(field.kind)) {
       compactItems.push(`
       <div class="meta-item">
-        <div class="field-label">${escapeHtml(field.label)}</div>
+        <div class="field-label">${escapeHtml(fieldLabel(field))}</div>
         <div class="field-value">${renderValue()}</div>
       </div>`);
     } else if (field.kind === 'longText') {
@@ -1167,6 +1295,13 @@ ${renderTotalsRows(input.totals, strings)}${input.vatNationalCurrency ? renderVa
   html += blocks.map((block) => block.render(block === tailBlock ? totalsHtml : '')).join('');
   if (!tailBlock) {
     html += totalsHtml;
+  }
+  // No totals section to hold the reduced-rate legend (a quote with 2+ options prints one totals
+  // block per option): print it once, right after the tables.
+  if (!totalsHtml && reducedRateNoteHtml) {
+    html += `
+    <div class="totals-section">${reducedRateNoteHtml}    </div>
+`;
   }
 
   html += trailingBlocks.join('');
@@ -1254,6 +1389,20 @@ ${renderTotalsRows(input.totals, strings)}${input.vatNationalCurrency ? renderVa
 </body>
 </html>
 `;
+
+  // imagepit/invoicerr#4: a Japanese render, or any render whose body holds Japanese text, embeds Noto
+  // Sans JP (unless it is already the company's own font) and appends it to every `font-family` of the
+  // page. Every other render has no fallback font and keeps its exact bytes.
+  const headEnd = html.indexOf('</head>');
+  const fallbackFontKey = fallbackFontKeyFor(language, html.slice(headEnd));
+  if (fallbackFontKey) {
+    const fallbackFace =
+      fallbackFontKey !== input.branding?.font ? `  <style>${fontFaceCssFor(fallbackFontKey)}</style>\n` : '';
+    html =
+      appendFontFamily(html.slice(0, headEnd), cssFamilyFor(fallbackFontKey)) +
+      fallbackFace +
+      html.slice(headEnd);
+  }
 
   return html;
 }

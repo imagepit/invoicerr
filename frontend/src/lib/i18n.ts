@@ -58,7 +58,7 @@ for (const path in translations) {
 /**
  * Languages exposed to users (language picker + navigator detection).
  *
- * Locales whose catalog is still a ~50-key bootstrap stub (da, he, ja, ko,
+ * Locales whose catalog is still a ~50-key bootstrap stub (da, he, ko,
  * pt-BR, ru, sv, uk, zh-Hans) are intentionally NOT listed: their files are
  * kept for future work, but users falling in those locales get English
  * instead of a 96%-English "translation". `beta` marks partially or
@@ -82,6 +82,10 @@ export const SUPPORTED_LANGUAGES: SupportedLanguage[] = [
   { code: "de", label: "Deutsch", beta: true },
   { code: "es", label: "Español", beta: true },
   { code: "nl", label: "Nederlands", beta: true },
+  // imagepit/invoicerr#4: the screens of the quote/invoice workflow (sign-in, company, clients,
+  // products, quotes, invoices, PDF and email settings) are translated; the rest still falls back to
+  // English, hence beta.
+  { code: "ja", label: "日本語", beta: true },
 ]
 
 export const LANGUAGE_STORAGE_KEY = "i18nextLng"

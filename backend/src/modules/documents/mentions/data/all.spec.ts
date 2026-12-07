@@ -6,8 +6,9 @@ import { assertValidMentionRule } from '../schema';
 import { ALL_MENTIONS_FILES } from './all';
 
 describe('mentions/data -- the shipped FR catalog', () => {
-  it('loads exactly France and Japan today', () => {
-    expect(ALL_MENTIONS_FILES.map((f) => f.countryCode)).toEqual(['FR', 'JP']);
+  // Japan's reduced-rate legend moved to the Japanese PDF strings (imagepit/invoicerr#4).
+  it('loads exactly France today', () => {
+    expect(ALL_MENTIONS_FILES.map((f) => f.countryCode)).toEqual(['FR']);
   });
 
   it('every mention in every shipped file has already passed assertValidMentionRule at load time', () => {

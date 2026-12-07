@@ -1,6 +1,9 @@
 import { renderDocumentHtml } from './render-html';
 import { DocumentTypeDescriptor } from '../descriptors/types';
 import { documentLineFields } from '../descriptors/document-lines';
+import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
+import { buildQuoteDescriptor } from '../descriptors/quote.descriptor';
+import { computeDocumentTotals } from '../totals/compute-totals';
 
 describe('renderDocumentHtml', () => {
   const baseCompany = {
@@ -2083,5 +2086,190 @@ describe('renderDocumentHtml', () => {
       expect(html).not.toContain('class="table-tail"');
       expect(html.split('class="totals-section"')).toHaveLength(2);
     });
+  });
+});
+
+// imagepit/invoicerr#4: the Japanese rendering of an invoice and a quote.
+describe('renderDocumentHtml in Japanese', () => {
+  const invoice = buildInvoiceDescriptor();
+  const quote = buildQuoteDescriptor();
+  const company = {
+    name: 'サンプル商事株式会社',
+    address: '丸の内1-1-1',
+    city: '千代田区',
+    state: '東京都',
+    postalCode: '100-0001',
+    country: 'Japan',
+    identifiers: [{ scheme: 'VAT', label: '登録番号', value: 'T1234567890123' }],
+  };
+  const lines = [
+    { description: 'コーヒー豆', quantity: 1, unit: 'H87', unitPrice: 1000, vatRate: 'jp-reduced' },
+    { description: 'コーヒーミル', quantity: 1, unit: 'H87', unitPrice: 5000, vatRate: 'jp-standard' },
+  ];
+  const instance = (data: Record<string, unknown>) => ({
+    id: 'doc-ja',
+    status: 'sent',
+    data: { client: 'client-1', issueDate: '2026-12-07', dueDate: '2027-01-31', currency: 'JPY', ...data },
+    createdAt: new Date('2026-12-07T00:00:00Z'),
+  });
+  const render = (
+    data: Record<string, unknown>,
+    options: {
+      language?: 'ja' | 'en';
+      clientType?: 'COMPANY' | 'INDIVIDUAL';
+      descriptor?: DocumentTypeDescriptor;
+    } = {},
+  ) => {
+    const descriptor = options.descriptor ?? invoice;
+    const doc = instance(data);
+    return renderDocumentHtml({
+      descriptor,
+      instance: doc,
+      company,
+      recipient: {
+        fieldKey: 'client',
+        name: 'テスト工業株式会社',
+        postalCode: '530-0001',
+        state: '大阪府',
+        city: '大阪市北区',
+        address: '梅田1-1-1',
+        country: 'Japan',
+        clientType: options.clientType ?? 'COMPANY',
+      },
+      referenceLabels: { client: 'テスト工業株式会社' },
+      totals: computeDocumentTotals(descriptor, doc.data),
+      language: options.language ?? 'ja',
+    });
+  };
+
+  it('titles an invoice 請求書 and a quote 見積書, with Japanese field labels', () => {
+    const html = render({ lines });
+    expect(html).toContain('<div class="document-title">請求書</div>');
+    expect(html).toContain('請求日');
+    expect(html).toContain('支払期限');
+    expect(html).toContain('品名');
+    expect(html).toContain('適用税率');
+    expect(render({ lines }, { descriptor: quote })).toContain('<div class="document-title">見積書</div>');
+  });
+
+  it('prints dates as YYYY年M月D日', () => {
+    const html = render({ lines });
+    expect(html).toContain('2026年12月7日');
+    expect(html).toContain('2027年1月31日');
+    expect(html).not.toContain('2026-12-07');
+  });
+
+  it('adds 御中 after a company recipient and 様 after an individual one', () => {
+    expect(render({ lines })).toContain('テスト工業株式会社 御中');
+    const individual = render({ lines }, { clientType: 'INDIVIDUAL' });
+    expect(individual).toContain('テスト工業株式会社 様');
+    expect(individual).not.toContain('御中');
+  });
+
+  it('writes the address as postal code, prefecture, then city and street', () => {
+    const html = render({ lines });
+    expect(html).toContain('<div>〒530-0001</div><div>大阪府大阪市北区梅田1-1-1</div>');
+    expect(html).toContain('<div>〒100-0001</div><div>東京都千代田区丸の内1-1-1</div>');
+  });
+
+  it('prints the registration number and the per-rate taxable amount and tax', () => {
+    const html = render({ lines });
+    expect(html).toContain('登録番号:</strong> T1234567890123');
+    expect(html).toMatch(/8%対象 1,?000(\.\d+)? JPY の消費税/);
+    expect(html).toMatch(/10%対象 5,?000(\.\d+)? JPY の消費税/);
+  });
+
+  it('marks only the reduced-rate line with ※ and prints the legend once', () => {
+    const html = render({ lines });
+    expect(html).toContain('コーヒー豆 ※');
+    expect(html).not.toContain('コーヒーミル ※');
+    expect(html.match(/※は軽減税率対象/g)).toHaveLength(1);
+  });
+
+  it('prints neither ※ nor the legend when no line is at the reduced rate', () => {
+    const html = render({ lines: [lines[1]] });
+    expect(html).not.toContain('※');
+  });
+
+  it('never marks a line saved with a bare percentage, whose country is unknown', () => {
+    const html = render({ lines: [{ ...lines[0], vatRate: '8' }] });
+    expect(html).not.toContain('※');
+  });
+
+  it('embeds Noto Sans JP and appends it to every font-family list', () => {
+    const html = render({ lines });
+    expect(html).toContain('@font-face { font-family: "InvoicerrBrandNotoSansJP"');
+    const head = html.slice(0, html.indexOf('</head>'));
+    const declarations = [
+      ...head.replace(/@font-face\s*\{[^}]*\}/g, '').matchAll(/font-family:\s*([^;}]+)/g),
+    ];
+    expect(declarations.length).toBeGreaterThan(0);
+    for (const [, value] of declarations) {
+      if (value.trim() === 'inherit') continue;
+      expect(value.trim().endsWith('"InvoicerrBrandNotoSansJP"')).toBe(true);
+    }
+  });
+
+  it('prints an English invoice of the same company with neither ※, the legend nor Japanese chrome', () => {
+    const html = render({ lines }, { language: 'en' });
+    expect(html).not.toContain('※');
+    expect(html).not.toContain('御中');
+    expect(html).toContain('<div class="document-title">Invoice</div>');
+    // The label comes from the country catalog, so it stays 登録番号 in English too.
+    expect(html).toContain('登録番号:</strong> T1234567890123');
+    expect(html).toContain('<div>梅田1-1-1</div>');
+  });
+
+  it('embeds Noto Sans JP in an English render that holds Japanese text, so it prints no boxes', () => {
+    const html = render({ lines }, { language: 'en' });
+    expect(html).toContain('@font-face { font-family: "InvoicerrBrandNotoSansJP"');
+    expect(html).toMatch(/font-family: [^;}]*"InvoicerrBrandNotoSansJP"/);
+  });
+
+  it('prints the catalog VAT rate as a percentage, in Japanese and in English', () => {
+    for (const language of ['ja', 'en'] as const) {
+      const html = render({ lines }, { language });
+      expect(html).toContain('>8%<');
+      expect(html).toContain('>10%<');
+      expect(html).not.toContain('jp-reduced');
+      expect(html).not.toContain('jp-standard');
+    }
+  });
+
+  it('prints the status in Japanese, and as stored in English', () => {
+    expect(render({ lines })).toContain('ステータス:</strong> 送信済み');
+    expect(render({ lines }, { language: 'en' })).toContain('Status:</strong> sent');
+  });
+
+  it("prints a French company's catalog rate as a percentage, and a bare percentage as stored", () => {
+    const frLines = [
+      { description: 'Conseil', quantity: 1, unitPrice: 100, vatRate: 'fr-standard' },
+      { description: 'Livre', quantity: 1, unitPrice: 20, vatRate: 'fr-particular' },
+      { description: 'Ancien', quantity: 1, unitPrice: 10, vatRate: '20' },
+    ];
+    const doc = instance({ lines: frLines });
+    const html = renderDocumentHtml({
+      descriptor: invoice,
+      instance: doc,
+      company: { name: 'Exemple SAS', address: '1 rue Exemple', city: 'Paris', country: 'France' },
+      referenceLabels: { client: 'Client Exemple' },
+      totals: computeDocumentTotals(invoice, doc.data),
+      language: 'fr',
+    });
+    expect(html).toContain('>20%<');
+    expect(html).toContain('>2.1%<');
+    expect(html).toContain('>20<');
+    expect(html).not.toContain('fr-standard');
+  });
+
+  it('embeds no Japanese font in an English render without Japanese text', () => {
+    const html = renderDocumentHtml({
+      descriptor: invoice,
+      instance: instance({ lines: [{ description: 'Coffee', quantity: 1, unitPrice: 10, vatRate: '20' }] }),
+      company: { name: 'Example Ltd', address: '1 Sample Street', city: 'Sampletown', country: 'France' },
+      referenceLabels: { client: 'Example Buyer' },
+      language: 'en',
+    });
+    expect(html).not.toContain('InvoicerrBrandNotoSansJP');
   });
 });

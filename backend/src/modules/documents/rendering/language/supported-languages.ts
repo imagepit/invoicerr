@@ -6,14 +6,21 @@
  * `Client.language`/`Company.language` support for a country this product does not yet operate in
  * would be translating strings nobody has reviewed, not shipping a feature.
  *
+ * imagepit/invoicerr#4 adds Japanese ('ja') for the IMAGEPIT fork's Japan work (the JP country
+ * catalog, imagepit/invoicerr#2): its PDF strings, document emails and system mails were written and
+ * reviewed with that issue. A few tables keyed by language stay deliberately PARTIAL for it —
+ * `company-law/schema.ts` requires a template only in the six languages that preceded it, and a
+ * company-law mention with no Japanese template prints its English one (`company-law.ts`), rather than
+ * a translated foreign statute presented as if it were the legal text.
+ *
  * A `Record<RenderLanguage, X>` (not `Partial`) is the actual completeness guarantee this module
  * leans on throughout `pdf-chrome-strings.ts` and `email-defaults.ts`: the compiler refuses to build
- * unless every one of these six keys has a value, so there is no "supported language with a missing
+ * unless every one of these keys has a value, so there is no "supported language with a missing
  * key" state to defend against at runtime — only "language not in this set at all", which
  * `resolveRecipientLanguage` (this directory) already funnels to 'en' before anything ever looks the
  * dictionary up.
  */
-export const SUPPORTED_RENDER_LANGUAGES = ['en', 'fr', 'it', 'pl', 'de', 'pt'] as const;
+export const SUPPORTED_RENDER_LANGUAGES = ['en', 'fr', 'it', 'pl', 'de', 'pt', 'ja'] as const;
 
 export type RenderLanguage = (typeof SUPPORTED_RENDER_LANGUAGES)[number];
 

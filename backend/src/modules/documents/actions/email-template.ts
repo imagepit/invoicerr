@@ -8,6 +8,7 @@ import { EMAIL_NON_TEXT_TAGS } from '@/mail/sanitize-email-html';
 import { formatMinorFixed } from '@/utils/financial';
 
 import { DocumentEmailTemplate, DocumentTypeDescriptor, findShareLinkAction } from '../descriptors/types';
+import { documentLabel, pdfChromeStrings } from '../rendering/language/pdf-chrome-strings';
 import { DEFAULT_RENDER_LANGUAGE, RenderLanguage } from '../rendering/language/supported-languages';
 import { descriptorHasLineTotals, DocumentTotals } from '../totals/compute-totals';
 import { findClientReferenceField } from '../descriptors/recipient-reference';
@@ -45,7 +46,11 @@ function emailDateKeys(descriptor: DocumentTypeDescriptor) {
 function formatEmailDate(value: unknown, language: RenderLanguage): string {
   const time = value instanceof Date ? value.getTime() : typeof value === 'string' ? Date.parse(value) : NaN;
   return Number.isFinite(time)
-    ? new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeZone: 'UTC' }).format(time)
+    ? // Japanese reads a date as 2026年12月7日 ('long'); 'medium' would print 2026/12/07 (imagepit/invoicerr#4).
+      new Intl.DateTimeFormat(language, {
+        dateStyle: language === 'ja' ? 'long' : 'medium',
+        timeZone: 'UTC',
+      }).format(time)
     : '';
 }
 
@@ -236,6 +241,10 @@ const GENERIC_FALLBACK_EMAIL_TRANSLATIONS: Partial<Record<RenderLanguage, Docume
     subject: '{typeLabel} {displayNumber}',
     body: 'Em anexo {typeLabel} {displayNumber}.',
   },
+  ja: {
+    subject: '{typeLabel} {displayNumber}',
+    body: '{typeLabel} {displayNumber}を添付にてお送りいたします。',
+  },
 };
 
 /** Where a resolved template actually came from — the one thing a settings screen needs that the
@@ -352,11 +361,25 @@ export function buildEmailTemplateParts(input: {
    * (`totalGross`), neither of which is prose to translate.
    */
   language?: RenderLanguage;
+  /**
+   * imagepit/invoicerr#4: the recipient client's `Client.type`, read by `send-document-email.ts`.
+   * A language with recipient honorifics (Japanese: 御中 after a company, 様 after an individual, the
+   * same words its PDF prints) appends one to `{recipientName}`; an unknown type gets the individual
+   * one, 様, which suits any addressee. Every other language ignores it.
+   */
+  recipientType?: 'COMPANY' | 'INDIVIDUAL' | null;
 }): Record<string, string> {
   const language = input.language ?? DEFAULT_RENDER_LANGUAGE;
   const parts: Record<string, string> = {
     displayNumber: input.displayNumber ?? '',
-    typeLabel: input.descriptor.label,
+    // The type's label in the recipient's language where the PDF strings translate it (Japanese only,
+    // imagepit/invoicerr#4), so the email names the document the way its attached PDF's title does.
+    typeLabel: documentLabel(
+      pdfChromeStrings(language),
+      input.descriptor.id,
+      undefined,
+      input.descriptor.label,
+    ),
     companyName: input.companyName,
     // Issue #373 follow-up: this sentence used to be a hard-coded English literal, sent verbatim
     // inside an email whose TEMPLATE is already chosen in the recipient's own language
@@ -373,7 +396,13 @@ export function buildEmailTemplateParts(input: {
   const clientField = findClientReferenceField(input.descriptor);
   const recipientName = clientField ? input.referenceLabels[clientField.key] : undefined;
   if (recipientName) {
-    parts.recipientName = recipientName;
+    const honorifics = pdfChromeStrings(language).recipientHonorifics;
+    const honorific = honorifics
+      ? input.recipientType === 'COMPANY'
+        ? honorifics.company
+        : honorifics.individual
+      : undefined;
+    parts.recipientName = honorific ? `${recipientName} ${honorific}` : recipientName;
   }
 
   for (const key of emailDateKeys(input.descriptor)) {

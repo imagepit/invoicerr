@@ -4,7 +4,7 @@ import { getInstalledVersion } from '@/lib/app-version';
 
 import type { GithubRelease, GithubReleaseClientPort } from './github-release-client';
 import { isUpdateCheckDisabled } from './update-check-flag';
-import { VersionService } from './version.service';
+import { DEFAULT_SOURCE_CODE_URL, sourceCodeUrl, VersionService } from './version.service';
 
 vi.mock('@/lib/app-version');
 vi.mock('./update-check-flag');
@@ -51,6 +51,7 @@ describe('VersionService.getVersionInfo', () => {
       latestUrl: 'https://github.com/.../v2.0.0-alpha.1',
       updateAvailable: false,
       checkedAt: '2026-09-23T12:00:00.000Z',
+      sourceUrl: DEFAULT_SOURCE_CODE_URL,
     });
   });
 
@@ -113,6 +114,7 @@ describe('VersionService.getVersionInfo', () => {
       latestUrl: null,
       updateAvailable: false,
       checkedAt: null,
+      sourceUrl: DEFAULT_SOURCE_CODE_URL,
     });
     expect(client.fetchReleases).not.toHaveBeenCalled();
   });
@@ -202,5 +204,41 @@ describe('VersionService.getVersionInfo', () => {
     await Promise.all([a, b]);
 
     expect(client.fetchReleases).toHaveBeenCalledTimes(1);
+  });
+});
+
+// imagepit/invoicerr#4: the link to this instance's source code (AGPL-3.0 section 13).
+describe('the source code URL', () => {
+  const ORIGINAL = process.env.SOURCE_CODE_URL;
+
+  afterEach(() => {
+    if (ORIGINAL === undefined) delete process.env.SOURCE_CODE_URL;
+    else process.env.SOURCE_CODE_URL = ORIGINAL;
+    vi.resetAllMocks();
+  });
+
+  it('defaults to the upstream repository', () => {
+    delete process.env.SOURCE_CODE_URL;
+    expect(sourceCodeUrl()).toBe('https://github.com/invoicerr-app/invoicerr');
+  });
+
+  it('is replaced by SOURCE_CODE_URL', () => {
+    process.env.SOURCE_CODE_URL = ' https://github.com/imagepit/invoicerr ';
+    expect(sourceCodeUrl()).toBe('https://github.com/imagepit/invoicerr');
+  });
+
+  it('ignores a SOURCE_CODE_URL that is not an http(s) URL', () => {
+    process.env.SOURCE_CODE_URL = 'javascript:alert(1)';
+    expect(sourceCodeUrl()).toBe(DEFAULT_SOURCE_CODE_URL);
+  });
+
+  it('is part of the version info, even when the update check is disabled', async () => {
+    process.env.SOURCE_CODE_URL = 'https://github.com/imagepit/invoicerr';
+    mockedIsUpdateCheckDisabled.mockReturnValue(true);
+    mockedGetInstalledVersion.mockReturnValue({ version: 'dev', fromBuildRef: true });
+
+    const info = await new VersionService(fakeGithubReleaseClient()).getVersionInfo();
+
+    expect(info.sourceUrl).toBe('https://github.com/imagepit/invoicerr');
   });
 });
