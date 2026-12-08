@@ -7,7 +7,7 @@ image:
   # Rewritten by .github/workflows/imagepit-image.yml (`yq -i '.image.digest = ...'`) after each
   # publish. A new digest here changes nothing in the cluster by itself: application.yaml has no
   # automated sync, so the pods move only on a manual sync.
-  digest: sha256:14f85277479ce3c587a3f990544a681b7033fe2e3182ff011637dd009db9f41f
+  digest: sha256:e53454651b8ee20cf0f981e6da3be470024b924089c4da588b4d970d8604f52a
 # Created by hand before the first sync (README.md, "Secret invoicerr-env"). Holds DATABASE_URL,
 # BETTER_AUTH_SECRET and CREDENTIALS_ENCRYPTION_KEY for the chart, and POSTGRES_PASSWORD for
 # k8s/postgres.yaml.
