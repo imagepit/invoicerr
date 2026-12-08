@@ -283,7 +283,14 @@ jobs:
             echo "- \`$VALUES_FILE\` does not exist on \`$RELEASE_BRANCH\`: nothing committed." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          # mikefarah yq, preinstalled on ubuntu-latest.
+          # mikefarah yq, preinstalled on ubuntu-latest. Compare before writing: `yq -i` also drops
+          # blank lines, so rewriting an unchanged digest would still leave a formatting-only diff (that
+          # was c8e6daea on invoicerr-release). The git diff check below stays as a second guard.
+          current=$(yq '.image.digest' "$VALUES_FILE")
+          if [ "$current" = "$DIGEST" ]; then
+            echo "- \`$VALUES_FILE\` already pins \`$DIGEST\`: nothing committed." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           yq -i '.image.digest = strenv(DIGEST)' "$VALUES_FILE"
           if git diff --quiet -- "$VALUES_FILE"; then
             echo "- \`$VALUES_FILE\` already pins \`$DIGEST\`: nothing committed." >> "$GITHUB_STEP_SUMMARY"
