@@ -1,14 +1,26 @@
+import { clientNameFromContact } from '@/modules/clients/person-name';
 import { ClientsService } from '@/modules/clients/clients.service';
 
 import { EntityReferenceOption, EntityReferenceProvider } from './reference-registry';
 
-function labelFor(client: {
+interface ClientReferenceRow {
+  id: string;
   name: string;
+  type: string;
+  country: string;
+  countryCode: string | null;
   contactFirstname: string | null;
   contactLastname: string | null;
-}): string {
-  if (client.name) return client.name;
-  return [client.contactFirstname, client.contactLastname].filter(Boolean).join(' ') || '(unnamed client)';
+}
+
+function labelFor(client: ClientReferenceRow): string {
+  return (
+    clientNameFromContact({
+      ...client,
+      firstName: client.contactFirstname,
+      lastName: client.contactLastname,
+    }) || '(unnamed client)'
+  );
 }
 
 export interface ClientReferenceProviderOptions {
@@ -30,7 +42,10 @@ export interface ClientReferenceProviderOptions {
 /** Wraps the existing ClientsService — the document descriptor system adds no client-specific
  *  logic of its own, only this thin adapter to its generic EntityReferenceOption shape. */
 export function buildClientReferenceProvider(
-  clientsService: ClientsService,
+  clientsService: {
+    searchClients(...args: Parameters<ClientsService['searchClients']>): Promise<ClientReferenceRow[]>;
+    getClientById(...args: Parameters<ClientsService['getClientById']>): Promise<ClientReferenceRow | null>;
+  },
   options?: ClientReferenceProviderOptions,
 ): EntityReferenceProvider {
   return {

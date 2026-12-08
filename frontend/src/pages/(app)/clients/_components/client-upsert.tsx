@@ -1,3 +1,4 @@
+import { individualClientName } from "@/lib/person-name"
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import { FieldLock, fieldLockId } from "@/components/ui/field-help"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -1248,8 +1249,13 @@ function RecapStep({
   const contacts = payload.contacts
   const identifiers = (form.watch("identifiers" as never) as { scheme: string; value: string }[]) || []
 
-  const displayName =
-    type === "INDIVIDUAL" ? [contactFirstname, contactLastname].filter(Boolean).join(" ") : name
+  const countryCode = form.watch("countryCode")
+  const contactName = individualClientName({
+    firstName: contactFirstname,
+    lastName: contactLastname,
+    countryCode,
+  })
+  const displayName = type === "INDIVIDUAL" ? contactName || name : name || contactName
   const primaryIdentifier = (requiredIdentifiers ?? [])
     .map((req) => ({ req, value: identifiers.find((i) => i.scheme === req.scheme)?.value }))
     .find((entry) => entry.value && entry.value.trim() !== "")
@@ -1295,7 +1301,7 @@ function RecapStep({
               className="flex items-center justify-between gap-4 font-medium text-foreground"
               data-cy={`client-upsert-recap-contact-${index}`}
             >
-              <span>{[c.firstName, c.lastName].filter(Boolean).join(" ") || c.email || fallback}</span>
+              <span>{individualClientName({ ...c, countryCode }) || c.email || fallback}</span>
               {c.isPrimary && (
                 <span className="text-xs font-normal text-muted-foreground">
                   {t("clients.upsert.fields.contacts.primaryBadge", "Primary")}

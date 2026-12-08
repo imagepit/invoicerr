@@ -1,3 +1,4 @@
+import { clientNameFromContact } from '@/modules/clients/person-name';
 import { BadRequestException } from '@nestjs/common';
 
 import prisma from '@/prisma/prisma.service';
@@ -54,6 +55,9 @@ export async function assertClientReadyForInvoice(
     select: {
       id: true,
       name: true,
+      type: true,
+      country: true,
+      countryCode: true,
       address: true,
       city: true,
       contacts: { where: { isPrimary: true }, select: { firstName: true, lastName: true }, take: 1 },
@@ -73,7 +77,8 @@ export async function assertClientReadyForInvoice(
 
   const primary = client.contacts[0];
   const clientName =
-    client.name || [primary?.firstName, primary?.lastName].filter(Boolean).join(' ') || client.id;
+    clientNameFromContact({ ...client, firstName: primary?.firstName, lastName: primary?.lastName }) ||
+    client.id;
   const params: ClientIncompleteParams = {
     clientId: client.id,
     clientName,
