@@ -78,63 +78,14 @@ with, a new `BETTER_AUTH_SECRET` signs everyone out, and a new `CREDENTIALS_ENCR
 every stored channel credential undecryptable. Do not read the Secret back
 (`kubectl get secret ... -o yaml/json/jsonpath`).
 
-### 3. Tunnel, DNS and Secret `invoicerr-tunnel`
+### 3. Cloudflare Access
 
-Cloudflare is changed only with the `cloudflare-ops` skill (credential-broker + `cf-exec`), never by
-hand in the dashboard. `CF_EXEC="$HOME/Library/Application Support/credential-broker/bin/cf-exec"`.
+Create Access **before** step 4 creates the tunnel, its DNS record and the Secret
+`invoicerr-tunnel`, so the hostname is never reachable unprotected. Once the Deployment
+`invoicerr-tunnel` exists (applied by an earlier sync or by a restore), cloudflared starts the moment
+the Secret appears and the hostname is live: that is what happened in imagepit/invoicerr#7. On a
+first deployment the Deployment does not exist yet, and step 5 is what starts cloudflared.
 
-First, with `cf-read` (auto-approved): the zone id of `image-pit.com`, and that neither a DNS record
-`invoicerr.image-pit.com` nor a tunnel named `invoicerr` exists yet.
-
-```sh
-"$CF_EXEC" cf-read --reason "invoicerr#7: zone, DNS and tunnel check" -- sh -c '
-  zone=$(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-    "https://api.cloudflare.com/client/v4/zones?name=image-pit.com" | jq -er ".result[0].id")
-  echo "zone $zone"
-  curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-    "https://api.cloudflare.com/client/v4/zones/$zone/dns_records?name=invoicerr.image-pit.com" \
-    | jq -r ".result[] | [.type, .name, .content] | @tsv"
-  curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-    "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/cfd_tunnel?name=invoicerr&is_deleted=false" \
-    | jq -r ".result[] | [.id, .name, .status] | @tsv"
-'
-```
-
-Then one `cf-tunnel-edit` request (passkey approval; `--request-only` prints the `approve_url` and the
-`id`), executed once. It creates the locally managed tunnel `invoicerr`, stores its run token in the
-Secret `invoicerr-tunnel` (key `token`, read by `k8s/tunnel.yaml` as `TUNNEL_TOKEN`) and creates the
-proxied CNAME. The tunnel secret and the token go from the API straight into kubectl; only ids are
-printed.
-
-```sh
-"$CF_EXEC" cf-tunnel-edit --request-only --reason "invoicerr#7: create tunnel invoicerr + CNAME invoicerr.image-pit.com"
-"$CF_EXEC" --request-id "<REQUEST_ID>" --wait 30 -- bash -c '
-  set -euo pipefail
-  api=https://api.cloudflare.com/client/v4
-  auth="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
-  zone=<ZONE_ID>
-  tunnel_id=$(curl -sS -X POST -H "$auth" -H "Content-Type: application/json" \
-    "$api/accounts/$CLOUDFLARE_ACCOUNT_ID/cfd_tunnel" \
-    --data "$(jq -nc --arg s "$(openssl rand -base64 32)" "{name:\"invoicerr\",config_src:\"local\",tunnel_secret:\$s}")" \
-    | jq -er ".result.id")
-  echo "tunnel $tunnel_id"
-  kubectl --context mbp16 -n invoicerr-tunnel create secret generic invoicerr-tunnel \
-    --from-env-file=<(printf "token=%s\n" "$(curl -sS -H "$auth" \
-      "$api/accounts/$CLOUDFLARE_ACCOUNT_ID/cfd_tunnel/$tunnel_id/token" | jq -er ".result")")
-  curl -sS -X POST -H "$auth" -H "Content-Type: application/json" "$api/zones/$zone/dns_records" \
-    --data "{\"type\":\"CNAME\",\"name\":\"invoicerr.image-pit.com\",\"content\":\"$tunnel_id.cfargotunnel.com\",\"proxied\":true,\"ttl\":1}" \
-    | jq "{success, errors, id: .result.id}"
-'
-kubectl --context mbp16 -n invoicerr-tunnel describe secret invoicerr-tunnel   # key `token` only
-```
-
-The routing (`invoicerr.image-pit.com` → `invoicerr-api`, else 404) is the ConfigMap in
-`k8s/tunnel.yaml`, not a Public Hostname in Cloudflare: the tunnel is locally managed. The shared
-tunnel controller is not involved.
-
-### 4. Cloudflare Access
-
-Create Access **before** step 5 starts cloudflared, so the hostname is never reachable unprotected.
 Two self-hosted applications on the same hostname; Cloudflare applies the one with the more specific
 path:
 
@@ -191,6 +142,90 @@ Service Auth). Origin-side verification of the Access JWT (`originRequest.access
 config, as seo-dashboard does) needs the `Invoicerr` application's AUD tag; adding it is a separate
 change to `k8s/tunnel.yaml`.
 
+### 4. Tunnel, DNS and Secret `invoicerr-tunnel`
+
+Cloudflare is changed only with the `cloudflare-ops` skill (credential-broker + `cf-exec`), never by
+hand in the dashboard. `CF_EXEC="$HOME/Library/Application Support/credential-broker/bin/cf-exec"`.
+
+First, with `cf-read` (auto-approved): the zone id of `image-pit.com`, that neither a DNS record
+`invoicerr.image-pit.com` nor a tunnel named `invoicerr` exists yet, and that both Access applications
+of step 3 exist with the policies of the table above. It prints each application's policies as
+`decision` and the kinds of `include` rule. Expect `allow` with `email` on `Invoicerr` and
+`non_identity` with `service_token` on `Invoicerr MCP`. If an application is missing, or a policy is
+`bypass` or includes `everyone`, go back to step 3: do not create the tunnel.
+
+```sh
+"$CF_EXEC" cf-read --reason "invoicerr#7: zone, DNS, tunnel and Access check" -- sh -c '
+  zone=$(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+    "https://api.cloudflare.com/client/v4/zones?name=image-pit.com" | jq -er ".result[0].id")
+  echo "zone $zone"
+  curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+    "https://api.cloudflare.com/client/v4/zones/$zone/dns_records?name=invoicerr.image-pit.com" \
+    | jq -r ".result[] | [.type, .name, .content] | @tsv"
+  curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+    "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/cfd_tunnel?name=invoicerr&is_deleted=false" \
+    | jq -r ".result[] | [.id, .name, .status] | @tsv"
+  curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+    "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/access/apps" \
+    | jq -r ".result[] | select(.domain | startswith(\"invoicerr.image-pit.com\")) | [.id, .name, .domain] | @tsv" \
+    | while IFS="$(printf "\t")" read -r id name domain; do
+        echo "app $name ($domain)"
+        curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+          "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/access/apps/$id/policies" \
+          | jq -r ".result[] | \"  policy \(.name): \(.decision), include \([.include[] | keys[0]] | join(\",\"))\""
+      done
+'
+```
+
+Then one `cf-tunnel-edit` request (passkey approval; `--request-only` prints the `approve_url` and the
+`id`), executed once. It creates the locally managed tunnel `invoicerr`, stores its run token in the
+Secret `invoicerr-tunnel` (key `token`, read by `k8s/tunnel.yaml` as `TUNNEL_TOKEN`) and creates the
+proxied CNAME. The tunnel secret and the token go from the API straight into kubectl; only ids are
+printed. If the Deployment `invoicerr-tunnel` already exists (an earlier sync), the first command
+stops it, so the new Secret cannot start cloudflared; step 5 starts it again.
+
+```sh
+kubectl --context mbp16 -n invoicerr-tunnel get deployment invoicerr-tunnel 2>/dev/null \
+  && kubectl --context mbp16 -n invoicerr-tunnel scale deployment/invoicerr-tunnel --replicas=0
+"$CF_EXEC" cf-tunnel-edit --request-only --reason "invoicerr#7: create tunnel invoicerr + CNAME invoicerr.image-pit.com"
+"$CF_EXEC" --request-id "<REQUEST_ID>" --wait 30 -- bash -c '
+  set -euo pipefail
+  api=https://api.cloudflare.com/client/v4
+  auth="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+  zone=<ZONE_ID>
+  tunnel_id=$(curl -sS -X POST -H "$auth" -H "Content-Type: application/json" \
+    "$api/accounts/$CLOUDFLARE_ACCOUNT_ID/cfd_tunnel" \
+    --data "$(jq -nc --arg s "$(openssl rand -base64 32)" "{name:\"invoicerr\",config_src:\"local\",tunnel_secret:\$s}")" \
+    | jq -er ".result.id")
+  echo "tunnel $tunnel_id"
+  kubectl --context mbp16 -n invoicerr-tunnel create secret generic invoicerr-tunnel \
+    --from-env-file=<(printf "token=%s\n" "$(curl -sS -H "$auth" \
+      "$api/accounts/$CLOUDFLARE_ACCOUNT_ID/cfd_tunnel/$tunnel_id/token" | jq -er ".result")")
+  curl -sS -X POST -H "$auth" -H "Content-Type: application/json" "$api/zones/$zone/dns_records" \
+    --data "{\"type\":\"CNAME\",\"name\":\"invoicerr.image-pit.com\",\"content\":\"$tunnel_id.cfargotunnel.com\",\"proxied\":true,\"ttl\":1}" \
+    | jq "{success, errors, id: .result.id}"
+'
+kubectl --context mbp16 -n invoicerr-tunnel describe secret invoicerr-tunnel   # key `token` only
+```
+
+Right after the Secret, check without credentials that Access stops every request (no `-L`: the
+redirect must not be followed):
+
+```sh
+curl -sS -o /dev/null -w '%{http_code} %{redirect_url}\n' https://invoicerr.image-pit.com/
+curl -sS -o /dev/null -w '%{http_code}\n' -X POST https://invoicerr.image-pit.com/api/mcp
+```
+
+The first must be a 302 to `imagepit.cloudflareaccess.com`, the second a 403. Access answers before
+Cloudflare connects to the origin, so this holds whether or not cloudflared runs yet. Anything else
+(a 530, a 200, a page of Invoicerr) means Access is not in front of the hostname: keep cloudflared at
+0 replicas (`kubectl --context mbp16 -n invoicerr-tunnel scale deployment/invoicerr-tunnel
+--replicas=0`, if the Deployment exists) and fix step 3 before going on.
+
+The routing (`invoicerr.image-pit.com` → `invoicerr-api`, else 404) is the ConfigMap in
+`k8s/tunnel.yaml`, not a Public Hostname in Cloudflare: the tunnel is locally managed. The shared
+tunnel controller is not involved.
+
 ### 5. PostgreSQL and cloudflared, before the first sync
 
 The chart's `invoicerr-catalogs-release` Job is a Helm `pre-install,pre-upgrade` hook, which Argo CD
@@ -204,8 +239,12 @@ kubectl --context mbp16 -n invoicerr rollout status statefulset/invoicerr-postgr
 kubectl --context mbp16 -n invoicerr-tunnel rollout status deployment/invoicerr-tunnel --timeout=2m
 ```
 
-Until the first sync, `https://invoicerr.image-pit.com` answers 502 behind Access (no `invoicerr-api`
-yet).
+`apply -k` also sets `invoicerr-tunnel` back to 1 replica if step 4 stopped it. Now that cloudflared
+runs, repeat the two `curl` checks of step 4: still a 302 and a 403. If not, scale `invoicerr-tunnel`
+to 0 at once and fix Access.
+
+Until the first sync, a request that has passed Access gets a 502 (no `invoicerr-api` yet); without
+credentials the answers stay the 302 and the 403.
 
 ### 6. Application and first sync
 
