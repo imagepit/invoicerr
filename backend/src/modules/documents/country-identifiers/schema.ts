@@ -85,6 +85,9 @@ export interface IdentifierSchemeFact {
   /** When the SELLER is established in this country, a party identifier of this scheme made of exactly
    *  `whenDigits` digits is emitted as its first `keepDigits` digits. */
   einvoiceReduction?: { whenDigits: number; keepDigits: number };
+
+  /** Write the seller tax registration to BT-32 and omit the buyer tax registration. */
+  einvoiceTaxRegistration?: true;
   /** Key of this field's help text in the frontend's locale catalog
    *  (`frontend/src/locales/en/translation.json`), the single, translated source a form shows. */
   helpTextKey?: string;
@@ -257,6 +260,15 @@ export function assertValidEinvoiceFacts(fact: IdentifierSchemeFact, context: st
         `${context}: identifier scheme "${fact.scheme}" declares ${key} "${value}", not a 4-digit ISO 6523 ICD.`,
       );
     }
+  }
+  // Country catalogs use the shared VAT key to store their tax registration number.
+  if (
+    fact.einvoiceTaxRegistration !== undefined &&
+    (fact.scheme !== 'VAT' || fact.einvoiceTaxRegistration !== true)
+  ) {
+    throw new InvalidEinvoiceIdentifierFactError(
+      `${context}: identifier scheme "${fact.scheme}" may declare einvoiceTaxRegistration only as true on VAT.`,
+    );
   }
   const reduction = fact.einvoiceReduction;
   if (
