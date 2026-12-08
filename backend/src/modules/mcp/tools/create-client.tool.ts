@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { ClientType, Currency } from '../../../../prisma/generated/prisma/client';
+import { guessCountryCode } from '@/utils/country-name-to-iso';
 import { hasScope } from '@/utils/scope-check';
 import { ToolDescriptor } from './types';
 
@@ -16,11 +17,19 @@ const inputSchema = {
   city: z.string(),
   state: z.string().optional(),
   country: z.string(),
+  countryCode: z
+    .string()
+    .regex(/^[A-Z]{2}$/)
+    .optional()
+    .describe('ISO 3166-1 alpha-2 country code (JP for Japan)'),
   currency: z.enum(Currency),
   type: z.enum(ClientType).optional(),
   description: z.string().optional(),
-  legalId: z.string().optional().describe('Legal identification number (SIRET, EIN, etc.)'),
-  VAT: z.string().optional(),
+  legalId: z
+    .string()
+    .optional()
+    .describe('Legal identification number (13 digits without a T prefix for a Japanese corporate number)'),
+  VAT: z.string().optional().describe('VAT number (T followed by 13 digits in Japan, e.g. T1234567890123)'),
   foundedAt: z.iso.datetime().optional(),
   contactFirstname: z.string().optional(),
   contactLastname: z.string().optional(),
@@ -45,8 +54,16 @@ export const createClientTool: ToolDescriptor<typeof inputSchema> = {
   inputSchema,
   outputSchema,
   handler: async (ctx, input) => {
+    const { legalId, VAT, ...details } = input;
+    const identifiers = [
+      { scheme: 'LEGAL_ID', value: legalId?.trim() ?? '' },
+      { scheme: 'VAT', value: VAT?.trim() ?? '' },
+    ].filter(({ value }) => value !== '');
+
     const client = await ctx.services.clientsService.createClient(ctx.companyId, {
-      ...input,
+      ...details,
+      countryCode: details.countryCode ?? guessCountryCode(details.country),
+      ...(identifiers.length > 0 ? { identifiers } : {}),
       id: '', // ignored on create — required by the DTO type, not by the service
       isActive: true,
       foundedAt: input.foundedAt ? new Date(input.foundedAt) : undefined,
