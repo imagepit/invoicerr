@@ -82,6 +82,7 @@
  *    from the `VAT` party identifier when present. ABSENT when the seller has none on file — BR-S-02/
  *    BR-Z-02 (see below) then correctly refuse the document, which is the STANDARD's own
  *    requirement, not a bug this bridge should paper over by inventing an identifier.
+ *    A country with einvoiceTaxRegistration writes the seller number as TAX (BT-32).
  *  - BT-35-BT-40 Seller postal address → `cac:PostalAddress` (StreetName/AdditionalStreetName/
  *    CityName/PostalZone/Country) — `guessCountryCode` resolves the free-text `country` column.
  *    USER DECISION (2026-09-01): an unresolvable SELLER country no longer falls back to 'FR' — it is
@@ -92,8 +93,9 @@
  *    `resolve-invoice-tax.ts`, for every real invoice send; this bridge's own buyer fallback is
  *    untouched by this decision, which is scoped to the SELLER only.
  *  - BT-44 Buyer name                  → `cac:AccountingCustomerParty/.../cbc:RegistrationName`
- *  - BT-48 Buyer VAT identifier        → same shape as BT-31, buyer side, OPTIONAL (only required at
- *    all by BR-IC/BR-AE/BR-G, none of which this bridge ever emits — see BT-151 below)
+ *  - BT-48 Buyer VAT identifier        → same shape as BT-31, subject to the resolved tax category.
+ *    Omitted for countries with einvoiceTaxRegistration. Without BT-31 or BT-48, Peppol BIS uses
+ *    the respective party postal address to determine its country.
  *  - BT-50-BT-55 Buyer postal address  → same shape as the seller's
  *  - BG-25 Invoice line (per line, index 1..n):
  *     - BT-126 Line identifier         → `cbc:ID` = the 1-based line index
@@ -712,6 +714,14 @@ export function buildSemanticInvoice(input: SemanticInvoiceInput): EuInvoice {
     input.legalIdOverride,
   );
   const addressScheme = sellerLegalIdFacts.electronicAddressScheme;
+  const sellerTaxRegistration = defaultEinvoiceIdentifierCatalog.factsFor(
+    sellerCountryCode,
+    'VAT',
+  ).einvoiceTaxRegistration;
+  const buyerTaxRegistration = defaultEinvoiceIdentifierCatalog.factsFor(
+    buyerCountryCode,
+    'VAT',
+  ).einvoiceTaxRegistration;
   const sellerVat = getIdentifier({ partyIdentifiers: input.seller.partyIdentifiers }, 'VAT');
   const buyerVat = getIdentifier({ partyIdentifiers: input.buyer.partyIdentifiers }, 'VAT');
 
@@ -748,8 +758,14 @@ export function buildSemanticInvoice(input: SemanticInvoiceInput): EuInvoice {
       input.sellerAdditionalLegalInformation,
     ),
   };
-  if (addressScheme && sellerLegalId) {
-    sellerParty['cac:PartyIdentification'] = [{ 'cbc:ID': sellerLegalId, 'cbc:ID@schemeID': addressScheme }];
+  const sellerIdentification =
+    addressScheme && sellerLegalId
+      ? { 'cbc:ID': sellerLegalId, 'cbc:ID@schemeID': addressScheme }
+      : sellerTaxRegistration && sellerVat && !sellerLegalId
+        ? { 'cbc:ID': sellerVat }
+        : undefined;
+  if (sellerIdentification) {
+    sellerParty['cac:PartyIdentification'] = [sellerIdentification];
   }
   const contact = sellerContact(input.seller);
   if (contact) {
@@ -757,7 +773,7 @@ export function buildSemanticInvoice(input: SemanticInvoiceInput): EuInvoice {
   }
   if (sellerVat) {
     sellerParty['cac:PartyTaxScheme'] = [
-      { 'cbc:CompanyID': sellerVat, 'cac:TaxScheme': { 'cbc:ID': 'VAT' } },
+      { 'cbc:CompanyID': sellerVat, 'cac:TaxScheme': { 'cbc:ID': sellerTaxRegistration ? 'TAX' : 'VAT' } },
     ];
   }
 
@@ -768,7 +784,7 @@ export function buildSemanticInvoice(input: SemanticInvoiceInput): EuInvoice {
     // The schemeID follows the buyer's own country: a German buyer's register number is not a SIREN.
     'cac:PartyLegalEntity': partyLegalEntity(input.buyer.name, buyerLegalId, buyerIso6523Scheme),
   };
-  if (buyerVat) {
+  if (buyerVat && !buyerTaxRegistration) {
     buyerParty['cac:PartyTaxScheme'] = { 'cbc:CompanyID': buyerVat, 'cac:TaxScheme': { 'cbc:ID': 'VAT' } };
   }
 
@@ -795,7 +811,7 @@ export function buildSemanticInvoice(input: SemanticInvoiceInput): EuInvoice {
         'cbc:Name': line.description,
         'cac:ClassifiedTaxCategory': {
           'cbc:ID': category,
-          'cbc:Percent': String(computed.vatRatePercent ?? 0),
+          ...(category === 'O' ? {} : { 'cbc:Percent': String(computed.vatRatePercent ?? 0) }),
           // NOT `exemptionReasonFields(line.exemptionReason)` here — `@e-invoice-eu/core`'s own
           // internal ajv schema for `cac:Item/cac:ClassifiedTaxCategory` is `additionalProperties:
           // false` and does not include `cbc:TaxExemptionReasonCode`/`cbc:TaxExemptionReason` at all

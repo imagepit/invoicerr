@@ -164,6 +164,9 @@ describe('assertValidEinvoiceFacts', () => {
     ['an iso6523Scheme that is not four digits', { iso6523Scheme: '2' }],
     ['an electronicAddressScheme that is not four digits', { electronicAddressScheme: 'FR' }],
     ['a reduction that keeps every digit', { einvoiceReduction: { whenDigits: 9, keepDigits: 9 } }],
+    ['tax registration on LEGAL_ID', { einvoiceTaxRegistration: true }],
+    ['a false tax registration declaration', { scheme: 'VAT', einvoiceTaxRegistration: false }],
+    ['a string tax registration declaration', { scheme: 'VAT', einvoiceTaxRegistration: 'true' }],
     ['a reduction that keeps nothing', { einvoiceReduction: { whenDigits: 14, keepDigits: 0 } }],
   ])('rejects %s', (_label, facts) => {
     expect(check(facts as Partial<IdentifierSchemeFact>)).toThrow(InvalidEinvoiceIdentifierFactError);

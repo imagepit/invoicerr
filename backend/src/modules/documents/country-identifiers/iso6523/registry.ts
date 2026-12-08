@@ -15,7 +15,7 @@ import { IdentifierSchemeFact } from '../schema';
 
 export type EinvoiceIdentifierFacts = Pick<
   IdentifierSchemeFact,
-  'iso6523Scheme' | 'electronicAddressScheme' | 'einvoiceReduction'
+  'iso6523Scheme' | 'electronicAddressScheme' | 'einvoiceReduction' | 'einvoiceTaxRegistration'
 >;
 
 export interface Iso6523ReferenceRow {
@@ -92,8 +92,8 @@ export class EinvoiceIdentifierCatalog {
   factsFor(countryCode: string, scheme: string): EinvoiceIdentifierFacts {
     const fact = this.catalog.schemesFor(countryCode).find((entry) => entry.scheme === scheme);
     if (fact) {
-      const { iso6523Scheme, electronicAddressScheme, einvoiceReduction } = fact;
-      return { iso6523Scheme, electronicAddressScheme, einvoiceReduction };
+      const { iso6523Scheme, electronicAddressScheme, einvoiceReduction, einvoiceTaxRegistration } = fact;
+      return { iso6523Scheme, electronicAddressScheme, einvoiceReduction, einvoiceTaxRegistration };
     }
     const row = this.reference.find(
       (entry) => entry.countryCode === (countryCode ?? '').toUpperCase() && entry.scheme === scheme,
