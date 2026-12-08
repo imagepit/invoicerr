@@ -1,0 +1,12 @@
+PASS /api/health -> 200 {"status":"ok","database":"up","databaseLatencyMs":1,"redis":"up","redisLatencyMs":1,"version":"imagepit-main","time":"2026-12-08T00:45:06.494Z","uptimeSeconds":47978,"logPersistence":{"status":"ok","
+PASS /auth/sign-in -> 200 text/html
+PASS /api/version sourceUrl -> https://github.com/imagepit/invoicerr (currentVersion imagepit-main)
+PASS invoice PDF -> 200 application/pdf, 238454 bytes, contains 請求書
+all checks passed
+exit 0
+PASS /api/health -> 200 {"status":"ok","database":"up","databaseLatencyMs":1,"redis":"up","redisLatencyMs":1,"version":"imagepit-main","time":"2026-12-08T00:45:09.326Z","uptimeSeconds":47981,"logPersistence":{"status":"ok","
+PASS /auth/sign-in -> 200 text/html
+PASS /api/version sourceUrl -> https://github.com/imagepit/invoicerr (currentVersion imagepit-main)
+PASS quote PDF -> 200 application/pdf, 238512 bytes, contains 見積書
+all checks passed
+exit 0

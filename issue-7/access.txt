@@ -1,0 +1,7 @@
+# no credentials
+GET / -> 302 https://imagepit.cloudflareaccess.com/cdn-cgi/access/login/invoicerr.image-pit.com?…
+POST /api/mcp -> 403
+# Access service token only (no API key)
+POST /api/mcp -> 401
+# service token on the UI app (not /api/mcp)
+GET / -> 302

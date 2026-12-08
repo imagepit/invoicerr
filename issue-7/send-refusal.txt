@@ -1,0 +1,2 @@
+{"action":"send","isError":true,"text":"This API key cannot run \"send\": sending, validating, publishing or cancelling a document requires the \"documents:send\" scope. A person can run it from the app, or an owner can create a key that carries \"documents:send\"."}
+[{"id":"cmxdz8lkx008k0o20ut3ig6xs","status":"draft","number":null}]
