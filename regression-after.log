@@ -1,0 +1,13 @@
+
+> invoicerr-backend@26.11.0 test
+> vitest run src/modules/documents/formats/japan-tax-registration.spec.ts
+
+
+ RUN  v5.1.0 /Users/imagepit/orca/workspaces/invoicerr/invoicerr-issue-27/backend
+
+
+ Test Files  1 passed (1)
+      Tests  10 passed (10)
+   Start at  15:06:53
+   Duration  2.77s (tests 72%, import 23%, transform 5%)
+

@@ -1,0 +1,68 @@
+
+> invoicerr-backend@26.11.0 test
+> vitest run src/modules/documents/formats/japan-tax-registration.spec.ts -t domestic standard-rated
+
+
+ RUN  v5.1.0 /Users/imagepit/orca/workspaces/invoicerr/invoicerr-issue-27/backend
+
+ ❯ src/modules/documents/formats/japan-tax-registration.spec.ts (10 tests | 3 failed | 7 skipped) 1127ms
+   ❯ Japanese tax registration in EN 16931 exports (10)
+     × validates a domestic standard-rated invoice as ubl 562ms
+     × validates a domestic standard-rated invoice as cii 306ms
+     × validates a domestic standard-rated invoice as peppol-bis 258ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/modules/documents/formats/japan-tax-registration.spec.ts > Japanese tax registration in EN 16931 exports > validates a domestic standard-rated invoice as ubl
+ FAIL  src/modules/documents/formats/japan-tax-registration.spec.ts > Japanese tax registration in EN 16931 exports > validates a domestic standard-rated invoice as cii
+AssertionError: expected [ …(2) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "BR-CO-09: [BR-CO-09]-The Seller VAT identifier (BT-31), the Seller tax representative VAT identifier (BT-63) and the Buyer VAT identifier (BT-48) shall have a prefix in accordance with ISO code ISO 3166-1 alpha-2 by which the country of issue may be identified. Nevertheless, Greece may use the prefix ‘EL’.",
++   "BR-CO-09: [BR-CO-09]-The Seller VAT identifier (BT-31), the Seller tax representative VAT identifier (BT-63) and the Buyer VAT identifier (BT-48) shall have a prefix in accordance with ISO code ISO 3166-1 alpha-2 by which the country of issue may be identified. Nevertheless, Greece may use the prefix ‘EL’.",
++ ]
+
+ ❯ src/modules/documents/formats/japan-tax-registration.spec.ts:57:40
+     55|     async (provider) => {
+     56|       const result = await provider.build(descriptor, document, seller…
+     57|       expect(result.validation.errors).toEqual([]);
+       |                                        ^
+     58|       expect(result.validation.valid).toBe(true);
+     59|       const xml = Buffer.from(result.bytes).toString('utf8');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  src/modules/documents/formats/japan-tax-registration.spec.ts > Japanese tax registration in EN 16931 exports > validates a domestic standard-rated invoice as peppol-bis
+AssertionError: expected [ …(4) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "BR-CO-09: [BR-CO-09]-The Seller VAT identifier (BT-31), the Seller tax representative VAT identifier (BT-63) and the Buyer VAT identifier (BT-48) shall have a prefix in accordance with ISO code ISO 3166-1 alpha-2 by which the country of issue may be identified. Nevertheless, Greece may use the prefix ‘EL’.",
++   "BR-CO-09: [BR-CO-09]-The Seller VAT identifier (BT-31), the Seller tax representative VAT identifier (BT-63) and the Buyer VAT identifier (BT-48) shall have a prefix in accordance with ISO code ISO 3166-1 alpha-2 by which the country of issue may be identified. Nevertheless, Greece may use the prefix ‘EL’.",
++   "PEPPOL-EN16931-CL008: Electronic address identifier scheme must be from the codelist \"Electronic Address Identifier Scheme\"",
++   "PEPPOL-EN16931-CL008: Electronic address identifier scheme must be from the codelist \"Electronic Address Identifier Scheme\"",
++ ]
+
+ ❯ src/modules/documents/formats/japan-tax-registration.spec.ts:57:40
+     55|     async (provider) => {
+     56|       const result = await provider.build(descriptor, document, seller…
+     57|       expect(result.validation.errors).toEqual([]);
+       |                                        ^
+     58|       expect(result.validation.valid).toBe(true);
+     59|       const xml = Buffer.from(result.bytes).toString('utf8');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 7 skipped (10)
+   Start at  15:04:51
+   Duration  2.63s (tests 44%, import 31%, transform 24%)
+
