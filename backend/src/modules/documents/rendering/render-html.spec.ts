@@ -1391,6 +1391,7 @@ describe('renderDocumentHtml', () => {
           fields: [
             { key: 'description', kind: 'text', label: 'Designation' },
             { key: 'option', kind: 'text', label: 'Option' },
+            { key: 'unitPrice', kind: 'money', label: 'Unit price', currencyField: 'currency' },
           ],
         },
       ],
@@ -1415,9 +1416,10 @@ describe('renderDocumentHtml', () => {
         instance: {
           ...baseInstance,
           data: {
+            currency: 'EUR',
             lines: [
-              { description: 'Basic package', option: 'Basic' },
-              { description: 'Premium package', option: 'Premium' },
+              { description: 'Basic package', option: 'Basic', unitPrice: 100 },
+              { description: 'Premium package', option: 'Premium', unitPrice: 300 },
             ],
           },
         },
@@ -1437,6 +1439,8 @@ describe('renderDocumentHtml', () => {
       expect(html).toContain('Premium');
       expect(html).toContain('Basic package');
       expect(html).toContain('Premium package');
+      expect(html).toContain('<td>100.00 EUR</td>');
+      expect(html).toContain('<td>300.00 EUR</td>');
       expect(html).toContain('100.00 EUR'); // Basic's own total
       expect(html).toContain('300.00 EUR'); // Premium's own total
       // No global totals section anywhere on a 2+-option render.
@@ -2118,6 +2122,7 @@ describe('renderDocumentHtml in Japanese', () => {
       language?: 'ja' | 'en';
       clientType?: 'COMPANY' | 'INDIVIDUAL';
       descriptor?: DocumentTypeDescriptor;
+      vatNationalCurrency?: Parameters<typeof renderDocumentHtml>[0]['vatNationalCurrency'];
     } = {},
   ) => {
     const descriptor = options.descriptor ?? invoice;
@@ -2139,6 +2144,7 @@ describe('renderDocumentHtml in Japanese', () => {
       referenceLabels: { client: 'テスト工業株式会社' },
       totals: computeDocumentTotals(descriptor, doc.data),
       language: options.language ?? 'ja',
+      vatNationalCurrency: options.vatNationalCurrency,
     });
   };
 
@@ -2175,8 +2181,28 @@ describe('renderDocumentHtml in Japanese', () => {
   it('prints the registration number and the per-rate taxable amount and tax', () => {
     const html = render({ lines });
     expect(html).toContain('登録番号:</strong> T1234567890123');
-    expect(html).toMatch(/8%対象 1,?000(\.\d+)? JPY の消費税/);
-    expect(html).toMatch(/10%対象 5,?000(\.\d+)? JPY の消費税/);
+    expect(html).toMatch(/8%対象 1,000円 の消費税/);
+    expect(html).toMatch(/10%対象 5,000円 の消費税/);
+  });
+
+  it('formats Japanese line prices, invoice totals and national VAT in their own currencies', () => {
+    const html = render(
+      { lines },
+      {
+        vatNationalCurrency: {
+          currency: 'EUR',
+          vatMinor: 123450,
+          taxableMinor: null,
+          rate: 1,
+          rateAsOf: '2026-12-07',
+        },
+      },
+    );
+    expect(html).toContain('<td>1,000円</td>');
+    expect(html).toContain('<td>5,000円</td>');
+    expect(html).toContain('6,580円');
+    expect(html).toContain('1,234.50 EUR');
+    expect(render({ lines, currency: 'EUR' })).toContain('<td>1,000.00 EUR</td>');
   });
 
   it('marks only the reduced-rate line with ※ and prints the legend once', () => {

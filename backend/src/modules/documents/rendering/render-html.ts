@@ -1,7 +1,6 @@
 import { formatServerMessage } from '../messages/server-message';
 import { DocumentTypeDescriptor, DocumentFieldDescriptor } from '../descriptors/types';
 import { numberingDisplayState } from '../numbering/display-state';
-import { decimalsFor, formatMinor } from '@/utils/financial';
 import type { PaymentMethodPresentation } from '../payment-methods/types';
 import type { DocumentTotals } from '../totals/compute-totals';
 import type { CompanyLawLine } from '../company-law/company-law';
@@ -14,6 +13,7 @@ import {
   pdfChromeStrings,
   PdfChromeStrings,
 } from './language/pdf-chrome-strings';
+import { formatMoneyMajor, formatMoneyMinor } from './language/format-money';
 import { DEFAULT_RENDER_LANGUAGE, RenderLanguage } from './language/supported-languages';
 
 /** The EXACT pre-branding values (chantier B, 2026-09-15) — what every render used unconditionally
@@ -109,6 +109,7 @@ function renderFieldValue(
   referenceLabels: Record<string, string>,
   data: Record<string, unknown>,
   strings: PdfChromeStrings,
+  language: RenderLanguage,
   // An 'array' table's closing row (the totals), kept on the same page as the table's last line.
   tail = '',
 ): string {
@@ -142,9 +143,7 @@ function renderFieldValue(
       if (Number.isNaN(amount)) {
         return escapeHtml(String(value));
       }
-      const decimals = decimalsFor(currency ?? '');
-      const formatted = amount.toFixed(decimals);
-      return `${escapeHtml(formatted)} ${escapeHtml(currency ?? '')}`;
+      return escapeHtml(formatMoneyMajor(amount, currency, language));
     }
 
     case 'date': {
@@ -226,7 +225,15 @@ function renderFieldValue(
       for (const row of rows) {
         html += '<tr style="border-bottom: 1px solid #eee;">';
         for (const subField of subFields) {
-          const cellValue = renderFieldValue(subField, row[subField.key], referenceLabels, row, strings);
+          const cellData = row.currency ? row : { ...row, currency: data.currency };
+          const cellValue = renderFieldValue(
+            subField,
+            row[subField.key],
+            referenceLabels,
+            cellData,
+            strings,
+            language,
+          );
           html += `<td>${cellValue}</td>`;
         }
         html += '</tr>';
@@ -270,6 +277,7 @@ function renderFieldValue(
 function renderTotalsRows(
   totals: DocumentTotals,
   strings: PdfChromeStrings,
+  language: RenderLanguage,
   // Issue #373 follow-up ("no meaningless common total") - true only for a REAL option's own block,
   // and only when a common group exists alongside it (`renderOptionGroupsField`'s own call site):
   // swaps the gross row's label for `strings.totalIncludingCommonLines` so a reader can tell this
@@ -283,7 +291,7 @@ function renderTotalsRows(
 
   let html = '';
   if (showVat) {
-    const netDisplay = formatMinor(totals.netMinor, currency);
+    const netDisplay = formatMoneyMinor(totals.netMinor, currency, language);
     html += `
       <div class="totals-row">
         <span>${escapeHtml(strings.net)}</span>
@@ -291,8 +299,8 @@ function renderTotalsRows(
       </div>
 `;
     for (const entry of totals.vatBreakdown) {
-      const baseDisplay = formatMinor(entry.baseMinor, currency);
-      const vatDisplay = formatMinor(entry.vatMinor, currency);
+      const baseDisplay = formatMoneyMinor(entry.baseMinor, currency, language);
+      const vatDisplay = formatMoneyMinor(entry.vatMinor, currency, language);
       html += `
       <div class="totals-row">
         <span>${escapeHtml(strings.vatOn(entry.ratePercent.toString(), baseDisplay))}</span>
@@ -302,7 +310,7 @@ function renderTotalsRows(
     }
   }
 
-  const grossDisplay = formatMinor(totals.grossMinor, currency);
+  const grossDisplay = formatMoneyMinor(totals.grossMinor, currency, language);
   const grossLabel = totalLabelIncludesCommon ? strings.totalIncludingCommonLines : strings.total;
   html += `
       <div class="totals-row summary">
@@ -336,12 +344,13 @@ function renderTotalsRows(
 function renderVatNationalCurrencyRows(
   vatNationalCurrency: NonNullable<RenderDocumentHtmlInput['vatNationalCurrency']>,
   strings: PdfChromeStrings,
+  language: RenderLanguage,
 ): string {
   const { currency, vatMinor, taxableMinor, rate, rateAsOf } = vatNationalCurrency;
   let html = '';
 
   if (taxableMinor !== null) {
-    const taxableDisplay = formatMinor(taxableMinor, currency);
+    const taxableDisplay = formatMoneyMinor(taxableMinor, currency, language);
     html += `
       <div class="totals-row totals-converted">
         <span>${escapeHtml(strings.taxableInNationalCurrency(currency))}</span>
@@ -350,7 +359,7 @@ function renderVatNationalCurrencyRows(
 `;
   }
 
-  const vatDisplay = formatMinor(vatMinor, currency);
+  const vatDisplay = formatMoneyMinor(vatMinor, currency, language);
   html += `
       <div class="totals-row totals-converted">
         <span>${escapeHtml(strings.vatInNationalCurrency(currency))}</span>
@@ -380,6 +389,7 @@ function renderOptionGroupsField(
   referenceLabels: Record<string, string>,
   documentData: Record<string, unknown>,
   strings: PdfChromeStrings,
+  language: RenderLanguage,
   // The company's own accent color (`renderDocumentHtml`'s own `accentColor` local) - applied INLINE
   // here rather than through a static CSS rule referencing it: a static rule would put the literal
   // color into the <style> block of EVERY document, options or not, which is exactly the "PDF
@@ -425,7 +435,7 @@ function renderOptionGroupsField(
       ? ''
       : `
       <div class="totals-section">
-${renderTotalsRows(group.totals, strings, hasCommonGroup)}
+${renderTotalsRows(group.totals, strings, language, hasCommonGroup)}
       </div>`;
 
     html += `
@@ -433,7 +443,7 @@ ${renderTotalsRows(group.totals, strings, hasCommonGroup)}
       <div class="option-group-heading" style="color: ${accentColor};">${heading}${
         isAccepted ? `<span class="accepted-badge">(${escapeHtml(strings.acceptedOptionBadge)})</span>` : ''
       }</div>
-      <div class="field-value">${renderFieldValue(fieldWithoutGroupKey, groupRows, referenceLabels, documentData, strings, totalsBlock)}</div>
+      <div class="field-value">${renderFieldValue(fieldWithoutGroupKey, groupRows, referenceLabels, documentData, strings, language, totalsBlock)}</div>
     </div>
 `;
   }
@@ -1205,7 +1215,7 @@ export function renderDocumentHtml(input: RenderDocumentHtmlInput): string {
       ? `
     <div class="totals-section">
       <div class="totals-label">${escapeHtml(strings.totals)}</div>
-${renderTotalsRows(input.totals, strings)}${input.vatNationalCurrency ? renderVatNationalCurrencyRows(input.vatNationalCurrency, strings) : ''}${reducedRateNoteHtml}
+${renderTotalsRows(input.totals, strings, language)}${input.vatNationalCurrency ? renderVatNationalCurrencyRows(input.vatNationalCurrency, strings, language) : ''}${reducedRateNoteHtml}
     </div>
 `
       : '';
@@ -1240,6 +1250,7 @@ ${renderTotalsRows(input.totals, strings)}${input.vatNationalCurrency ? renderVa
         referenceLabels,
         instance.data,
         strings,
+        language,
         accentColor,
       );
       blocks.push({ render: () => groupsHtml, isTableWithRows: false });
@@ -1257,9 +1268,10 @@ ${renderTotalsRows(input.totals, strings)}${input.vatNationalCurrency ? renderVa
             referenceLabels,
             instance.data,
             strings,
+            language,
             tail,
           )
-        : renderFieldValue(field, value, referenceLabels, instance.data, strings, tail);
+        : renderFieldValue(field, value, referenceLabels, instance.data, strings, language, tail);
     const renderRow = (tail?: string) => `
     <div class="field-row">
       <div class="field-label">${escapeHtml(fieldLabel(field))}</div>
@@ -1373,6 +1385,7 @@ ${renderTotalsRows(input.totals, strings)}${input.vatNationalCurrency ? renderVa
         referenceLabels,
         instance.data,
         strings,
+        language,
       );
       html += `
       <div class="custom-field-item">

@@ -5,7 +5,7 @@ import sanitizeHtml = require('sanitize-html');
 import { escapeHtml } from '@/mail/escape-html';
 import { mailT } from '@/mail/i18n';
 import { EMAIL_NON_TEXT_TAGS } from '@/mail/sanitize-email-html';
-import { formatMinorFixed } from '@/utils/financial';
+import { formatMoneyMinor } from '../rendering/language/format-money';
 
 import { DocumentEmailTemplate, DocumentTypeDescriptor, findShareLinkAction } from '../descriptors/types';
 import { documentLabel, pdfChromeStrings } from '../rendering/language/pdf-chrome-strings';
@@ -307,20 +307,6 @@ export function resolveEmailTemplateSource(
   return 'generic';
 }
 
-/** `totalGross` formatted the same way `rendering/render-html.ts`'s own "Total" row is — REUSES the
- *  totals `computeDocumentTotals` already produced, never a second computation. `currency: null`
- *  (compute-totals.ts's own "document currency not found" case) formats with the 2-decimal default,
- *  the same way `decimalsFor('')` already does everywhere else in this module. */
-function formatGrossTotal(totals: DocumentTotals): string {
-  return formatEmailAmount(totals.grossMinor, totals.currency);
-}
-
-function formatEmailAmount(minor: number, currency: string | null): string {
-  const code = currency ?? '';
-  const amount = formatMinorFixed(minor, code);
-  return code ? `${amount} ${code}` : amount;
-}
-
 /**
  * The fixed vocabulary `renderEmailTemplate` fills in for a document SEND — `displayNumber`,
  * `typeLabel`, `companyName`, `totalGross` are ALWAYS present (empty string where there is genuinely
@@ -390,7 +376,7 @@ export function buildEmailTemplateParts(input: {
     // like the rest of the email it is embedded in.
     totalGross: input.multipleOptions
       ? mailT(language)('documents.multipleOptionsTotal')
-      : formatGrossTotal(input.totals),
+      : formatMoneyMinor(input.totals.grossMinor, input.totals.currency, language),
   };
 
   const clientField = findClientReferenceField(input.descriptor);
@@ -410,8 +396,12 @@ export function buildEmailTemplateParts(input: {
   }
   if (hasEmailSettlement(input.descriptor)) {
     const settlement = input.settlement;
-    parts.amountPaid = settlement ? formatEmailAmount(settlement.paidMinor, settlement.currency) : '';
-    parts.amountDue = settlement ? formatEmailAmount(settlement.outstandingMinor, settlement.currency) : '';
+    parts.amountPaid = settlement
+      ? formatMoneyMinor(settlement.paidMinor, settlement.currency, language)
+      : '';
+    parts.amountDue = settlement
+      ? formatMoneyMinor(settlement.outstandingMinor, settlement.currency, language)
+      : '';
   }
   if (findShareLinkAction(input.descriptor)) {
     parts.viewUrl = input.viewUrl ?? '';
