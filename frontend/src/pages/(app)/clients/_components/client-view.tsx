@@ -1,3 +1,4 @@
+import { individualClientName } from "@/lib/person-name"
 import { FileStack, Pencil } from "lucide-react"
 import { Link } from "react-router"
 import { useTranslation } from "react-i18next"
@@ -212,7 +213,7 @@ export function ClientViewDialog({
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium text-foreground">
-                    {[contact.firstName, contact.lastName].filter(Boolean).join(" ") || " - "}
+                    {individualClientName({ ...contact, countryCode: client.countryCode }) || " - "}
                     {contact.role ? ` · ${contact.role}` : ""}
                   </span>
                   {contact.isPrimary && (

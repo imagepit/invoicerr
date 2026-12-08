@@ -1,3 +1,4 @@
+import { clientNameFromContact } from '@/modules/clients/person-name';
 import prisma from '@/prisma/prisma.service';
 import { derivePrimaryContactFields } from '@/modules/clients/primary-contact';
 
@@ -5,15 +6,6 @@ import { derivePrimaryContactFields } from '@/modules/clients/primary-contact';
  * Resolves a batch of `Client.id`s to a human-readable label, for the
  * accounting export's own "client" column: a document's own `data.client` field (an invoice's/credit
  * note's billable party) is a bare id, never a name.
- *
- * Mirrors `references/client-reference.provider.ts`'s own (unexported) `labelFor` fallback chain
- * exactly - duplicated rather than imported: that file's helper is a private implementation detail of
- * the reference-picker adapter, which itself wraps `ClientsService`, a full Nest-injectable service
- * this plain, dependency-free module has no business instantiating by hand (see
- * accounting-export.service.ts's own header on why this whole feature needs no DI at all). A raw,
- * company-scoped `prisma.client` read is the honest, minimal alternative - the same "small dedicated
- * file, one prisma import" shape `persistence.ts`/`settlement/payments.ts`/`settlement/credits.ts`
- * already hold throughout this module.
  *
  * ONE query for however many distinct client ids the export's rows reference - the same "one query,
  * many rows" shape `settlement/payments.ts`'s own `sumPaidMinorByDocument` already holds. A client id
@@ -31,6 +23,9 @@ export async function resolveClientLabels(
     select: {
       id: true,
       name: true,
+      type: true,
+      country: true,
+      countryCode: true,
       contacts: { select: { firstName: true, lastName: true, email: true, phone: true, isPrimary: true } },
     },
   });
@@ -40,9 +35,17 @@ export async function resolveClientLabels(
 
 function labelFor(client: {
   name: string;
+  type: string;
+  country: string;
+  countryCode: string | null;
   contacts: Parameters<typeof derivePrimaryContactFields>[0];
 }): string {
-  if (client.name) return client.name;
   const primary = derivePrimaryContactFields(client.contacts);
-  return [primary.contactFirstname, primary.contactLastname].filter(Boolean).join(' ') || '(unnamed client)';
+  return (
+    clientNameFromContact({
+      ...client,
+      firstName: primary.contactFirstname,
+      lastName: primary.contactLastname,
+    }) || '(unnamed client)'
+  );
 }

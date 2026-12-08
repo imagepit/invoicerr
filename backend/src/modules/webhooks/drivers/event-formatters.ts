@@ -1,3 +1,4 @@
+import { clientNameFromContact } from '@/modules/clients/person-name';
 import { Company, WebhookEvent } from '../../../../prisma/generated/prisma/client';
 
 /**
@@ -27,7 +28,12 @@ function documentHeading(payload: any): string {
 function clientHeading(payload: any): string {
   const client = payload.client;
   const name =
-    client?.type === 'COMPANY' ? client?.name : `${client?.contactFirstname} ${client?.contactLastname}`;
+    client &&
+    clientNameFromContact({
+      ...client,
+      firstName: client.contactFirstname,
+      lastName: client.contactLastname,
+    });
   return `**${name || 'N/A'}**`;
 }
 

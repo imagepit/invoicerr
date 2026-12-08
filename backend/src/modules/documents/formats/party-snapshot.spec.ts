@@ -70,3 +70,15 @@ describe('a client with no address, city or postal code', () => {
     30_000,
   );
 });
+
+it('uses the Japanese individual’s name even when the client has a stored name', () => {
+  expect(
+    clientToFormatParty({
+      ...nameOnlyClient,
+      type: 'INDIVIDUAL',
+      country: 'Japan',
+      countryCode: 'JP',
+      contacts: [{ firstName: '花子', lastName: '見本', isPrimary: true }],
+    }).name,
+  ).toBe('見本 花子');
+});

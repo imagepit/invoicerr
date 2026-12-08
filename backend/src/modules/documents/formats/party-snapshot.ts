@@ -5,6 +5,7 @@
  * that mapping happens, so a provider never has to know whether it is looking at a seller (always a
  * `Company`) or a buyer (always a `Client`).
  */
+import { clientNameFromContact } from '@/modules/clients/person-name';
 import { ContactLike, derivePrimaryContactFields } from '@/modules/clients/primary-contact';
 
 import { companyTaxScheme } from '../tax/resolve-invoice-tax';
@@ -35,6 +36,7 @@ export interface CompanyRowForFormat {
 }
 
 export interface ClientRowForFormat {
+  type?: string;
   name: string;
   // Contact fields moved off `Client` onto its `contacts` relation (#415) - every caller passes the
   // relation straight through (an `include: { contacts: true }` query, no particular order required:
@@ -74,11 +76,12 @@ export function companyToFormatParty(company: CompanyRowForFormat): DocumentForm
 export function clientToFormatParty(client: ClientRowForFormat): DocumentFormatParty {
   const primary = derivePrimaryContactFields(client.contacts);
   return {
-    // A CLIENT's `name` is required on the schema but a form can still leave it blank for an
-    // INDIVIDUAL client that only carries contact first/last names — the same fallback
-    // `invoice-rendering.service.ts` used at the reference, reprised here rather than reinvented.
     name:
-      client.name || [primary.contactFirstname, primary.contactLastname].filter(Boolean).join(' ') || 'N/A',
+      clientNameFromContact({
+        ...client,
+        firstName: primary.contactFirstname,
+        lastName: primary.contactLastname,
+      }) || 'N/A',
     address: client.address,
     addressLine2: client.addressLine2,
     city: client.city,

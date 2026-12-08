@@ -19,6 +19,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { Download, FileUp, Upload } from "lucide-react"
 
+import { clientDisplayName } from "./client-display"
 import { queryKeys } from "@/lib/query-keys"
 
 import { Badge } from "@/components/ui/badge"
@@ -347,8 +348,7 @@ export function ClientImportDialog() {
                       <TableRow key={row.rowNumber} data-cy={`clients-import-row-${row.rowNumber}`}>
                         <TableCell className="tabular-nums align-top">{row.rowNumber}</TableCell>
                         <TableCell className="align-top whitespace-normal break-words">
-                          {row.wire.name ||
-                            `${row.wire.contactFirstname ?? ""} ${row.wire.contactLastname ?? ""}`.trim()}
+                          {clientDisplayName(row.wire)}
                         </TableCell>
                         <TableCell className="align-top">
                           {row.status === "valid" && (
