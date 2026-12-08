@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { ClientType } from '../../../../prisma/generated/prisma/client';
+import { getIdentifier } from '@/utils/entity-identifiers';
 import { hasScope } from '@/utils/scope-check';
 import { ToolDescriptor } from './types';
 
@@ -20,11 +21,12 @@ const outputSchema = {
       name: z.string(),
       type: z.enum(ClientType),
       legalId: z.string().nullable(),
+      VAT: z.string().nullable(),
       contactFirstname: z.string().nullable(),
       contactLastname: z.string().nullable(),
       contactEmail: z.string().nullable(),
       contactPhone: z.string().nullable(),
-      city: z.string(),
+      city: z.string().nullable(),
       country: z.string(),
     }),
   ),
@@ -48,12 +50,13 @@ export const listClientsTool: ToolDescriptor<typeof inputSchema> = {
       id: c.id,
       name: c.name,
       type: c.type,
-      legalId: c.legalId,
+      legalId: getIdentifier(c, 'LEGAL_ID') ?? null,
+      VAT: getIdentifier(c, 'VAT') ?? null,
       contactFirstname: c.contactFirstname,
       contactLastname: c.contactLastname,
       contactEmail: c.contactEmail,
       contactPhone: c.contactPhone,
-      city: c.city,
+      city: c.city ?? null,
       country: c.country,
     }));
 
