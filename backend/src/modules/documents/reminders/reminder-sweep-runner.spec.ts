@@ -189,6 +189,26 @@ describe('ReminderSweepRunner.runSweep', () => {
     expect(sendArgs.text).toContain('Bonjour,');
   });
 
+  it('formats the unpaid balance in Japanese for a Japanese recipient', async () => {
+    companyFindMany.mockResolvedValue([{ id: 'company-1', name: 'Acme Corp', language: 'en' }]);
+    seedDocuments([
+      invoice({
+        data: invoiceData({ currency: 'JPY', lines: [{ ...invoiceData().lines[0], unitPrice: 10000 }] }),
+      }),
+    ]);
+    clientFindFirst.mockResolvedValue({
+      contacts: [{ email: 'client@example.com', isPrimary: true }],
+      language: 'ja',
+    });
+    sumPaidMinorByDocument.mockResolvedValue(new Map([['inv-1', 1000]]));
+    const mailService = buildMailService();
+
+    await new ReminderSweepRunner(mailService).runSweep(NOW);
+
+    const [, sendArgs] = (mailService.sendForCompany as Mock).mock.calls[0];
+    expect(sendArgs.text).toContain('11,000円');
+  });
+
   it("falls back to the COMPANY's own language when the client never set one", async () => {
     companyFindMany.mockResolvedValue([{ id: 'company-1', name: 'Acme Corp', language: 'de' }]);
     seedDocuments([invoice({ data: invoiceData() })]);

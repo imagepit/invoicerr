@@ -66,12 +66,12 @@ import { MailService } from '@/mail/mail.service';
 import { logger } from '@/logger/logger.service';
 import { runWithCompanyId } from '@/lib/request-context';
 import prisma from '@/prisma/prisma.service';
-import { formatMinor } from '@/utils/financial';
 
 import { Prisma } from '../../../../prisma/generated/prisma/client';
 import { wholeUtcDaysSince } from '../date-params';
 import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
 import { listAllDocuments } from '../persistence';
+import { formatMoneyMinor } from '../rendering/language/format-money';
 import { resolveRecipientLanguage } from '../rendering/language/resolve-recipient-language';
 import { ISSUED_INVOICE_STATUSES, resolveInvoiceBalances } from '../settlement/unsettled-invoices';
 import { buildReminderEmail, selectDueReminderTier } from './reminder-sweep';
@@ -242,13 +242,13 @@ export class ReminderSweepRunner {
       const recipient = client.contactEmail;
 
       const currency = typeof data.currency === 'string' ? data.currency : '';
-      const amountOutstanding = formatMinor(settlement.outstandingMinor, currency);
       // Per-recipient document language — the SAME resolution order a document's own PDF/send-email
       // uses (`rendering/language/resolve-recipient-language.ts`): the client's own `Client.language`
       // wins when set, else this company's own `Company.language`, else the shared default. A dunning
       // reminder is exactly the kind of mail a client with no English at all must be able to read and
       // act on without help, so this is not a cosmetic nicety.
       const language = resolveRecipientLanguage(client.language, companyLanguage);
+      const amountOutstanding = formatMoneyMinor(settlement.outstandingMinor, currency, language);
       const email = buildReminderEmail(
         tier,
         {

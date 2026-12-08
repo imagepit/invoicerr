@@ -222,6 +222,22 @@ describe('buildEmailTemplateParts', () => {
     expect(parts).not.toHaveProperty('recipientName');
   });
 
+  it.each([
+    { language: 'ja', totalGross: '29,418円', amountPaid: '3,000円', amountDue: '26,418円' },
+    { language: 'en', totalGross: '29418 JPY', amountPaid: '3000 JPY', amountDue: '26418 JPY' },
+  ] as const)('formats the total and settlement in $language', ({ language, ...expected }) => {
+    const parts = buildEmailTemplateParts({
+      descriptor: buildInvoiceDescriptor(),
+      displayNumber: null,
+      companyName: 'Acme Corp',
+      totals: { ...zeroTotals, currency: 'JPY', grossMinor: 29418 },
+      settlement: { currency: 'JPY', paidMinor: 3000, outstandingMinor: 26418 },
+      referenceLabels: {},
+      language,
+    });
+    expect(parts).toMatchObject(expected);
+  });
+
   it('formats totalGross with the currency-specific decimal count (e.g. JPY has none)', () => {
     const jpyTotals: DocumentTotals = { ...zeroTotals, currency: 'JPY', grossMinor: 1200 };
     const parts = buildEmailTemplateParts({
