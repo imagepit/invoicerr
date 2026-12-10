@@ -1,0 +1,45 @@
+{
+  "httpStatus": 200,
+  "keyHolderId": "1xtSZA51dx1vWh39EKqttwpwvdBnmjVn",
+  "submittedClaimantId": "l58gp8VHXiiTdPjvmyL5TNy7qJgzsyyI",
+  "response": {
+    "document": {
+      "id": "cmxhkim90008u0lo7k9x7umjs",
+      "companyId": "cmxhkcrt700810lo7hi0cqfci",
+      "typeId": "expense",
+      "status": "draft",
+      "data": {
+        "date": "2026-12-04",
+        "route": "サンプル線",
+        "amount": 640,
+        "arrival": "架空南駅",
+        "category": "travel",
+        "claimant": "1xtSZA51dx1vWh39EKqttwpwvdBnmjVn",
+        "currency": "JPY",
+        "tripType": "one-way",
+        "departure": "架空北駅",
+        "description": "MCP経費デモ"
+      }
+    },
+    "changed": true
+  },
+  "restGetStatus": 200,
+  "restGetResponse": {
+    "id": "cmxhkim90008u0lo7k9x7umjs",
+    "companyId": "cmxhkcrt700810lo7hi0cqfci",
+    "typeId": "expense",
+    "status": "draft",
+    "data": {
+      "date": "2026-12-04",
+      "route": "サンプル線",
+      "amount": 640,
+      "arrival": "架空南駅",
+      "category": "travel",
+      "claimant": "1xtSZA51dx1vWh39EKqttwpwvdBnmjVn",
+      "currency": "JPY",
+      "tripType": "one-way",
+      "departure": "架空北駅",
+      "description": "MCP経費デモ"
+    }
+  }
+}

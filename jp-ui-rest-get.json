@@ -1,0 +1,27 @@
+{
+  "httpStatus": 200,
+  "expectedClaimantId": "1xtSZA51dx1vWh39EKqttwpwvdBnmjVn",
+  "response": {
+    "id": "cmxhkgtrf008q0lo7zoxjzati",
+    "companyId": "cmxhkcrt700810lo7hi0cqfci",
+    "typeId": "expense",
+    "status": "draft",
+    "data": {
+      "date": "2026-12-04",
+      "route": "サンプル線",
+      "amount": 1280,
+      "arrival": "架空南駅",
+      "category": "travel",
+      "claimant": "1xtSZA51dx1vWh39EKqttwpwvdBnmjVn",
+      "currency": "JPY",
+      "tripType": "round-trip",
+      "departure": "架空北駅",
+      "attachment": {
+        "mime": "image/jpeg",
+        "fileRef": "b326635ec66822e8867517c943271331ac3a7249c54d084d37eb80d701ca1f96",
+        "fileName": "sample-receipt.jpg"
+      },
+      "description": "画面での交通費デモ"
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "httpStatus": 200,
+  "companyCountry": "FR",
+  "expectedClaimantId": "1xtSZA51dx1vWh39EKqttwpwvdBnmjVn",
+  "response": {
+    "id": "cmxhkidxx008r0lo7f1hbdh3d",
+    "companyId": "cmxhkcs3z008e0lo796k9qezv",
+    "typeId": "expense",
+    "status": "draft",
+    "data": {
+      "date": "2026-12-04",
+      "amount": 18.5,
+      "claimant": "1xtSZA51dx1vWh39EKqttwpwvdBnmjVn",
+      "currency": "EUR",
+      "description": "Démo frais France"
+    }
+  }
+}

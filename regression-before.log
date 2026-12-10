@@ -1,0 +1,282 @@
+
+ RUN  v5.1.0 /Users/imagepit/orca/workspaces/invoicerr/issue-9-expense/backend
+
+ ❯ src/modules/documents/descriptors/expense.descriptor.travel.spec.ts (9 tests | 6 failed) 9ms
+   ❯ expense travel fields (9)
+     × declares departure as optional text 5ms
+     × declares arrival as optional text 0ms
+     × declares route as optional text 0ms
+     × declares an optional one-way or round-trip selection 0ms
+     × declares an optional hidden reference to the claimant 0ms
+     × rejects an unknown trip type 1ms
+ ❯ src/modules/documents/documents.service.expense-claimant.spec.ts (9 tests | 9 failed) 265ms
+   ❯ DocumentsService expense claimant (9)
+     × records the creator with submitted claimant undefined 60ms
+     × records the creator with submitted claimant "editor-2" 16ms
+     × records the creator with submitted claimant "" 8ms
+     × records the creator with submitted claimant {"invalid":true} 8ms
+     × preserves the stored claimant when a different operator edits the expense 19ms
+     × records the editor when the stored expense has {} 12ms
+     × records the editor when the stored expense has {"claimant":null} 10ms
+     × records the editor when the stored expense has {"claimant":""} 10ms
+     × omits the claimant on an actorless save even if the caller sends an id 8ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 15 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/modules/documents/documents.service.expense-claimant.spec.ts > DocumentsService expense claimant > records the creator with submitted claimant undefined
+AssertionError: expected { date: '2026-12-04', amount: 8, …(2) } to match object { claimant: 'claimant-1' }
+(4 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "claimant": "claimant-1",
++   "amount": 8,
++   "currency": "EUR",
++   "date": "2026-12-04",
++   "description": "Station visit",
+  }
+
+ ❯ src/modules/documents/documents.service.expense-claimant.spec.ts:80:26
+     78|     async (submittedClaimant) => {
+     79|       const saved = await save({ claimant: submittedClaimant }, claima…
+     80|       expect(saved.data).toMatchObject({ claimant: claimant.id });
+       |                          ^
+     81|     },
+     82|   );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/15]⎯
+
+ FAIL  src/modules/documents/documents.service.expense-claimant.spec.ts > DocumentsService expense claimant > records the creator with submitted claimant "editor-2"
+AssertionError: expected { date: '2026-12-04', amount: 8, …(3) } to match object { claimant: 'claimant-1' }
+(4 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "claimant": "claimant-1",
++   "claimant": "editor-2",
+  }
+
+ ❯ src/modules/documents/documents.service.expense-claimant.spec.ts:80:26
+     78|     async (submittedClaimant) => {
+     79|       const saved = await save({ claimant: submittedClaimant }, claima…
+     80|       expect(saved.data).toMatchObject({ claimant: claimant.id });
+       |                          ^
+     81|     },
+     82|   );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/15]⎯
+
+ FAIL  src/modules/documents/documents.service.expense-claimant.spec.ts > DocumentsService expense claimant > records the creator with submitted claimant ""
+AssertionError: expected { date: '2026-12-04', amount: 8, …(3) } to match object { claimant: 'claimant-1' }
+(4 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "claimant": "claimant-1",
++   "claimant": "",
+  }
+
+ ❯ src/modules/documents/documents.service.expense-claimant.spec.ts:80:26
+     78|     async (submittedClaimant) => {
+     79|       const saved = await save({ claimant: submittedClaimant }, claima…
+     80|       expect(saved.data).toMatchObject({ claimant: claimant.id });
+       |                          ^
+     81|     },
+     82|   );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/15]⎯
+
+ FAIL  src/modules/documents/documents.service.expense-claimant.spec.ts > DocumentsService expense claimant > records the creator with submitted claimant {"invalid":true}
+AssertionError: expected { date: '2026-12-04', amount: 8, …(3) } to match object { claimant: 'claimant-1' }
+(4 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "claimant": "claimant-1",
++   "claimant": {
++     "invalid": true,
++   },
+  }
+
+ ❯ src/modules/documents/documents.service.expense-claimant.spec.ts:80:26
+     78|     async (submittedClaimant) => {
+     79|       const saved = await save({ claimant: submittedClaimant }, claima…
+     80|       expect(saved.data).toMatchObject({ claimant: claimant.id });
+       |                          ^
+     81|     },
+     82|   );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/15]⎯
+
+ FAIL  src/modules/documents/documents.service.expense-claimant.spec.ts > DocumentsService expense claimant > preserves the stored claimant when a different operator edits the expense
+AssertionError: expected { date: '2026-12-04', …(5) } to match object { claimant: 'claimant-1', …(1) }
+(4 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "claimant": "claimant-1",
++   "claimant": "editor-2",
+    "notes": "Updated",
+  }
+
+ ❯ src/modules/documents/documents.service.expense-claimant.spec.ts:90:26
+     88|     });
+     89|     const updated = await save({ claimant: editor.id, notes: 'Updated'…
+     90|     expect(updated.data).toMatchObject({ claimant: claimant.id, notes:…
+       |                          ^
+     91|   });
+     92|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/15]⎯
+
+ FAIL  src/modules/documents/documents.service.expense-claimant.spec.ts > DocumentsService expense claimant > records the editor when the stored expense has {}
+ FAIL  src/modules/documents/documents.service.expense-claimant.spec.ts > DocumentsService expense claimant > records the editor when the stored expense has {"claimant":null}
+ FAIL  src/modules/documents/documents.service.expense-claimant.spec.ts > DocumentsService expense claimant > records the editor when the stored expense has {"claimant":""}
+AssertionError: expected { date: '2026-12-04', amount: 8, …(3) } to match object { claimant: 'editor-2' }
+(4 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "claimant": "editor-2",
++   "claimant": "claimant-1",
+  }
+
+ ❯ src/modules/documents/documents.service.expense-claimant.spec.ts:101:28
+     99|       });
+    100|       const updated = await save({ claimant: claimant.id }, editor, or…
+    101|       expect(updated.data).toMatchObject({ claimant: editor.id });
+       |                            ^
+    102|     },
+    103|   );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/15]⎯
+
+ FAIL  src/modules/documents/documents.service.expense-claimant.spec.ts > DocumentsService expense claimant > omits the claimant on an actorless save even if the caller sends an id
+AssertionError: expected { date: '2026-12-04', amount: 8, …(3) } to not have property "claimant"
+
+- Expected:
+undefined
+
++ Received:
+"claimant-1"
+
+ ❯ src/modules/documents/documents.service.expense-claimant.spec.ts:107:28
+    105|   it('omits the claimant on an actorless save even if the caller sends…
+    106|     const saved = await save({ claimant: claimant.id });
+    107|     expect(saved.data).not.toHaveProperty('claimant');
+       |                            ^
+    108|   });
+    109| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/15]⎯
+
+ FAIL  src/modules/documents/descriptors/expense.descriptor.travel.spec.ts > expense travel fields > declares departure as optional text
+ FAIL  src/modules/documents/descriptors/expense.descriptor.travel.spec.ts > expense travel fields > declares arrival as optional text
+ FAIL  src/modules/documents/descriptors/expense.descriptor.travel.spec.ts > expense travel fields > declares route as optional text
+AssertionError: expected undefined to match object { kind: 'text', required: false }
+
+- Expected:
+{
+  "kind": "text",
+  "required": false,
+}
+
++ Received:
+undefined
+
+ ❯ src/modules/documents/descriptors/expense.descriptor.travel.spec.ts:13:55
+     11|
+     12|   it.each(['departure', 'arrival', 'route'])('declares %s as optional …
+     13|     expect(fields.find((field) => field.key === key)).toMatchObject({ …
+       |                                                       ^
+     14|   });
+     15|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/15]⎯
+
+ FAIL  src/modules/documents/descriptors/expense.descriptor.travel.spec.ts > expense travel fields > declares an optional one-way or round-trip selection
+AssertionError: expected undefined to match object { kind: 'select', required: false }
+
+- Expected:
+{
+  "kind": "select",
+  "required": false,
+}
+
++ Received:
+undefined
+
+ ❯ src/modules/documents/descriptors/expense.descriptor.travel.spec.ts:18:22
+     16|   it('declares an optional one-way or round-trip selection', () => {
+     17|     const tripType = fields.find((field) => field.key === 'tripType');
+     18|     expect(tripType).toMatchObject({ kind: 'select', required: false }…
+       |                      ^
+     19|     expect(tripType?.options?.map((option) => option.value)).toEqual([…
+     20|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/15]⎯
+
+ FAIL  src/modules/documents/descriptors/expense.descriptor.travel.spec.ts > expense travel fields > declares an optional hidden reference to the claimant
+AssertionError: expected undefined to match object { kind: 'hiddenReference', …(2) }
+
+- Expected:
+{
+  "entity": "user",
+  "kind": "hiddenReference",
+  "required": false,
+}
+
++ Received:
+undefined
+
+ ❯ src/modules/documents/descriptors/expense.descriptor.travel.spec.ts:23:62
+     21|
+     22|   it('declares an optional hidden reference to the claimant', () => {
+     23|     expect(fields.find((field) => field.key === 'claimant')).toMatchOb…
+       |                                                              ^
+     24|       kind: 'hiddenReference',
+     25|       entity: 'user',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/15]⎯
+
+ FAIL  src/modules/documents/descriptors/expense.descriptor.travel.spec.ts > expense travel fields > rejects an unknown trip type
+AssertionError: expected [] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+- [
+-   ObjectContaining {
+-     "key": "tripType",
+-   },
+- ]
++ []
+
+ ❯ src/modules/documents/descriptors/expense.descriptor.travel.spec.ts:40:97
+     38|
+     39|   it('rejects an unknown trip type', () => {
+     40|     expect(validateAgainstDescriptor(fields, { ...expense, tripType: '…
+       |                                                                                                 ^
+     41|       expect.objectContaining({ key: 'tripType' }),
+     42|     ]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/15]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  15 failed | 3 passed (18)
+   Start at  21:53:54
+   Duration  2.00s (transform 47%, import 41%, tests 12%)
+

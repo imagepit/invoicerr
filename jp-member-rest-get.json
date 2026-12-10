@@ -1,0 +1,24 @@
+{
+  "postStatus": 201,
+  "getStatus": 200,
+  "submittedClaimantId": "1xtSZA51dx1vWh39EKqttwpwvdBnmjVn",
+  "expectedClaimantId": "l58gp8VHXiiTdPjvmyL5TNy7qJgzsyyI",
+  "response": {
+    "id": "cmxhkim6y008s0lo7k7b78eor",
+    "companyId": "cmxhkcrt700810lo7hi0cqfci",
+    "typeId": "expense",
+    "status": "draft",
+    "data": {
+      "date": "2026-12-04",
+      "route": "サンプル線",
+      "amount": 640,
+      "arrival": "架空南駅",
+      "category": "travel",
+      "claimant": "l58gp8VHXiiTdPjvmyL5TNy7qJgzsyyI",
+      "currency": "JPY",
+      "tripType": "one-way",
+      "departure": "架空北駅",
+      "description": "REST経費デモ"
+    }
+  }
+}
