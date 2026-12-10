@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { ArticlesService } from '@/modules/articles/articles.service';
 import { ClientsService } from '@/modules/clients/clients.service';
 import { DocumentsService } from '@/modules/documents/documents.service';
+import type { ActionContext } from '@/modules/documents/actions/action-registry';
 import { ShareLinksService } from '@/modules/documents/share-links/share-links.service';
 
 /** The `typeId` input shared by every per-document-type tool, with the one description they all show. */
@@ -16,6 +17,7 @@ export const documentTypeIdInput = z
  */
 export interface ToolContext {
   companyId: string;
+  user?: ActionContext['actor'];
   // null (session auth) is never actually reachable through the MCP controller in practice — only
   // API keys call this endpoint — but the type mirrors RequestWithUser.scopes for consistency with
   // hasScope()/hasAnyScope().

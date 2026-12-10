@@ -23,10 +23,15 @@ describe('expense.descriptor — passes validateLifecycle and has the declared s
         'currency',
         'date',
         'category',
+        'departure',
+        'arrival',
+        'route',
+        'tripType',
         'attachment',
         'distanceKm',
         'ratePerKm',
         'notes',
+        'claimant',
       ].sort(),
     );
   });
