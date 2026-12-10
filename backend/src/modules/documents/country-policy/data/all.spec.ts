@@ -126,6 +126,7 @@ describe('country-policy/data — the shipped FR/DE/IT/PL/PT files', () => {
     }
   });
 
+  // JP omits purchase orders and goods receipts, so skip it above and check only its expense policy here.
   it('JP exposes expenses and allows saving and deleting them without policy status restrictions', () => {
     const jp = fileFor('JP');
     expect(jp.documentTypes).toContain('expense');

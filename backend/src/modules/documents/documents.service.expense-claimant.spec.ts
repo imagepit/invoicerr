@@ -106,4 +106,14 @@ describe('DocumentsService expense claimant', () => {
     const saved = await save({ claimant: claimant.id });
     expect(saved.data).not.toHaveProperty('claimant');
   });
+
+  it('ignores a submitted claimant when an actorless update edits an expense without a claimant', async () => {
+    const original = await save({});
+
+    const updated = await save({ claimant: editor.id, notes: 'Updated' }, undefined, original.id);
+
+    expect(updated.id).toBe(original.id);
+    expect(updated.data).toMatchObject({ notes: 'Updated' });
+    expect(updated.data).not.toHaveProperty('claimant');
+  });
 });

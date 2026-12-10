@@ -14,7 +14,7 @@ describe('expense.descriptor — passes validateLifecycle and has the declared s
     expect(() => registry.register(buildExpenseDescriptor())).not.toThrow();
   });
 
-  it('declares the nine expected fields, no fewer, no more', () => {
+  it('declares exactly the fourteen expected fields', () => {
     const descriptor = buildExpenseDescriptor();
     expect(descriptor.fields.map((f) => f.key).sort()).toEqual(
       [

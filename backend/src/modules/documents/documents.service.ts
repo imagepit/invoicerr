@@ -1353,8 +1353,9 @@ export class DocumentsService implements OnModuleInit {
     isQueuedReplay = false,
     // A THIRD, ADDITIVE trailing parameter - `undefined` for every caller that predates it (the
     // worker's own replay included, `queue/processors/document-action.processor.ts` has no request
-    // user to name). REST and MCP both derive the actor from the authenticated request, so
-    // handlers can trust it without accepting a caller-supplied identity in document data.
+    // user to name). REST and MCP derive the actor from the authenticated request. Handlers must
+    // ignore identities claimed in `data` or `params` (see `ActionContext.actor` in
+    // `actions/action-registry.ts`). MCP leaves `role` undefined, as in imagepit/invoicerr#5.
     actor?: { id: string; name: string; email: string },
     // A FOURTH, ADDITIVE trailing parameter (issue imagepit/invoicerr#5): the CALLER's API-key scopes,
     // checked against `documents:send` for a send/finalize/publish action (`SEND_SCOPED_ACTION_IDS`,

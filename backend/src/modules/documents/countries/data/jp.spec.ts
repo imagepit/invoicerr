@@ -114,7 +114,7 @@ describe('countries/data/jp.json: registration number (適格請求書発行事�
 });
 
 describe('countries/data/jp.json: policy and number formats', () => {
-  it('offers quote, invoice, credit note and received invoice only', () => {
+  it('offers only quotes, invoices, credit notes, received invoices, and expenses', () => {
     expect(section('policy').documentTypes).toEqual([
       'quote',
       'invoice',
