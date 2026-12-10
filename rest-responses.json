@@ -1,0 +1,121 @@
+{
+  "company": {
+    "id": "cmxi6qer100810lp5uy22t4fs",
+    "name": "架空交通テスト合同会社",
+    "countryCode": "JP",
+    "currency": "JPY"
+  },
+  "claimants": [
+    {
+      "id": "MwSxSDs6137Dogl2qTnkJAoG5j4r0Nb5",
+      "firstname": "架空甲",
+      "lastname": "経理担当",
+      "email": "owner@example.test",
+      "role": "OWNER"
+    },
+    {
+      "id": "zznH9fd7vARcG9LrxAS8aRi1u5kDfRzx",
+      "firstname": "架空乙",
+      "lastname": "申請担当",
+      "email": "member@example.test",
+      "role": "MEMBER"
+    }
+  ],
+  "expenses": [
+    {
+      "id": "cmxi6uj8m008h0lp5c9cyweb1",
+      "claimant": "zznH9fd7vARcG9LrxAS8aRi1u5kDfRzx",
+      "date": "2026-11-07",
+      "category": "travel",
+      "description": "別申請者のダミー経費",
+      "amount": 9999,
+      "currency": "JPY",
+      "departure": "架空南駅",
+      "arrival": "架空北駅",
+      "route": "別申請者線",
+      "tripType": "one-way",
+      "receiptMime": "image/jpeg"
+    },
+    {
+      "id": "cmxi6ui8j008g0lp51m10ickn",
+      "claimant": "MwSxSDs6137Dogl2qTnkJAoG5j4r0Nb5",
+      "date": "2026-11-14",
+      "category": "travel",
+      "description": "検証用バス便",
+      "amount": 860,
+      "currency": "JPY",
+      "departure": "架空港停留所",
+      "arrival": "架空公園停留所",
+      "route": "架空バスA系統",
+      "tripType": "round-trip",
+      "receiptMime": "image/jpeg"
+    },
+    {
+      "id": "cmxi6uhd5008f0lp5cj5pbunq",
+      "claimant": "MwSxSDs6137Dogl2qTnkJAoG5j4r0Nb5",
+      "date": "2026-11-03",
+      "category": "travel",
+      "description": "検証用レール線",
+      "amount": 1250,
+      "currency": "JPY",
+      "departure": "架空東駅",
+      "arrival": "架空西駅",
+      "route": "架空東西線",
+      "tripType": "round-trip",
+      "receiptMime": "application/pdf"
+    },
+    {
+      "id": "cmxi6ug8v008e0lp55wh089cj",
+      "claimant": "MwSxSDs6137Dogl2qTnkJAoG5j4r0Nb5",
+      "date": "2026-11-25",
+      "category": "travel",
+      "description": "検証用ケーブル線",
+      "amount": 570,
+      "currency": "JPY",
+      "departure": "架空丘駅",
+      "arrival": "架空湖駅",
+      "route": "架空丘線",
+      "tripType": "one-way",
+      "receiptMime": "image/jpeg"
+    }
+  ],
+  "requests": [
+    {
+      "query": {
+        "dateFrom": "2026-11-01",
+        "dateTo": "2026-11-30",
+        "category": "travel",
+        "claimant": "zznH9fd7vARcG9LrxAS8aRi1u5kDfRzx"
+      },
+      "status": 200,
+      "contentType": "application/pdf"
+    },
+    {
+      "query": {
+        "dateFrom": "2026-11-01",
+        "dateTo": "2026-11-30",
+        "category": "travel",
+        "claimant": "MwSxSDs6137Dogl2qTnkJAoG5j4r0Nb5"
+      },
+      "status": 403,
+      "body": {
+        "message": "You can only export your own expenses.",
+        "error": "Forbidden",
+        "statusCode": 403
+      }
+    },
+    {
+      "query": {
+        "dateFrom": "2026-11-01",
+        "dateTo": "2026-11-30",
+        "category": "travel"
+      },
+      "status": 400,
+      "body": {
+        "message": "claimant is required and must be a single user ID.",
+        "error": "Bad Request",
+        "statusCode": 400
+      }
+    }
+  ]
+}
