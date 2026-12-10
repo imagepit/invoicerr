@@ -1120,6 +1120,11 @@ export default defineConfig({
           }
         },
 
+        async pdfPageCount(base64: string): Promise<number> {
+          const pdf = await PDFDocument.load(Buffer.from(base64, "base64"));
+          return pdf.getPageCount();
+        },
+
         // See this file's own header just above ("SEPA/EPC069-12 QR content proof") for why this
         // decodes the PDF's own embedded image XObject rather than trusting a byte-count delta.
         decodeSepaQrFromPdf(base64: string) {

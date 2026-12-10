@@ -3,6 +3,8 @@ import { Module } from '@nestjs/common';
 import { AttachmentsService } from './attachments/attachments.service';
 import { DocumentsController } from './documents.controller';
 import { DocumentsCoreModule } from './documents-core.module';
+import { ExpenseReportController } from './expense-report/expense-report.controller';
+import { ExpenseReportService } from './expense-report/expense-report.service';
 import { DocumentEventsBridge } from './queue/document-events-bridge';
 import { DocumentImportController } from './import/document-import.controller';
 import { DocumentImportCsvController } from './import/document-import-csv.controller';
@@ -41,8 +43,20 @@ import { DocumentImportCsvService } from './import/document-import-csv.service';
  */
 @Module({
   imports: [DocumentsCoreModule],
-  controllers: [DocumentsController, DocumentImportController, DocumentImportCsvController],
-  providers: [DocumentEventsBridge, AttachmentsService, DocumentImportService, DocumentImportCsvService],
+  // The static expense-report/pdf route must register before DocumentsController's :id/pdf.
+  controllers: [
+    ExpenseReportController,
+    DocumentsController,
+    DocumentImportController,
+    DocumentImportCsvController,
+  ],
+  providers: [
+    DocumentEventsBridge,
+    AttachmentsService,
+    DocumentImportService,
+    DocumentImportCsvService,
+    ExpenseReportService,
+  ],
   exports: [DocumentsCoreModule],
 })
 export class DocumentsModule {}
