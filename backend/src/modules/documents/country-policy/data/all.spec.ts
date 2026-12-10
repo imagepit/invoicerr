@@ -126,6 +126,19 @@ describe('country-policy/data — the shipped FR/DE/IT/PL/PT files', () => {
     }
   });
 
+  // JP omits purchase orders and goods receipts, so skip it above and check only its expense policy here.
+  it('JP exposes expenses and allows saving and deleting them without policy status restrictions', () => {
+    const jp = fileFor('JP');
+    expect(jp.documentTypes).toContain('expense');
+    const rules = jp.rules.filter((rule) => rule.typeId === 'expense');
+    expect(rules.map((rule) => rule.actionId).sort()).toEqual(['delete', 'save-draft']);
+    for (const rule of rules) {
+      expect(rule.allowed).toBe(true);
+      expect(rule.statuses).toBeUndefined();
+      expect(rule.provenance.kind).toBe('unverified');
+    }
+  });
+
   // The per-status narrowing (schema.ts's `DocumentActionRuleFact.statuses`) — TWO real, shipped
   // examples: invoice.save-draft (the original example — "an issued invoice is no longer editable"),
   // and received-invoice.receive in every shipped file ("a reviewed [approved/rejected] received

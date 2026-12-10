@@ -72,7 +72,7 @@ export const runDocumentActionTool: ToolDescriptor<typeof inputSchema> = {
       },
       undefined,
       false,
-      undefined,
+      ctx.user,
       // This API key's own scopes, so `runAction`'s `documents:send` gate (issue imagepit/invoicerr#5)
       // refuses "send"/"validate"/"cancel"/"request-signature" to a key that may only write drafts —
       // with its NAMED reason, which reaches the MCP client verbatim (this handler's own header).

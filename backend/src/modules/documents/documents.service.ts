@@ -1353,10 +1353,9 @@ export class DocumentsService implements OnModuleInit {
     isQueuedReplay = false,
     // A THIRD, ADDITIVE trailing parameter - `undefined` for every caller that predates it (the
     // worker's own replay included, `queue/processors/document-action.processor.ts` has no request
-    // user to name), so nothing about the gates above changes for them. `documents.controller.ts`
-    // is the only caller that passes a real value, straight off `@User()` - see ActionContext.actor's
-    // own header (actions/action-registry.ts) for why a handler must never trust a caller-supplied
-    // "who did this" instead.
+    // user to name). REST and MCP derive the actor from the authenticated request. Handlers must
+    // ignore identities claimed in `data` or `params` (see `ActionContext.actor` in
+    // `actions/action-registry.ts`). MCP leaves `role` undefined, as in imagepit/invoicerr#5.
     actor?: { id: string; name: string; email: string },
     // A FOURTH, ADDITIVE trailing parameter (issue imagepit/invoicerr#5): the CALLER's API-key scopes,
     // checked against `documents:send` for a send/finalize/publish action (`SEND_SCOPED_ACTION_IDS`,
@@ -1565,6 +1564,15 @@ export class DocumentsService implements OnModuleInit {
     // own merits rather than silently discarded here too.
     if (!isInFlightSendReplay) {
       payload.data = dropEmptyRows(fields, payload.data ?? {});
+    }
+
+    if (typeId === 'expense' && actionId === 'save-draft' && payload.data) {
+      // Keep the stored claimant on edits. An older expense without one takes the current actor.
+      const storedClaimant = existingData?.claimant;
+      const claimant =
+        typeof storedClaimant === 'string' && storedClaimant.length > 0 ? storedClaimant : actor?.id;
+      if (claimant) payload.data.claimant = claimant;
+      else delete payload.data.claimant;
     }
 
     // Every one of these four checks re-validates `payload.data`/`payload.params` against the

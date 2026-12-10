@@ -114,8 +114,14 @@ describe('countries/data/jp.json: registration number (適格請求書発行事�
 });
 
 describe('countries/data/jp.json: policy and number formats', () => {
-  it('offers quote, invoice, credit note and received invoice only', () => {
-    expect(section('policy').documentTypes).toEqual(['quote', 'invoice', 'credit-note', 'received-invoice']);
+  it('offers only quotes, invoices, credit notes, received invoices, and expenses', () => {
+    expect(section('policy').documentTypes).toEqual([
+      'quote',
+      'invoice',
+      'credit-note',
+      'received-invoice',
+      'expense',
+    ]);
   });
 
   it('allows every declared rule, and narrows invoice.save-draft to drafts on 消費税法 第五十七条の四 第四項', () => {

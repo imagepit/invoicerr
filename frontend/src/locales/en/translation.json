@@ -5101,6 +5101,25 @@
               "other": "Other"
             }
           },
+          "departure": {
+            "label": "Departure"
+          },
+          "arrival": {
+            "label": "Arrival"
+          },
+          "route": {
+            "label": "Route or transport"
+          },
+          "tripType": {
+            "label": "Trip type",
+            "options": {
+              "one-way": "One way",
+              "round-trip": "Round trip"
+            }
+          },
+          "claimant": {
+            "label": "Claimant"
+          },
           "attachment": {
             "label": "Receipt",
             "helpText": "A photo or PDF of the receipt."

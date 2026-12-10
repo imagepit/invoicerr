@@ -68,6 +68,7 @@ function buildContext(
   return {
     companyId: 'company-1',
     scopes,
+    user: { id: 'user-1', name: 'Key Holder', email: 'key-holder@example.test' },
     baseUrl: 'http://localhost:4000',
     services: {
       documentsService,
@@ -179,6 +180,7 @@ describe('runDocumentActionTool — the real four gates, via DocumentsService.ru
     });
     const service = buildDocumentsService();
     const ctx = buildContext(service);
+    const runAction = vi.spyOn(service, 'runAction');
 
     const result = await runDocumentActionTool.handler(ctx, {
       typeId: 'quote',
@@ -186,6 +188,16 @@ describe('runDocumentActionTool — the real four gates, via DocumentsService.ru
       data: validQuoteData,
     });
 
+    expect(runAction).toHaveBeenCalledWith(
+      'company-1',
+      'quote',
+      'save-draft',
+      { data: validQuoteData, documentId: undefined, params: {} },
+      undefined,
+      false,
+      { id: 'user-1', name: 'Key Holder', email: 'key-holder@example.test' },
+      ['quotes:write'],
+    );
     expect(persistence.upsertDocument).toHaveBeenCalledWith(
       'company-1',
       'quote',

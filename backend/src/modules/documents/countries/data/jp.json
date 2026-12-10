@@ -2,7 +2,7 @@
   "countryCode": "JP",
   "policy": {
     "countryCode": "JP",
-    "documentTypes": ["quote", "invoice", "credit-note", "received-invoice"],
+    "documentTypes": ["quote", "invoice", "credit-note", "received-invoice", "expense"],
     "rules": [
       {
         "typeId": "quote",
@@ -231,6 +231,24 @@
         }
       },
       {
+        "typeId": "expense",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Saving an internal expense entry is a product operation. No Japanese rule was identified that governs whether the tool may save this entry. Retention of supporting documents is tracked in imagepit/imagepit#554."
+        }
+      },
+      {
+        "typeId": "expense",
+        "actionId": "delete",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Deleting a mis-entered internal expense removes the management entry. No Japanese rule was identified that governs this operation. Retention of supporting documents is tracked in imagepit/imagepit#554."
+        }
+      },
+      {
         "typeId": "received-invoice",
         "actionId": "receive",
         "allowed": true,
@@ -361,7 +379,7 @@
         "onViolation": "No Japanese constraint limits the characters or the length of a number, so a running series cannot break one."
       }
     },
-    "notes": "Japan (JP), imagepit/invoicerr#2, transcribed 2026-12-04. Primary sources read on e-Gov 法令検索 (API v2, current revisions): 消費税法 https://laws.e-gov.go.jp/law/363AC0000000108; 消費税法施行令 https://laws.e-gov.go.jp/law/363CO0000000360; 地方税法 https://laws.e-gov.go.jp/law/325AC0000000226; 法人税法施行規則 https://laws.e-gov.go.jp/law/340M50000040012. 国税庁 guidance: タックスアンサー No.6303 https://www.nta.go.jp/taxes/shiraberu/taxanswer/shohi/6303.htm and 「消費税の仕入税額控除制度における適格請求書等保存方式に関するＱ＆Ａ」(令和８年５月改訂) https://www.nta.go.jp/taxes/shiraberu/zeimokubetsu/shohi/keigenzeiritsu/pdf/qa/01-01.pdf. documentTypes is limited to quote/invoice/credit-note/received-invoice: expense is added by imagepit/invoicerr#9; purchase orders and goods receipts are out of the initial scope."
+    "notes": "Japan (JP), imagepit/invoicerr#2, transcribed 2026-12-04. Primary sources read on e-Gov 法令検索 (API v2, current revisions): 消費税法 https://laws.e-gov.go.jp/law/363AC0000000108; 消費税法施行令 https://laws.e-gov.go.jp/law/363CO0000000360; 地方税法 https://laws.e-gov.go.jp/law/325AC0000000226; 法人税法施行規則 https://laws.e-gov.go.jp/law/340M50000040012. 国税庁 guidance: タックスアンサー No.6303 https://www.nta.go.jp/taxes/shiraberu/taxanswer/shohi/6303.htm and 「消費税の仕入税額控除制度における適格請求書等保存方式に関するＱ＆Ａ」(令和８年５月改訂) https://www.nta.go.jp/taxes/shiraberu/zeimokubetsu/shohi/keigenzeiritsu/pdf/qa/01-01.pdf. documentTypes covers quotes, invoices, credit notes, received invoices, and expenses (added by imagepit/invoicerr#9). Purchase orders and goods receipts are out of scope."
   },
   "identifiers": {
     "countryCode": "JP",

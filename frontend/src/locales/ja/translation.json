@@ -1162,6 +1162,68 @@
             },
             "expense": {
                 "label": "経費",
+                "fields": {
+                    "description": {
+                        "label": "内容"
+                    },
+                    "amount": {
+                        "label": "金額"
+                    },
+                    "currency": {
+                        "label": "通貨"
+                    },
+                    "date": {
+                        "label": "日付"
+                    },
+                    "category": {
+                        "label": "区分",
+                        "options": {
+                            "travel": "交通費"
+                        }
+                    },
+                    "departure": {
+                        "label": "出発地"
+                    },
+                    "arrival": {
+                        "label": "到着地"
+                    },
+                    "route": {
+                        "label": "経路・交通機関"
+                    },
+                    "tripType": {
+                        "label": "片道・往復",
+                        "options": {
+                            "one-way": "片道",
+                            "round-trip": "往復"
+                        }
+                    },
+                    "attachment": {
+                        "label": "領収書",
+                        "helpText": "領収書の写真またはPDFを添付できます。"
+                    },
+                    "distanceKm": {
+                        "label": "距離（km）",
+                        "helpText": "任意の参考情報です。国ごとの距離単価は適用されません。"
+                    },
+                    "ratePerKm": {
+                        "label": "1 kmあたりの単価",
+                        "helpText": "単価に距離を掛けた結果を金額欄に入力してください。"
+                    },
+                    "notes": {
+                        "label": "メモ"
+                    },
+                    "claimant": {
+                        "label": "申請者"
+                    }
+                },
+                "actions": {
+                    "save-draft": {
+                        "label": "保存"
+                    },
+                    "delete": {
+                        "label": "削除"
+                    }
+                },
                 "statuses": {
                     "draft": "下書き"
                 }

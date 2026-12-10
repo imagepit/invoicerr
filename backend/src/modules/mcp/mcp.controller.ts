@@ -32,6 +32,11 @@ export class McpController {
     const { server, transport } = createMcpServerForRequest({
       companyId: req.companyId,
       scopes: req.scopes,
+      user: {
+        id: req.user.id,
+        name: `${req.user.firstname} ${req.user.lastname}`.trim(),
+        email: req.user.email,
+      },
       // The origin THIS request actually reached the backend at — see tools/types.ts's own comment
       // on `ToolContext.baseUrl` for why this replaces the removed compliance engine's own
       // `BETTER_AUTH_URL` env var: that variable is UNSET in this repo's own test environment

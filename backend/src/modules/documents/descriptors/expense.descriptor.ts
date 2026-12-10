@@ -172,6 +172,34 @@ export function buildExpenseDescriptor(): DocumentTypeDescriptor {
         options: [],
       },
       {
+        key: 'departure',
+        kind: 'text',
+        label: 'Departure',
+        required: false,
+      },
+      {
+        key: 'arrival',
+        kind: 'text',
+        label: 'Arrival',
+        required: false,
+      },
+      {
+        key: 'route',
+        kind: 'text',
+        label: 'Route or transport',
+        required: false,
+      },
+      {
+        key: 'tripType',
+        kind: 'select',
+        label: 'Trip type',
+        required: false,
+        options: [
+          { value: 'one-way', label: 'One way' },
+          { value: 'round-trip', label: 'Round trip' },
+        ],
+      },
+      {
         key: 'attachment',
         kind: 'file',
         label: 'Receipt',
@@ -201,6 +229,13 @@ export function buildExpenseDescriptor(): DocumentTypeDescriptor {
         kind: 'longText',
         label: 'Notes',
         required: false,
+      },
+      {
+        key: 'claimant',
+        kind: 'hiddenReference',
+        label: 'Claimant',
+        required: false,
+        entity: 'user',
       },
     ],
     actions: [
