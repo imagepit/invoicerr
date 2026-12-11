@@ -1,4 +1,20 @@
 {
+    "expenseReport": {
+        "button": "精算書を出力",
+        "title": "経費精算書",
+        "claimant": "申請者",
+        "selectClaimant": "申請者を選択",
+        "dateFrom": "開始日",
+        "dateTo": "終了日",
+        "category": "カテゴリ",
+        "allCategories": "すべてのカテゴリ",
+        "archivedCategory": "{{label}}（アーカイブ済み）",
+        "download": "PDFをダウンロード",
+        "invalidDates": "終了日には開始日以降の日付を指定してください。",
+        "membersError": "会社のメンバーを取得できませんでした。",
+        "categoriesError": "経費のカテゴリを取得できませんでした。",
+        "downloadError": "経費精算書をダウンロードできませんでした。"
+    },
     "invoices": {
         "view": {
             "fields": {

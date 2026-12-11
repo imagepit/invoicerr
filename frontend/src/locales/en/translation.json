@@ -1,4 +1,20 @@
 {
+  "expenseReport": {
+    "button": "Export expense report",
+    "title": "Expense report",
+    "claimant": "Claimant",
+    "selectClaimant": "Select a claimant",
+    "dateFrom": "Start date",
+    "dateTo": "End date",
+    "category": "Category",
+    "allCategories": "All categories",
+    "archivedCategory": "{{label}} (archived)",
+    "download": "Download PDF",
+    "invalidDates": "The end date must be on or after the start date.",
+    "membersError": "Company members could not be loaded.",
+    "categoriesError": "Expense categories could not be loaded.",
+    "downloadError": "The expense report could not be downloaded."
+  },
   "errorBoundary": {
     "title": "Something went wrong",
     "description": "An unexpected error occurred while rendering this page. You can try reloading the page.",

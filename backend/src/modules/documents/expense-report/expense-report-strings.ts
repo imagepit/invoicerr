@@ -1,0 +1,165 @@
+import { RenderLanguage } from '../rendering/language/supported-languages';
+
+interface ExpenseReportStrings {
+  title: string;
+  claimant: string;
+  period: string;
+  generatedOn: string;
+  date: string;
+  category: string;
+  description: string;
+  segment: string;
+  route: string;
+  tripType: string;
+  amount: string;
+  receipt: string;
+  notes: string;
+  total: string;
+  approval: string;
+  approver: string;
+  signature: string;
+  trips: Record<'one-way' | 'round-trip', string>;
+}
+
+export const expenseReportStrings: Record<RenderLanguage, ExpenseReportStrings> = {
+  en: {
+    title: 'Expense report',
+    claimant: 'Claimant',
+    period: 'Period',
+    generatedOn: 'Date issued (UTC)',
+    date: 'Date',
+    category: 'Category',
+    description: 'Description',
+    segment: 'Journey',
+    route: 'Route',
+    tripType: 'Trip type',
+    amount: 'Amount',
+    receipt: 'Receipt',
+    notes: 'Notes',
+    total: 'Total',
+    approval: 'Approval',
+    approver: 'Approver',
+    signature: 'Signature or stamp',
+    trips: { 'one-way': 'One way', 'round-trip': 'Round trip' },
+  },
+  fr: {
+    title: 'Note de frais',
+    claimant: 'Demandeur',
+    period: 'Période',
+    generatedOn: 'Date d’émission (UTC)',
+    date: 'Date',
+    category: 'Catégorie',
+    description: 'Description',
+    segment: 'Trajet',
+    route: 'Itinéraire',
+    tripType: 'Type de trajet',
+    amount: 'Montant',
+    receipt: 'Justificatif',
+    notes: 'Notes',
+    total: 'Total',
+    approval: 'Approbation',
+    approver: 'Approbateur',
+    signature: 'Signature ou cachet',
+    trips: { 'one-way': 'Aller simple', 'round-trip': 'Aller-retour' },
+  },
+  it: {
+    title: 'Nota spese',
+    claimant: 'Richiedente',
+    period: 'Periodo',
+    generatedOn: 'Data di emissione (UTC)',
+    date: 'Data',
+    category: 'Categoria',
+    description: 'Descrizione',
+    segment: 'Tratta',
+    route: 'Itinerario',
+    tripType: 'Tipo di viaggio',
+    amount: 'Importo',
+    receipt: 'Ricevuta',
+    notes: 'Note',
+    total: 'Totale',
+    approval: 'Approvazione',
+    approver: 'Responsabile dell’approvazione',
+    signature: 'Firma o timbro',
+    trips: { 'one-way': 'Solo andata', 'round-trip': 'Andata e ritorno' },
+  },
+  pl: {
+    title: 'Rozliczenie wydatków',
+    claimant: 'Wnioskodawca',
+    period: 'Okres',
+    generatedOn: 'Data wystawienia (UTC)',
+    date: 'Data',
+    category: 'Kategoria',
+    description: 'Opis',
+    segment: 'Odcinek',
+    route: 'Trasa',
+    tripType: 'Rodzaj podróży',
+    amount: 'Kwota',
+    receipt: 'Dowód wydatku',
+    notes: 'Uwagi',
+    total: 'Suma',
+    approval: 'Zatwierdzenie',
+    approver: 'Osoba zatwierdzająca',
+    signature: 'Podpis lub pieczęć',
+    trips: { 'one-way': 'W jedną stronę', 'round-trip': 'W obie strony' },
+  },
+  de: {
+    title: 'Spesenabrechnung',
+    claimant: 'Antragsteller',
+    period: 'Zeitraum',
+    generatedOn: 'Ausstellungsdatum (UTC)',
+    date: 'Datum',
+    category: 'Kategorie',
+    description: 'Beschreibung',
+    segment: 'Strecke',
+    route: 'Route',
+    tripType: 'Fahrtart',
+    amount: 'Betrag',
+    receipt: 'Beleg',
+    notes: 'Notizen',
+    total: 'Summe',
+    approval: 'Genehmigung',
+    approver: 'Genehmigende Person',
+    signature: 'Unterschrift oder Stempel',
+    trips: { 'one-way': 'Einfache Fahrt', 'round-trip': 'Hin- und Rückfahrt' },
+  },
+  pt: {
+    title: 'Relatório de despesas',
+    claimant: 'Requerente',
+    period: 'Período',
+    generatedOn: 'Data de emissão (UTC)',
+    date: 'Data',
+    category: 'Categoria',
+    description: 'Descrição',
+    segment: 'Trajeto',
+    route: 'Itinerário',
+    tripType: 'Tipo de viagem',
+    amount: 'Montante',
+    receipt: 'Comprovativo',
+    notes: 'Notas',
+    total: 'Total',
+    approval: 'Aprovação',
+    approver: 'Responsável pela aprovação',
+    signature: 'Assinatura ou carimbo',
+    trips: { 'one-way': 'Só ida', 'round-trip': 'Ida e volta' },
+  },
+  ja: {
+    title: '経費精算書',
+    claimant: '申請者',
+    period: '期間',
+    generatedOn: '出力日（UTC）',
+    date: '日付',
+    category: 'カテゴリ',
+    description: '説明',
+    segment: '区間',
+    route: '経路',
+    tripType: '片道・往復',
+    amount: '金額',
+    receipt: '領収書',
+    notes: 'メモ',
+    total: '合計',
+    approval: '承認',
+    approver: '承認者',
+    signature: '押印・署名',
+    trips: { 'one-way': '片道', 'round-trip': '往復' },
+  },
+};
