@@ -5,6 +5,7 @@ interface ExpenseReportStrings {
   claimant: string;
   period: string;
   generatedOn: string;
+  generatedOnUtc: string;
   date: string;
   category: string;
   description: string;
@@ -26,7 +27,8 @@ export const expenseReportStrings: Record<RenderLanguage, ExpenseReportStrings> 
     title: 'Expense report',
     claimant: 'Claimant',
     period: 'Period',
-    generatedOn: 'Date issued (UTC)',
+    generatedOn: 'Date issued',
+    generatedOnUtc: 'Date issued (UTC)',
     date: 'Date',
     category: 'Category',
     description: 'Description',
@@ -46,7 +48,8 @@ export const expenseReportStrings: Record<RenderLanguage, ExpenseReportStrings> 
     title: 'Note de frais',
     claimant: 'Demandeur',
     period: 'Période',
-    generatedOn: 'Date d’émission (UTC)',
+    generatedOn: 'Date d’émission',
+    generatedOnUtc: 'Date d’émission (UTC)',
     date: 'Date',
     category: 'Catégorie',
     description: 'Description',
@@ -66,7 +69,8 @@ export const expenseReportStrings: Record<RenderLanguage, ExpenseReportStrings> 
     title: 'Nota spese',
     claimant: 'Richiedente',
     period: 'Periodo',
-    generatedOn: 'Data di emissione (UTC)',
+    generatedOn: 'Data di emissione',
+    generatedOnUtc: 'Data di emissione (UTC)',
     date: 'Data',
     category: 'Categoria',
     description: 'Descrizione',
@@ -86,7 +90,8 @@ export const expenseReportStrings: Record<RenderLanguage, ExpenseReportStrings> 
     title: 'Rozliczenie wydatków',
     claimant: 'Wnioskodawca',
     period: 'Okres',
-    generatedOn: 'Data wystawienia (UTC)',
+    generatedOn: 'Data wystawienia',
+    generatedOnUtc: 'Data wystawienia (UTC)',
     date: 'Data',
     category: 'Kategoria',
     description: 'Opis',
@@ -106,7 +111,8 @@ export const expenseReportStrings: Record<RenderLanguage, ExpenseReportStrings> 
     title: 'Spesenabrechnung',
     claimant: 'Antragsteller',
     period: 'Zeitraum',
-    generatedOn: 'Ausstellungsdatum (UTC)',
+    generatedOn: 'Ausstellungsdatum',
+    generatedOnUtc: 'Ausstellungsdatum (UTC)',
     date: 'Datum',
     category: 'Kategorie',
     description: 'Beschreibung',
@@ -126,7 +132,8 @@ export const expenseReportStrings: Record<RenderLanguage, ExpenseReportStrings> 
     title: 'Relatório de despesas',
     claimant: 'Requerente',
     period: 'Período',
-    generatedOn: 'Data de emissão (UTC)',
+    generatedOn: 'Data de emissão',
+    generatedOnUtc: 'Data de emissão (UTC)',
     date: 'Data',
     category: 'Categoria',
     description: 'Descrição',
@@ -146,7 +153,8 @@ export const expenseReportStrings: Record<RenderLanguage, ExpenseReportStrings> 
     title: '経費精算書',
     claimant: '申請者',
     period: '期間',
-    generatedOn: '出力日（UTC）',
+    generatedOn: '出力日',
+    generatedOnUtc: '出力日（UTC）',
     date: '日付',
     category: 'カテゴリ',
     description: '説明',

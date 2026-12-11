@@ -41,6 +41,7 @@ export interface ExpenseReportQuery {
   dateFrom: string;
   dateTo: string;
   category?: string;
+  generatedOn?: string;
 }
 
 function receiptError(row: number, id: string, reason: string): BadRequestException {
@@ -67,7 +68,7 @@ export class ExpenseReportService {
   constructor(private readonly attachments: AttachmentsService) {}
 
   async generatePdf(companyId: string, query: ExpenseReportQuery): Promise<Buffer> {
-    const { claimant, dateFrom, dateTo, category } = query;
+    const { claimant, dateFrom, dateTo, category, generatedOn } = query;
     const from = Date.parse(dateFrom);
     const to = Date.parse(dateTo);
     const candidates = await prisma.documentInstance.findMany({
@@ -110,7 +111,12 @@ export class ExpenseReportService {
     ]);
     if (!company) throw new NotFoundException('Company not found.');
     const language = resolveRecipientLanguage(undefined, company.language);
-    const name = user ? [user.firstname.trim(), user.lastname.trim()].filter(Boolean).join(' ') : '';
+    const nameParts =
+      language === 'ja' ? [user?.lastname, user?.firstname] : [user?.firstname, user?.lastname];
+    const name = nameParts
+      .map((part) => part?.trim())
+      .filter(Boolean)
+      .join(' ');
     const categoryLabels = new Map(categories.map(({ key, label }) => [key, label]));
     const totalsMinor = new Map<string, number>();
     const rows: ExpenseReportRow[] = [];
@@ -166,7 +172,8 @@ export class ExpenseReportService {
             claimant: name || claimant,
             dateFrom,
             dateTo,
-            generatedOn: new Date().toISOString().slice(0, 10),
+            generatedOn: generatedOn ?? new Date().toISOString().slice(0, 10),
+            generatedOnIsUtc: generatedOn === undefined,
             rows,
             totals,
           },

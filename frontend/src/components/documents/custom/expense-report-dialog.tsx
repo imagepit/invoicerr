@@ -13,6 +13,7 @@ import {
 import { FieldLabel } from "@/components/ui/field-help"
 import { Input } from "@/components/ui/input"
 import { useApiQuery } from "@/hooks/use-api-query"
+import { useSessionUser } from "@/hooks/use-session-user"
 import { isCompanyAdmin, useCompanies } from "@/hooks/queries/use-companies"
 import { useExpenseCategories } from "@/hooks/queries/use-expense-categories"
 import { authClient } from "@/lib/auth"
@@ -43,10 +44,11 @@ const selectClass =
   "h-[42px] w-full min-w-0 rounded-md border border-input bg-card px-3 text-sm focus-field disabled:bg-sunken disabled:text-muted-foreground"
 
 function ExpenseReportForm({ onClose }: { onClose: () => void }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const id = useId()
   const { activeCompanyId, activeRole } = useCompanies()
   const { data: session } = authClient.useSession()
+  const { user } = useSessionUser()
   const isAdmin = isCompanyAdmin(activeRole)
   const members = useApiQuery<CompanyMember[]>(
     ["expense-report-members", activeCompanyId],
@@ -61,6 +63,14 @@ function ExpenseReportForm({ onClose }: { onClose: () => void }) {
   const [downloading, setDownloading] = useState(false)
   const claimant = isAdmin ? selectedClaimant : activeRole === "MEMBER" ? session?.user.id : undefined
 
+  function claimantName({ firstname, lastname }: { firstname?: string; lastname?: string }) {
+    const parts = i18n.resolvedLanguage === "ja" ? [lastname, firstname] : [firstname, lastname]
+    return parts
+      .map((part) => part?.trim())
+      .filter(Boolean)
+      .join(" ")
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!claimant || !dateFrom || !dateTo || downloading) return
@@ -70,7 +80,7 @@ function ExpenseReportForm({ onClose }: { onClose: () => void }) {
     }
     setDownloading(true)
     setError("")
-    const query = new URLSearchParams({ claimant, dateFrom, dateTo })
+    const query = new URLSearchParams({ claimant, dateFrom, dateTo, generatedOn: formatLocalDay(new Date()) })
     if (category) query.set("category", category)
     try {
       const pdf = await fetchBlob(`/api/documents/expense-report/pdf?${query}`)
@@ -102,7 +112,7 @@ function ExpenseReportForm({ onClose }: { onClose: () => void }) {
             <option value="">{t("expenseReport.selectClaimant")}</option>
             {members.data?.map((member) => (
               <option key={member.userId} value={member.userId}>
-                {`${member.firstname} ${member.lastname}`.trim() || member.email}
+                {claimantName(member) || member.email}
               </option>
             ))}
           </select>
@@ -111,7 +121,7 @@ function ExpenseReportForm({ onClose }: { onClose: () => void }) {
       ) : (
         <p className="text-sm">
           <span className="font-medium">{t("expenseReport.claimant")} </span>
-          {session?.user.name}
+          {(user && claimantName(user)) || session?.user.name || session?.user.email}
         </p>
       )}
       <div className="grid gap-4 sm:grid-cols-2">

@@ -1,3 +1,4 @@
+import { SUPPORTED_RENDER_LANGUAGES } from '../rendering/language/supported-languages';
 import { renderExpenseReportHtml, renderReceiptDividerHtml } from './render-expense-report-html';
 
 const row = {
@@ -21,6 +22,7 @@ const report = {
   dateFrom: '2026-11-01',
   dateTo: '2026-11-30',
   generatedOn: '2026-12-01',
+  generatedOnIsUtc: false,
   rows: [row],
   totals: [{ amount: 1540, currency: 'JPY' }],
 };
@@ -33,7 +35,7 @@ describe('expense report HTML', () => {
       '経費精算書',
       '申請者',
       '期間',
-      '出力日',
+      '<dt>出力日</dt>',
       '区間',
       '経路',
       '往復',
@@ -48,6 +50,13 @@ describe('expense report HTML', () => {
       expect(html).toContain(text);
     }
     expect(html).toMatch(/<td[^>]*>2<\/td>/);
+  });
+
+  it.each(SUPPORTED_RENDER_LANGUAGES)('labels only the UTC issue date with UTC in %s', (language) => {
+    const utcReport = { ...report, generatedOnIsUtc: true };
+    const issuedDateLabel = /<dt>([^<]+)<\/dt><dd>2026-12-01<\/dd>/;
+    expect(renderExpenseReportHtml(report, language).match(issuedDateLabel)?.[1]).toMatch(/^(?!.*UTC).+$/);
+    expect(renderExpenseReportHtml(utcReport, language).match(issuedDateLabel)?.[1]).toContain('UTC');
   });
 
   it('escapes company, claimant, and user-entered row text in the English report', () => {

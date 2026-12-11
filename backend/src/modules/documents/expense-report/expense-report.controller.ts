@@ -15,7 +15,7 @@ import { User } from '@/decorators/user.decorator';
 import { CurrentUser } from '@/types/user';
 import { RequiresScope } from '@/utils/scope-check';
 import { CompanyRole } from '../../../../prisma/generated/prisma/client';
-import { isValidIsoDay } from '../date-params';
+import { isValidIsoDay, utcDayMs } from '../date-params';
 import { ExpenseReportService } from './expense-report.service';
 
 function reportDate(value: unknown, name: string): string {
@@ -43,6 +43,7 @@ export class ExpenseReportController {
   @ApiQuery({ name: 'dateFrom', required: true, type: String })
   @ApiQuery({ name: 'dateTo', required: true, type: String })
   @ApiQuery({ name: 'category', required: false, type: String })
+  @ApiQuery({ name: 'generatedOn', required: false, type: String, description: 'Issue date (YYYY-MM-DD)' })
   @ApiResponse({ status: 200, schema: { type: 'string', format: 'binary' } })
   async downloadPdf(
     @ActiveCompany() companyId: string,
@@ -63,12 +64,18 @@ export class ExpenseReportController {
     if (category !== undefined && (typeof category !== 'string' || !category.trim())) {
       throw new BadRequestException('category must be a single category key.');
     }
+    const generatedOn =
+      query.generatedOn === undefined ? undefined : reportDate(query.generatedOn, 'generatedOn');
+    if (generatedOn && Math.abs(Date.parse(generatedOn) - utcDayMs(new Date())) > 86_400_000) {
+      throw new BadRequestException('generatedOn must be within one day of the current UTC date.');
+    }
 
     const pdf = await this.expenseReports.generatePdf(companyId, {
       claimant,
       dateFrom,
       dateTo,
       ...(category && { category }),
+      ...(generatedOn && { generatedOn }),
     });
     return new StreamableFile(pdf, {
       type: 'application/pdf',
