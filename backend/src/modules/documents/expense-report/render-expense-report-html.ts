@@ -28,6 +28,7 @@ export interface ExpenseReportData {
   dateFrom: string;
   dateTo: string;
   generatedOn: string;
+  generatedOnIsUtc: boolean;
   rows: ExpenseReportRow[];
   totals: ReportAmount[];
 }
@@ -142,7 +143,7 @@ export function renderExpenseReportHtml(report: ExpenseReportData, language: Ren
     <dl class="summary">
       <div><dt>${escapeHtml(labels.claimant)}</dt><dd>${escapeHtml(report.claimant)}</dd></div>
       <div><dt>${escapeHtml(labels.period)}</dt><dd>${escapeHtml(report.dateFrom)} – ${escapeHtml(report.dateTo)}</dd></div>
-      <div><dt>${escapeHtml(labels.generatedOn)}</dt><dd>${escapeHtml(report.generatedOn)}</dd></div>
+      <div><dt>${escapeHtml(report.generatedOnIsUtc ? labels.generatedOnUtc : labels.generatedOn)}</dt><dd>${escapeHtml(report.generatedOn)}</dd></div>
     </dl>
   </header>
   <table><colgroup>${columnWidths}</colgroup><thead><tr>${headers}</tr></thead>${rows}</table>

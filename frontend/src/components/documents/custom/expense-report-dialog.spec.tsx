@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import i18n from "i18next"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { authClient } from "@/lib/auth"
 import { downloadBlob, fetchBlob } from "@/lib/download"
@@ -13,7 +14,7 @@ vi.mock("@/lib/download", () => ({ downloadBlob: vi.fn(), fetchBlob: vi.fn() }))
 
 const fetchMock = vi.fn()
 
-function openDialog(role: CompanyRole) {
+function openDialog(role: CompanyRole, name = { firstname: "Sample", lastname: "Staff" }) {
   vi.mocked(authClient.useSession).mockImplementation(() => ({
     data: Object.assign(
       {
@@ -21,6 +22,7 @@ function openDialog(role: CompanyRole) {
           id: "own-id",
           email: "own@example.test",
           name: "Example Self",
+          ...name,
           emailVerified: true,
           twoFactorEnabled: false,
           createdAt: new Date(),
@@ -70,6 +72,12 @@ describe("ExpenseReportDialog", () => {
     vi.stubGlobal("fetch", fetchMock)
   })
 
+  afterEach(async () => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+    await i18n.changeLanguage("en")
+  })
+
   it("downloads the previous month for the signed-in MEMBER without fetching company members", async () => {
     openDialog("MEMBER")
     expect(screen.queryByRole("combobox", { name: /^Claimant/ })).toBeNull()
@@ -82,7 +90,7 @@ describe("ExpenseReportDialog", () => {
       expect(downloadBlob).toHaveBeenCalledWith(pdf, "expense-report-2025-12-01-2025-12-31.pdf"),
     )
     expect(fetchBlob).toHaveBeenCalledWith(
-      "/api/documents/expense-report/pdf?claimant=own-id&dateFrom=2025-12-01&dateTo=2025-12-31",
+      "/api/documents/expense-report/pdf?claimant=own-id&dateFrom=2025-12-01&dateTo=2025-12-31&generatedOn=2026-01-10",
     )
     expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/api/companies/members"))).toBe(false)
   })
@@ -97,7 +105,35 @@ describe("ExpenseReportDialog", () => {
 
     await waitFor(() => expect(downloadBlob).toHaveBeenCalled())
     expect(fetchBlob).toHaveBeenCalledWith(
-      "/api/documents/expense-report/pdf?claimant=staff-id&dateFrom=2025-12-01&dateTo=2025-12-31&category=travel",
+      "/api/documents/expense-report/pdf?claimant=staff-id&dateFrom=2025-12-01&dateTo=2025-12-31&generatedOn=2026-01-10&category=travel",
     )
+  })
+
+  it.each([
+    ["ja", "申請者", "Staff Sample"],
+    ["ja-JP", "申請者", "Staff Sample"],
+    ["en", "Claimant", "Sample Staff"],
+    ["en-GB", "Claimant", "Sample Staff"],
+  ])("shows the claimant in the OWNER list in %s", async (language, label, name) => {
+    await i18n.changeLanguage(language)
+    openDialog("OWNER")
+    expect(screen.getByRole("combobox", { name: new RegExp(`^${label}`) })).toBeInTheDocument()
+    expect(await screen.findByRole("option", { name })).toBeInTheDocument()
+  })
+
+  it.each([
+    ["ja", "申請者 Staff Sample"],
+    ["ja-JP", "申請者 Staff Sample"],
+    ["en", "Claimant Sample Staff"],
+    ["en-GB", "Claimant Sample Staff"],
+  ])("shows the signed-in MEMBER's name in %s", async (language, name) => {
+    await i18n.changeLanguage(language)
+    openDialog("MEMBER")
+    expect(screen.getByRole("paragraph")).toHaveTextContent(name)
+  })
+
+  it("uses the session display name for a MEMBER whose given name and surname are empty", () => {
+    openDialog("MEMBER", { firstname: "", lastname: "" })
+    expect(screen.getByRole("paragraph")).toHaveTextContent("Claimant Example Self")
   })
 })

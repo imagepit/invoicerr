@@ -56,6 +56,10 @@ describe('GET /api/documents/expense-report/pdf', () => {
     renderInstancePdf.mockClear();
   });
 
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   function get(role: string, query: URLSearchParams = new URLSearchParams(fullQuery)) {
     return fetch(`${baseUrl}/api/documents/expense-report/pdf?${query}`, {
       headers: { 'Test-Role': role },
@@ -78,6 +82,7 @@ describe('GET /api/documents/expense-report/pdf', () => {
     expect(response.headers.get('content-disposition')).toMatch(/^attachment/);
     expect(await response.text()).toBe('%PDF-expense');
     expect(generatePdf).toHaveBeenCalledWith('company', fullQuery);
+    expect(generatePdf.mock.calls[0]?.[1]).not.toHaveProperty('generatedOn');
     expect(renderInstancePdf).not.toHaveBeenCalled();
 
     const document = await fetch(`${baseUrl}/api/documents/doc-1/pdf?typeId=invoice`);
@@ -97,6 +102,24 @@ describe('GET /api/documents/expense-report/pdf', () => {
     expect(response.status).toBe(403);
     expect(generatePdf).not.toHaveBeenCalled();
   });
+
+  it.each(['2026-11-30', '2026-12-01', '2026-12-02'])('accepts generatedOn %s', async (generatedOn) => {
+    vi.setSystemTime(new Date('2026-12-01T23:15:00Z'));
+    const params = { ...fullQuery, generatedOn };
+    const response = await get('MEMBER', new URLSearchParams(params));
+    expect(response.status).toBe(200);
+    expect(generatePdf).toHaveBeenCalledWith('company', params);
+  });
+
+  it.each(['2026-11-29', '2026-12-03', '2026-12-1', '2026-11-31', ''])(
+    'returns 400 for invalid generatedOn %j',
+    async (generatedOn) => {
+      vi.setSystemTime(new Date('2026-12-01T23:15:00Z'));
+      const response = await get('OWNER', new URLSearchParams({ ...fullQuery, generatedOn }));
+      expect(response.status).toBe(400);
+      expect(generatePdf).not.toHaveBeenCalled();
+    },
+  );
 
   it.each([
     'dateFrom=2026-11-01&dateTo=2026-11-30',

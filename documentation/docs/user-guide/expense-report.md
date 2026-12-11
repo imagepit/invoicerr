@@ -12,8 +12,12 @@ sidebar_position: 5.6
    categories are available for past expenses.
 5. Select **Download PDF**.
 
-The report shows the company, claimant, period, and date issued in UTC. It lists
-expenses in date order and includes the date, category, description, departure
+The report shows the company, claimant, period, and date issued. When you download
+the PDF from the app, the date issued comes from your browser. API requests that
+omit `generatedOn` use the current UTC date.
+
+Japanese reports show the claimant's surname, a space, and then their given name.
+The report lists expenses in date order and includes the date, category, description, departure
 and arrival, route, trip type, amount, and receipt number. Notes appear below
 their expense. The totals are grouped by currency. The approval section has
 spaces for the claimant and approver to date and sign or stamp.

@@ -53,7 +53,9 @@ describe('ExpenseReportService', () => {
   beforeAll(async () => {
     const company = await prisma.company.create({ data: attributes });
     companyId = company.id;
-    const otherCompany = await prisma.company.create({ data: { ...attributes, name: 'Other Company' } });
+    const otherCompany = await prisma.company.create({
+      data: { ...attributes, name: 'Other Company', language: 'ja' },
+    });
     otherCompanyId = otherCompany.id;
     await prisma.user.create({
       data: {
@@ -138,6 +140,27 @@ describe('ExpenseReportService', () => {
     await save({ claimant: 'former-member', category: null });
     await service.generatePdf(companyId, { ...query, claimant: 'former-member' });
     expect(renderPdf).toHaveBeenCalledWith(expect.stringContaining('former-member'));
+  });
+
+  it('prints the surname first and the supplied issue date without UTC in Japanese', async () => {
+    await prisma.documentInstance.create({ data: document({}, otherCompanyId) });
+    const generatedOn = '2026-12-01';
+    const datedQuery = { ...query, generatedOn };
+    await service.generatePdf(otherCompanyId, datedQuery);
+
+    const html = vi.mocked(renderPdf).mock.calls[0]?.[0] ?? '';
+    expect(html).toContain('Claimant Sample');
+    expect(html).toContain(`<dt>出力日</dt><dd>${generatedOn}</dd>`);
+  });
+
+  it('prints the current UTC day with the UTC label when generatedOn is omitted', async () => {
+    await save({});
+    const utcDay = new Date().toISOString().slice(0, 10);
+    await service.generatePdf(companyId, query);
+
+    expect(renderPdf).toHaveBeenCalledWith(
+      expect.stringContaining(`<dt>Date issued (UTC)</dt><dd>${utcDay}</dd>`),
+    );
   });
 
   it('copies all PDF pages and gives image receipts one page after each corresponding divider', async () => {
