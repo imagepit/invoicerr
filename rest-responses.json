@@ -1,0 +1,26 @@
+{
+  "company": {
+    "id": "cmxie14la008e0lp9jzwjxmxd",
+    "name": "ダミー経費商会",
+    "countryCode": "JP",
+    "language": "ja"
+  },
+  "utcDay": "2026-12-11",
+  "omitted": {
+    "method": "GET",
+    "path": "/api/documents/expense-report/pdf?claimant=0FCPzcgo6i2iu5KqcfZ55jtx6NKXYubp&dateFrom=2026-11-01&dateTo=2026-11-30",
+    "status": 200,
+    "contentType": "application/pdf",
+    "file": "ja-rest-utc.pdf"
+  },
+  "outOfRange": {
+    "method": "GET",
+    "path": "/api/documents/expense-report/pdf?claimant=0FCPzcgo6i2iu5KqcfZ55jtx6NKXYubp&dateFrom=2026-11-01&dateTo=2026-11-30&generatedOn=2026-12-13",
+    "status": 400,
+    "body": {
+      "message": "generatedOn must be within one day of the current UTC date.",
+      "error": "Bad Request",
+      "statusCode": 400
+    }
+  }
+}

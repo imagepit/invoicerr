@@ -1,0 +1,32 @@
+{
+  "japaneseOwner": {
+    "url": "http://localhost:8098/api/documents/expense-report/pdf?claimant=0FCPzcgo6i2iu5KqcfZ55jtx6NKXYubp&dateFrom=2026-11-01&dateTo=2026-11-30&generatedOn=2026-12-11",
+    "status": 200,
+    "method": "GET",
+    "localDay": "2026-12-11",
+    "selectedName": "テスト姓 サンプル名",
+    "tz": "Asia/Tokyo",
+    "role": "OWNER",
+    "file": "ja-browser.pdf"
+  },
+  "englishOwner": {
+    "url": "http://localhost:8098/api/documents/expense-report/pdf?claimant=SOkSoGwiXtVdl8qXJ3wz18liue6NDKqg&dateFrom=2026-11-01&dateTo=2026-11-30&generatedOn=2026-12-11",
+    "status": 200,
+    "method": "GET",
+    "localDay": "2026-12-11",
+    "tz": "Asia/Tokyo",
+    "role": "OWNER",
+    "file": "en-browser.pdf"
+  },
+  "japaneseMember": {
+    "role": "MEMBER",
+    "companyId": "cmxie14la008e0lp9jzwjxmxd",
+    "selectedName": "テスト姓 サンプル名",
+    "timezone": "Pacific/Honolulu",
+    "localDay": "2026-12-10",
+    "utcDay": "2026-12-11",
+    "status": 200,
+    "url": "http://localhost:8098/api/documents/expense-report/pdf?claimant=0FCPzcgo6i2iu5KqcfZ55jtx6NKXYubp&dateFrom=2026-11-01&dateTo=2026-11-30&generatedOn=2026-12-10",
+    "file": "ja-member-browser.pdf"
+  }
+}
