@@ -2,7 +2,7 @@ import { NotFoundException } from '@nestjs/common';
 
 import { countDocuments, findOwnedDocument, listRecentDocuments } from '../persistence';
 import { ContributionHandler, ContributionRegistry } from './contribution-registry';
-import { TableWidget, Widget, STATISTICS_TABLE_ROW_LIMIT, cappedTableWarning } from './widgets';
+import { TableWidget, STATISTICS_TABLE_ROW_LIMIT, cappedTableWarning } from './widgets';
 
 /**
  * The FOURTH real contribution — STATISTICS only, by design. See `registerCreditNoteContributions`
@@ -97,5 +97,4 @@ export function registerCreditNoteContributions(registry: ContributionRegistry):
 
 // Re-exported for tests that want to prove the arithmetic directly — same convention
 // invoice-contributions.ts's own bottom export follows.
-export type { Widget };
 export { resolveInvoiceLabel };

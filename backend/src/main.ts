@@ -1,5 +1,6 @@
 import './observability/register-tracing';
 import { Logger } from '@nestjs/common';
+import { ModulesContainer } from '@nestjs/core';
 import { SwaggerModule } from '@nestjs/swagger';
 
 import { syncDatabaseSchema } from './prisma/sync-schema';
@@ -8,9 +9,16 @@ import { assertStripeEnvConfiguredForBoot } from './modules/billing/stripe-env';
 import { createSwaggerBasicAuthMiddleware } from './lib/swagger-basic-auth';
 import { buildSwaggerDocument } from './swagger-document';
 import { createApp } from './create-app';
+import {
+  instrumentShutdownHooks,
+  shutdownHookInstances,
+  shutdownHookLimitFromEnv,
+} from './lib/shutdown-hook-timing';
 import { insecureAppUrlWarning } from './lib/app-url-scheme';
 import { redactLogValue } from './logger/redaction';
 import { initErrorTracking } from './error-tracking/error-tracking';
+import { initFieldEncryption } from './lib/field-encryption/boot';
+import { countStoredCiphertext } from './lib/field-encryption/ciphertext-probe';
 
 async function bootstrap() {
   initErrorTracking('api');
@@ -38,6 +46,8 @@ async function bootstrap() {
     }
   }
 
+  await initFieldEncryption({ countCiphertext: countStoredCiphertext, log: new Logger('FieldEncryption') });
+
   const app = await createApp();
 
   // `SwaggerModule.setup()` below mounts straight onto Express, bypassing every Nest `APP_GUARD` — see
@@ -57,6 +67,15 @@ async function bootstrap() {
 
     SwaggerModule.setup('api/docs', app, buildSwaggerDocument(app));
   }
+
+  // On SIGTERM, close queues, Redis and Prisma before exiting. entrypoint.sh sends it only after
+  // nginx has drained, so no request is still in flight by then.
+  app.enableShutdownHooks();
+  // A stop that hangs names the hook holding it, and no hook may hold it past
+  // SHUTDOWN_HOOK_TIMEOUT_MS, so the process exits on its own before entrypoint.sh's SIGKILL.
+  instrumentShutdownHooks(shutdownHookInstances(app.get(ModulesContainer)), {
+    limitMs: shutdownHookLimitFromEnv(),
+  });
 
   await app.listen(process.env.PORT || 3000);
 }

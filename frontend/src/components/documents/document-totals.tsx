@@ -22,6 +22,7 @@ import { commonLinesOf, deriveQuoteOptions, linesForOption } from "@/components/
 import { useCompany } from "@/hooks/queries"
 import { formatServerMessages } from "@/lib/server-message"
 import type { TaxRoundingMode } from "@/types/company"
+import { interfaceLocale } from "@/lib/interface-locale"
 
 /**
  * The LIVE totals (net, VAT breakdown, gross) of the document form currently mounted around this
@@ -326,7 +327,7 @@ function useCommonLineDescriptions(descriptor: DocumentTypeDescriptor): string[]
 
 const EMPTY_CURRENCY_PLACEHOLDER = "\u2014"
 
-/** `1234.50 EUR` - one formatter for every figure this module shows, so the header amount and the
+/** `€1,234.50` in English - one formatter for every figure this module shows, so the header amount and the
  *  totals block never round differently. */
 export function formatTotal(minor: number, currency?: string | null): string {
   return formatMinor(minor, currency || EMPTY_CURRENCY_PLACEHOLDER)
@@ -397,7 +398,10 @@ function TotalsRows({ totals, includesCommon }: { totals: ClientDocumentTotals; 
             <dt>
               {t("documents.totals.vat", {
                 rate: entry.ratePercent.toString(),
-                base: fromMinor(entry.baseMinor, currency).toFixed(decimals),
+                base: fromMinor(entry.baseMinor, currency).toLocaleString(interfaceLocale(), {
+                  minimumFractionDigits: decimals,
+                  maximumFractionDigits: decimals,
+                }),
               })}
             </dt>
             <dd className="amount">

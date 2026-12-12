@@ -3,6 +3,7 @@ import {
   SUGGESTED_UNIT_LABELS,
   SuggestedUnitCode,
 } from '../../formats/semantic/unit-code';
+import { TaxSystemKind } from '../../tax/types';
 import { RenderLanguage } from './supported-languages';
 
 /**
@@ -41,6 +42,18 @@ export interface PdfChromeStrings {
    *  strings incorrectly). Callers pass ALREADY-ESCAPED values (see `render-html.ts`), so this
    *  function only ever arranges its own trusted words around them. */
   vatOn(ratePercent: string, base: string): string;
+  /** "Sales tax {ratePercent}% on {base}", printed instead of `vatOn` when the seller's country levies
+   *  a sales tax rather than a VAT (its country file's `taxSystem.kind`, see `withTaxWording` below).
+   *  Same argument rules as `vatOn`. */
+  salesTaxOn(ratePercent: string, base: string): string;
+  /** The line-table column header printed instead of `lineColumnLabels.vatRate` in that same case. */
+  salesTaxRate: string;
+  /** Label of the payment-term line in the header ("Payment terms: Net 30"). */
+  paymentTerms: string;
+  /** A payment term of `days` calendar days after the issue date, `days` already formatted. */
+  netDays(days: string): string;
+  /** A payment term of zero days: the due date is the issue date. */
+  dueOnReceipt: string;
   total: string;
   yes: string;
   no: string;
@@ -178,6 +191,11 @@ const EN: PdfChromeStrings = {
   totals: 'Totals',
   net: 'Net',
   vatOn: (ratePercent, base) => `VAT ${ratePercent}% on ${base}`,
+  salesTaxOn: (ratePercent, base) => `Sales tax ${ratePercent}% on ${base}`,
+  salesTaxRate: 'Sales tax rate',
+  paymentTerms: 'Payment terms',
+  netDays: (days) => `Net ${days}`,
+  dueOnReceipt: 'Due on receipt',
   total: 'Total',
   yes: 'Yes',
   no: 'No',
@@ -213,6 +231,11 @@ const FR: PdfChromeStrings = {
   totals: 'Totaux',
   net: 'Net',
   vatOn: (ratePercent, base) => `TVA ${ratePercent}% sur ${base}`,
+  salesTaxOn: (ratePercent, base) => `Taxe de vente ${ratePercent}% sur ${base}`,
+  salesTaxRate: 'Taux de taxe de vente',
+  paymentTerms: 'Conditions de paiement',
+  netDays: (days) => `Net ${days} jours`,
+  dueOnReceipt: 'Payable à réception',
   total: 'Total',
   yes: 'Oui',
   no: 'Non',
@@ -263,6 +286,11 @@ const IT: PdfChromeStrings = {
   totals: 'Totali',
   net: 'Netto',
   vatOn: (ratePercent, base) => `IVA ${ratePercent}% su ${base}`,
+  salesTaxOn: (ratePercent, base) => `Imposta sulle vendite ${ratePercent}% su ${base}`,
+  salesTaxRate: 'Aliquota imposta sulle vendite',
+  paymentTerms: 'Termini di pagamento',
+  netDays: (days) => `${days} giorni netti`,
+  dueOnReceipt: 'Pagamento alla ricezione',
   total: 'Totale',
   yes: 'Sì',
   no: 'No',
@@ -313,6 +341,11 @@ const PL: PdfChromeStrings = {
   totals: 'Podsumowanie',
   net: 'Netto',
   vatOn: (ratePercent, base) => `VAT ${ratePercent}% od ${base}`,
+  salesTaxOn: (ratePercent, base) => `Podatek od sprzedaży ${ratePercent}% od ${base}`,
+  salesTaxRate: 'Stawka podatku od sprzedaży',
+  paymentTerms: 'Termin płatności',
+  netDays: (days) => `${days} dni netto`,
+  dueOnReceipt: 'Płatne przy odbiorze',
   total: 'Razem',
   yes: 'Tak',
   no: 'Nie',
@@ -363,6 +396,11 @@ const DE: PdfChromeStrings = {
   totals: 'Summe',
   net: 'Netto',
   vatOn: (ratePercent, base) => `USt. ${ratePercent}% auf ${base}`,
+  salesTaxOn: (ratePercent, base) => `Verkaufssteuer ${ratePercent}% auf ${base}`,
+  salesTaxRate: 'Verkaufssteuersatz',
+  paymentTerms: 'Zahlungsbedingungen',
+  netDays: (days) => `${days} Tage netto`,
+  dueOnReceipt: 'Zahlbar bei Erhalt',
   total: 'Gesamt',
   yes: 'Ja',
   no: 'Nein',
@@ -413,6 +451,11 @@ const PT: PdfChromeStrings = {
   totals: 'Totais',
   net: 'Líquido',
   vatOn: (ratePercent, base) => `IVA ${ratePercent}% sobre ${base}`,
+  salesTaxOn: (ratePercent, base) => `Imposto sobre vendas ${ratePercent}% sobre ${base}`,
+  salesTaxRate: 'Taxa do imposto sobre vendas',
+  paymentTerms: 'Condições de pagamento',
+  netDays: (days) => `${days} dias líquidos`,
+  dueOnReceipt: 'Pagamento na receção',
   total: 'Total',
   yes: 'Sim',
   no: 'Não',
@@ -467,6 +510,11 @@ const JA: PdfChromeStrings = {
   totals: '合計金額',
   net: '小計（税抜）',
   vatOn: (ratePercent, base) => `${ratePercent}%対象 ${base} の消費税`,
+  salesTaxOn: (ratePercent, base) => `${ratePercent}%対象 ${base} の売上税`,
+  salesTaxRate: '売上税率',
+  paymentTerms: '支払条件',
+  netDays: (days) => `請求日から${days}日以内`,
+  dueOnReceipt: '受領時払い',
   total: '合計（税込）',
   yes: 'はい',
   no: 'いいえ',
@@ -608,4 +656,22 @@ export function documentLabel(
 ): string {
   const entry = strings.documentLabels?.[fieldKey === undefined ? typeId : `${typeId}.${fieldKey}`];
   return entry && entry.en === label ? entry.text : label;
+}
+
+/**
+ * `strings` with the tax named the way the seller's country names it: a sales-tax country prints
+ * "Sales tax" where a VAT country prints "VAT", in the totals and in the line-table header. Any other
+ * kind, or none, returns `strings` unchanged. Applied once per render, so every place that reads
+ * `vatOn` or the `vatRate` header follows without knowing about tax kinds.
+ */
+export function withTaxWording(
+  strings: PdfChromeStrings,
+  taxKind: TaxSystemKind | undefined,
+): PdfChromeStrings {
+  if (taxKind !== 'SALES_TAX') return strings;
+  return {
+    ...strings,
+    vatOn: strings.salesTaxOn,
+    lineColumnLabels: { ...strings.lineColumnLabels, vatRate: strings.salesTaxRate },
+  };
 }

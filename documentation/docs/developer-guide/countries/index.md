@@ -7,8 +7,8 @@ keywords: [e-invoicing by country, country support, Invoicerr countries]
 
 # Country directory
 
-Invoicerr supports **seven countries**: Germany, France, Italy, Poland, Portugal, Algeria and Japan.
-"Supports" has a precise meaning here: those seven have data files in the per-country catalogues under
+Invoicerr supports **eight countries**: Germany, France, Italy, Poland, Portugal, Algeria, Japan and the United States.
+"Supports" has a precise meaning here: those eight have data files in the per-country catalogues under
 `backend/src/modules/documents/`, and those files are the only thing that makes a country work,
 because no business code in this repository ever asks "what country is this?".
 
@@ -25,6 +25,10 @@ source before it goes anywhere near a data file.
 
 ## Supported
 
+An instance can refuse any of these as a company's own country while keeping its data files, through
+the `DISABLED_SELLER_COUNTRIES` setting (see [Docker installation](../../user-guide/docker-installation.md#environment-variables)).
+Buyers established in a refused country stay invoiceable.
+
 Coverage is per mechanism, not a single yes or no. The [country compliance
 matrix](../country-support/index.md) is regenerated from the data files on every docs build, and it
 is the only page that can say which mechanism has a file today and which does not.
@@ -38,6 +42,10 @@ is the only page that can say which mechanism has a file today and which does no
 | [Portugal](./portugal.md) | [Portugal in the compliance matrix](../country-support/pt.md) |
 | [Algeria](./algeria.md) | [Algeria in the compliance matrix](../country-support/dz.md) |
 | [Japan](./japan.md) | [Japan in the compliance matrix](../country-support/jp.md) |
+| [United States](./united-states.md) | [United States in the compliance matrix](../country-support/us.md) |
+
+A seller established outside the EU that supplies services to EU consumers is covered by a company
+declaration rather than a country file: see [Non-Union One-Stop-Shop](./non-union-oss.md).
 
 ## Not supported
 
@@ -108,7 +116,6 @@ lists the catalogue files someone would have to write.
 | [Panama](./panama.md) | DGI |
 | [Paraguay](./paraguay.md) | SIFEN |
 | [Peru](./peru.md) | SUNAT |
-| [United States](./united-states.md) | — |
 | [Uruguay](./uruguay.md) | DGI |
 | [Venezuela](./venezuela.md) | SENIAT |
 

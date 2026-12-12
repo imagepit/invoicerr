@@ -2,7 +2,7 @@
   "base": {
     "repo": "invoicerr-app/invoicerr",
     "branch": "dev",
-    "commit": "dd16831fcce1abc39c2179924665b208218ad220"
+    "commit": "0333aa9ee27ee181184e8a5456be59df219706e1"
   },
   "modified": [
     {
@@ -582,6 +582,12 @@
       "reason": "画面の言語選択とブラウザー言語検出で日本語をbeta対応言語として公開する（PR #13）。"
     },
     {
+      "path": "frontend/src/lib/identifier-rows.ts",
+      "feature": "日本の登録番号検証",
+      "category": "挙動の変更",
+      "reason": "PR #11 の日本の登録番号検証を上流の共通関数への移設後も維持する。国コードを受け取り、専用のVAT構文検査がある国だけを免除する。"
+    },
+    {
       "path": "frontend/src/lib/reference/countries.ts",
       "feature": "日本語表示・ソース公開",
       "category": "挙動の変更",
@@ -782,6 +788,10 @@
     {
       "path": "frontend/src/components/documents/custom/expense-report-dialog.tsx",
       "feature": "経費精算書PDF / 精算書の姓名・出力日"
+    },
+    {
+      "path": "frontend/src/lib/identifier-rows.japan.spec.ts",
+      "feature": "日本の登録番号検証（PR #11 の上流同期回帰検査）"
     },
     {
       "path": "frontend/src/lib/person-name.spec.ts",

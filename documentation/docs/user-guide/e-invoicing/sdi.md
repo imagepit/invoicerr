@@ -110,7 +110,30 @@ When the client has none of them:
 - an Italian client gets `0000000`, and SDI makes the invoice available in the client's own reserved
   area on the Revenue Agency's portal;
 - a client established abroad gets `XXXXXXX`, the code SDI keeps for transmitting the data of an
-  invoice to a foreign buyer.
+  invoice to a foreign buyer. SDI accepts it only when the buyer is identified: by its VAT number, or
+  for a private person abroad by the tax identifier of its own country, entered on the client's page.
+  Invoicerr refuses to build the file when a foreign client has neither.
+
+---
+
+## Invoices to clients abroad (esterometro)
+
+An invoice to a business established outside Italy does not have to go through SDI to reach your
+client: you can send it by e-mail. Italian law still asks you to send the invoice data to SDI within
+12 days (the "esterometro"). Invoicerr does it for you:
+
+- if the invoice goes through your SDI channel, that delivery already counts;
+- if you send it by e-mail, Invoicerr also deposits a copy through your connected SDI channel (web
+  service or PEC), with the code `XXXXXXX` and your client's VAT number.
+
+The invoice's history shows the deposit, then SDI's receipt or rejection when it reaches your PEC
+mailbox. Your client must have a VAT number on file, and an SDI channel must be connected; otherwise
+the invoice shows that the declaration is blocked and why.
+
+:::info[What is not handled yet]
+Invoices to private individuals abroad, credit notes to foreign clients, and purchases from foreign
+suppliers are not sent to SDI by Invoicerr. Declare them yourself, or through your accountant.
+:::
 
 ---
 

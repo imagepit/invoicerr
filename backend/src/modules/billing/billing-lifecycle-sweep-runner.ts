@@ -6,13 +6,8 @@ import { runWithCompanyId } from '@/lib/request-context';
 import { CompanySubscription } from '../../../prisma/generated/prisma/client';
 import { buildBlockedZipWarningEmail, buildDeletionWarningEmail } from '@/mail/system-email-templates';
 import { mailT } from '@/mail/i18n';
-import {
-  BillingExportService,
-  ExportZipTimedOutError,
-  ExportZipTooLargeError,
-  exportZipAttachment,
-} from './export-zip.service';
-import { computeDueBillingWarnings, computeLifecycleTransition } from './lifecycle';
+import { BillingExportService, exportZipAttachment, isExportZipBoundError } from './export-zip.service';
+import { BLOCKED_DAYS, computeDueBillingWarnings, computeLifecycleTransition } from './lifecycle';
 import { listAdvanceableCompanySubscriptions } from './company-subscription.store';
 import { deleteCompanyPermanently } from './deletion';
 import { MailService } from '@/mail/mail.service';
@@ -180,14 +175,13 @@ export class BillingLifecycleSweepRunner {
       await this.mailService.sendForCompany(companyId, {
         to: owner.email,
         subject: t('dataExport.subject'),
-        text: t('billingZipExport.body'),
+        text: t('billingZipExport.body', { days: BLOCKED_DAYS }),
         attachments: [exportZipAttachment(zip)],
       });
       return true;
     } catch (error) {
       // Size/time bound errors are logged distinctly from transient mail or rendering outages.
-      const isBoundedFailure =
-        error instanceof ExportZipTooLargeError || error instanceof ExportZipTimedOutError;
+      const isBoundedFailure = isExportZipBoundError(error);
       this.logger.error(
         isBoundedFailure
           ? `Data export for company ${companyId} exceeded its size/time bound — retried next tick`

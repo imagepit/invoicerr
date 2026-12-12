@@ -12,7 +12,6 @@ import {
   MetricWidgetLink,
   ShortListWidget,
   TableWidget,
-  Widget,
   STATISTICS_TABLE_ROW_LIMIT,
   cappedTableWarning,
 } from './widgets';
@@ -247,5 +246,4 @@ export function registerQuoteContributions(registry: ContributionRegistry): void
 
 // Re-exported for tests that want to prove the arithmetic directly — same convention
 // invoice-contributions.ts's own bottom export follows.
-export type { Widget };
 export { quoteGrossTotal };

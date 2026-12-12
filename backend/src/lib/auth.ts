@@ -42,6 +42,7 @@ import {
   sendChangeEmailMail,
 } from '../modules/auth-extended/account-lifecycle';
 import { NO_FREE_SEAT_CODE, NoFreeSeatError, withSeatReservation } from '../modules/billing/seat-sync';
+import { consumeInvitationInTx } from '../modules/invitations/consume-invitation';
 import { MailService } from '../mail/mail.service';
 import { servedOverHttps } from './app-url-scheme';
 import { deleteOrphanedUserAfterSeatRefusal, isNoFreeSeatRefusal } from './seat-refusal-cleanup';
@@ -157,35 +158,12 @@ const markInvitationAsUsed = async (email: string, userId: string) => {
       // stack trace the moment this throws.
       if (!invitation) throw new Error('Pending invitation code not found');
 
-      // Marking the code used and attaching the new user to the company/role it was issued for happen
-      // in the SAME transaction as the seat reservation — a `NoFreeSeatError` (thrown before either
-      // write runs, see `withSeatReservation`'s own header) rolls the invitation's own `usedAt` back
-      // too, so a refused code stays valid to retry once a seat frees up rather than being burned for
-      // nothing. Upsert (not a plain create): re-using an invitation link for a user who somehow
-      // already belongs to that company stays the harmless no-op it always was (no capacity check, no
-      // desk reassignment either — see that same header).
-      //
-      // `updateMany` guarded on `usedAt: null`, never a plain `update` — the earlier `findUnique`
-      // above already read `usedAt: null`, but that read is OUTSIDE this transaction, so two concurrent
-      // sign-ups for the same still-unused code (or a concurrent `useInvitation` accepting the same
-      // link) would otherwise both pass the check and both write, minting two `UserCompany` rows for
-      // one nominative invitation. `withSeatReservation`'s own row lock only serializes concurrent
-      // reservations for the SAME company when billing is enabled (see that function's own header) —
-      // self-hosted mode runs with no lock at all, so the guarded `WHERE usedAt IS NULL` here is what
-      // actually makes consumption atomic in every mode, not merely a belt-and-suspenders check.
+      // Consumption, its seat-reservation rollback and its concurrency guard are
+      // `consumeInvitationInTx`'s (see its header), shared with `InvitationsService.useInvitation`.
       await withSeatReservation(invitation.companyId, userId, async (tx) => {
-        const { count } = await tx.invitationCode.updateMany({
-          where: { id: invitation.id, usedAt: null },
-          data: { usedAt: new Date(), usedById: userId },
-        });
-        if (count === 0) {
+        if (!(await consumeInvitationInTx(tx, invitation, userId))) {
           throw new Error('Pending invitation code has already been used');
         }
-        return tx.userCompany.upsert({
-          where: { userId_companyId: { userId, companyId: invitation.companyId } },
-          create: { userId, companyId: invitation.companyId, role: invitation.role },
-          update: {},
-        });
       });
     } catch (error) {
       await pendingSignupStore.deletePendingInvitationCode(email);
@@ -257,10 +235,10 @@ const userHookFunction = async (user, context) => {
   // lets a federated user be inserted at all; supplied values are never overwritten, so
   // email/password sign-up keeps exactly the names it posted. See `sso-policy.ts#deriveUserNames`.
   const names = deriveUserNames(data);
-  data['firstname'] = names.firstname;
-  data['lastname'] = names.lastname;
+  data.firstname = names.firstname;
+  data.lastname = names.lastname;
   if (names.name) {
-    data['name'] = names.name;
+    data.name = names.name;
   }
 
   // Best-effort account language, posted by `signUp.email` as a plain additional field (see the
@@ -268,7 +246,7 @@ const userHookFunction = async (user, context) => {
   // which is fine: `normalizeSignupLocale(undefined)` is `null`, the same "no preference yet" state a
   // federated account already starts in. See `signup-locale.ts`'s own header for why an unsupported
   // browser language is dropped here rather than rejected the way the preferences endpoint rejects one.
-  data['locale'] = normalizeSignupLocale(data['locale']);
+  data.locale = normalizeSignupLocale(data.locale);
 
   // What an IdP CLAIMS about an address it does not own is not proof that address was proven. Written
   // here, on the before-create hook, because it is the last point this process controls before
@@ -276,7 +254,7 @@ const userHookFunction = async (user, context) => {
   // `sso-policy.ts#signupMayAssertVerifiedEmail` for the full account of which provider may assert it
   // and why the column is worth defending).
   if (!signupMayAssertVerifiedEmail(context)) {
-    data['emailVerified'] = false;
+    data.emailVerified = false;
   }
 
   // A user arriving through their own company's IdP has no invitation and must not be asked for one:
@@ -475,7 +453,7 @@ export const auth = betterAuth({
       // below) — is not part of better-auth's own typed `User` shape, so it is read the same way
       // `userHookFunction` above reads it: bracket notation on the loosely-typed hook object, never a
       // cast to a concrete interface that does not actually declare this field.
-      const language = (user as Record<string, unknown>)['locale'] as string | null | undefined;
+      const language = (user as Record<string, unknown>).locale as string | null | undefined;
       await sendChangeEmailMail(mailService, { newEmail: user.email, url, appUrl: appOrigin(), language });
     },
   },

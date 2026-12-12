@@ -1,5 +1,3 @@
-"use client"
-
 import { AlertTriangle, CheckCircle2, Info, Radio, Search } from "lucide-react"
 import type { TFunction } from "i18next"
 import { type ReactNode, useMemo, useState } from "react"
@@ -53,6 +51,7 @@ function channelHasHomeElsewhere(channel: LegalChannelStatus): boolean {
 const DECLARATION_LABEL_DEFAULTS: Record<string, string> = {
   "pt-at": "Portuguese Tax Authority (AT)",
   "fr-pa": "French accredited platform (PA)",
+  sdi: "Italian exchange system (SdI)",
 }
 
 /** One (operator, offering) pair for a given legal channel - the level-2 row. */

@@ -330,10 +330,18 @@ describe('CompanyService - the company profile its country asks for', () => {
       });
 
       const attributes = (await service.getCompanyInfo(companyId))?.companyProfileAttributes ?? [];
-      expect(attributes.map((attribute) => attribute.key)).toEqual(['ecSalesListPeriod']);
-      expect(attributes[0].values.map((value) => value.value)).toEqual(['MONTHLY', 'QUARTERLY', 'ANNUAL']);
-      expect(attributes[0].askedWhen).toBeUndefined();
-      expect(attributes[0].derived).toBeUndefined();
+      // `vatRegime` is never asked: it follows from the small-business exemption setting (section 19
+      // UStG), which takes a small business out of the EC sales list.
+      expect(attributes.map((attribute) => attribute.key)).toEqual(['ecSalesListPeriod', 'vatRegime']);
+      const asked = attributes.filter((attribute) => attribute.derived === undefined);
+      expect(asked.map((attribute) => attribute.key)).toEqual(['ecSalesListPeriod']);
+      expect(asked[0].values.map((value) => value.value)).toEqual(['MONTHLY', 'QUARTERLY', 'ANNUAL']);
+      expect(asked[0].askedWhen).toBeUndefined();
+      expect(attributes[1].derived).toEqual({
+        source: 'exemptVat',
+        whenTrue: 'SMALL_BUSINESS',
+        whenFalse: 'REGULAR',
+      });
     });
   });
 
@@ -482,6 +490,123 @@ describe('CompanyService#createCompany - the document template of a new company'
     } finally {
       if (companyId) await prisma.company.delete({ where: { id: companyId } }).catch(() => undefined);
       await prisma.user.delete({ where: { id: owner.id } }).catch(() => undefined);
+    }
+  });
+});
+
+describe('CompanyService - seller countries disabled on this instance', () => {
+  const service = new CompanyService(fakeWebhookDispatcher);
+  const original = process.env.DISABLED_SELLER_COUNTRIES;
+
+  afterEach(() => {
+    if (original === undefined) delete process.env.DISABLED_SELLER_COUNTRIES;
+    else process.env.DISABLED_SELLER_COUNTRIES = original;
+  });
+
+  async function createOwner() {
+    return prisma.user.create({
+      data: {
+        id: randomUUID(),
+        firstname: 'Seller',
+        lastname: 'Owner',
+        email: `company-service-spec-seller-${Date.now()}-${Math.random()}@example.com`,
+      },
+    });
+  }
+
+  async function expectSellerCountryRefusal(promise: Promise<unknown>) {
+    let thrown: unknown;
+    try {
+      await promise;
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toBeInstanceOf(BadRequestException);
+    expect((thrown as BadRequestException).getResponse()).toMatchObject({ code: 'SELLER_COUNTRY_DISABLED' });
+  }
+
+  it('creates a company in a country when the setting is unset', async () => {
+    delete process.env.DISABLED_SELLER_COUNTRIES;
+    const owner = await createOwner();
+    let companyId: string | undefined;
+    try {
+      const company = await service.createCompany(owner.id, {
+        name: 'Unset Setting Co',
+        country: 'Portugal',
+        countryCode: 'PT',
+      } as never);
+      companyId = company.id;
+      expect(company.countryCode).toBe('PT');
+    } finally {
+      if (companyId) await prisma.company.delete({ where: { id: companyId } }).catch(() => undefined);
+      await prisma.user.delete({ where: { id: owner.id } }).catch(() => undefined);
+    }
+  });
+
+  it('refuses to create a company in a listed country, before any row is written', async () => {
+    process.env.DISABLED_SELLER_COUNTRIES = 'PT';
+    const owner = await createOwner();
+    try {
+      await expectSellerCountryRefusal(
+        service.createCompany(owner.id, {
+          name: 'Refused Co',
+          country: 'Portugal',
+          countryCode: 'PT',
+        } as never),
+      );
+      expect(await prisma.userCompany.count({ where: { userId: owner.id } })).toBe(0);
+    } finally {
+      await prisma.user.delete({ where: { id: owner.id } }).catch(() => undefined);
+    }
+  });
+
+  it('refuses it too when only the country name is given', async () => {
+    process.env.DISABLED_SELLER_COUNTRIES = 'PT';
+    const owner = await createOwner();
+    try {
+      await expectSellerCountryRefusal(
+        service.createCompany(owner.id, { name: 'Refused By Name Co', country: 'Portugal' } as never),
+      );
+    } finally {
+      await prisma.user.delete({ where: { id: owner.id } }).catch(() => undefined);
+    }
+  });
+
+  it('refuses moving an existing company to a listed country', async () => {
+    process.env.DISABLED_SELLER_COUNTRIES = 'PT';
+    const company = await createTestCompany();
+    try {
+      await expectSellerCountryRefusal(
+        service.editCompanyInfo(company.id, { country: 'Portugal', countryCode: 'PT' } as never),
+      );
+      const stored = await prisma.company.findUnique({ where: { id: company.id } });
+      expect(stored?.countryCode).toBe('FR');
+    } finally {
+      await prisma.company.delete({ where: { id: company.id } }).catch(() => undefined);
+    }
+  });
+
+  it('lets a company already established in a listed country keep editing its other settings', async () => {
+    delete process.env.DISABLED_SELLER_COUNTRIES;
+    const company = await prisma.company.create({
+      data: {
+        name: 'Already There Co',
+        foundedAt: new Date('2020-01-01'),
+        address: '1 Rua de Teste',
+        postalCode: '1000-001',
+        city: 'Lisboa',
+        country: 'Portugal',
+        countryCode: 'PT',
+        phone: '+351210000000',
+        email: `company-service-spec-pt-${Date.now()}-${Math.random()}@example.com`,
+      },
+    });
+    process.env.DISABLED_SELLER_COUNTRIES = 'PT';
+    try {
+      const updated = await service.editCompanyInfo(company.id, { name: 'Renamed There Co' } as never);
+      expect(updated.name).toBe('Renamed There Co');
+    } finally {
+      await prisma.company.delete({ where: { id: company.id } }).catch(() => undefined);
     }
   });
 });

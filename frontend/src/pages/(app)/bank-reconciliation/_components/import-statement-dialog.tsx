@@ -26,6 +26,7 @@ import type {
   CsvDecimalSeparator,
   ImportBankStatementResult,
 } from "@/types/bank-reconciliation"
+import { formatDate } from "@/lib/format"
 
 /** Client-side mirror of the backend's own `detectCsvDelimiter`/header split/row split
  *  (`parse-csv.ts`) — used ONLY to drive this dialog's own screens (the mapping form's dropdowns, the
@@ -246,8 +247,9 @@ function buildOfxPreview(text: string, currency: string): PreviewResult {
   return { lines, errorCount, totalMinor: lines.reduce((sum, line) => sum + (line.amountMinor ?? 0), 0) }
 }
 
-const DATE_FORMATS = ["YYYY-MM-DD", "DD/MM/YYYY", "MM/DD/YYYY"] as const
-const DECIMAL_SEPARATORS = [".", ","] as const
+// Tied to the shared types: a value the backend does not accept fails the typecheck here.
+const DATE_FORMATS = ["YYYY-MM-DD", "DD/MM/YYYY", "MM/DD/YYYY"] as const satisfies readonly CsvDateFormat[]
+const DECIMAL_SEPARATORS = [".", ","] as const satisfies readonly CsvDecimalSeparator[]
 const NO_REFERENCE_COLUMN = "__none__"
 
 interface ImportFormValues {
@@ -598,7 +600,7 @@ function PreviewStep({ currency, preview }: { currency: string; preview: Preview
             {preview.lines.map((line, index) => (
               <TableRow key={line.key} data-cy={`bank-reconciliation-import-preview-row-${index}`}>
                 <TableCell dir="ltr" className="tabular-nums whitespace-nowrap">
-                  {line.date?.toLocaleDateString()}
+                  {line.date ? formatDate(line.date) : null}
                 </TableCell>
                 <TableCell className="max-w-xs truncate" title={line.label}>
                   {line.label}
@@ -639,7 +641,7 @@ function PreviewStep({ currency, preview }: { currency: string; preview: Preview
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm tabular-nums text-muted-foreground">
-                {line.date?.toLocaleDateString()}
+                {line.date ? formatDate(line.date) : null}
               </span>
               <span
                 className={cn(

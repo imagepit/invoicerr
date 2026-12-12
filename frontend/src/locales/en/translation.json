@@ -2211,7 +2211,8 @@
         "superseded": "Your previous format {{pattern}} can break a rule of this country ({{reasons}}), so this format applies from the next number. Numbering continues without reset.",
         "provenance": {
           "legal": "source read {{date}}",
-          "unverified": "source not yet confirmed"
+          "unverified": "source not yet confirmed",
+          "unregulated": "no rule in this country"
         },
         "reset": {
           "yearly": "Restarts every year",
@@ -2237,6 +2238,14 @@
             "options": {
               "MEMBER": "Member of an assujetti unique",
               "NOT_MEMBER": "Not a member"
+            }
+          },
+          "profession": {
+            "label": "Health professional",
+            "help": "Whether this company invoices health services to private patients as a health professional (doctor, dentist, pharmacist, physiotherapist, or any other provider of health services). Italian law forbids sending those invoices through the SdI, so they are not refused for lack of an SdI channel. A company that has not answered is treated as not a health professional.",
+            "options": {
+              "HEALTH": "Health professional",
+              "OTHER": "Not a health professional"
             }
           }
         }
@@ -2934,6 +2943,10 @@
         "fr-pa": {
           "explanation": "Your sales to private individuals, and the payments you receive when VAT is due on payment, must be reported to the tax administration through your accredited platform (e-reporting). When this applies to you depends on your company size, set in your company settings. (CGI art. 290 and 290 A)",
           "label": "French accredited platform (PA)"
+        },
+        "sdi": {
+          "explanation": "Each invoice to a business established outside Italy must also reach the SdI (the \"esterometro\"). Sent through SdI, it is declared by that delivery. Sent by e-mail, a copy is deposited for you through your connected SdI channel. (D.Lgs. 127/2015 art. 1 c. 3-bis)",
+          "label": "Italian exchange system (SdI)"
         },
         "pdp": {
           "explanation": "For an invoice to another business established in France, the accredited platform that delivers it also passes its data to the tax administration: you have nothing more to declare. (CGI art. 289 E)",
@@ -6103,7 +6116,10 @@
         "buyerVatNotChecked": "Buyer VAT number \"{{vatNumber}}\" has no stored verification verdict yet, so this buyer is treated as B2C until it is verified, never a silent B2B.",
         "supplyTypeMissing": "Line {{line}} has no declared supply type (goods/services), so it is treated as SERVICES for cross-border VAT purposes; declare it explicitly if this line is actually a delivery of goods.",
         "rateNotInCatalog": "Line {{line}}'s chosen VAT rate (\"{{rate}}\") is not one of {{country}}'s known VAT rates, so this cross-border B2C line is taxed in {{country}}, at {{country}}'s own standard rate instead, since there is no known rate on this invoice to honour.",
+        "salesTaxStateRateApplied": "No sales tax rate was typed on some lines, so the base sales tax rate of {{state}} ({{rate}}%) was applied to them. County, city and district taxes are not included: type the combined rate on each line if the customer's address has local sales tax.",
+        "salesTaxBuyerStateMissing": "No sales tax rate was typed on some lines and this client has no state, so no state rate could be applied and those lines carry no sales tax. Set the client's state, or type the rate on each line.",
         "ossStandardRate": "This invoice is an intra-Community distance sale taxed in {{country}} (EU One-Stop-Shop, Directive 2006/112/EC art. 33(a)), so {{country}}'s STANDARD VAT rate ({{rate}}%) was applied. {{country}}'s own reduced rates are not modelled here and an invoice line carries nothing that says which products they cover. Check the destination rate yourself if what you are selling is reduced-rated there, or this invoice over-charges the customer.",
+        "nonUnionOssStandardRate": "This invoice has services to a consumer in {{country}}, taxed there under the non-Union One-Stop-Shop scheme (Directive 2006/112/EC art. 58 and 359), with no VAT rate on the line, so {{country}}'s STANDARD VAT rate ({{rate}}%) was applied. Set the rate on the line if the service is reduced-rated in {{country}}, or this invoice over-charges the customer.",
         "exemptCountryUnsupported": "This company is covered by the small-business VAT exemption, but no VAT/GST tax system is known for its own country ({{country}}) in this catalog, so this invoice was left at the rate the user chose, since a small-business VAT exemption is not something this catalog can safely apply for a country with an unknown or non-VAT tax system, guessed either way."
       },
       "totals": {
@@ -6145,6 +6161,37 @@
   "declarations": {
     "description": "Tax-authority declarations Invoicerr filed for you. One row per attempt, most recent first.",
     "help": "Invoicerr files each declaration automatically, at the point the country requires: for example when a document is issued, or when it is sent.",
+    "tabs": {
+      "events": "Filed declarations",
+      "periods": "Periods"
+    },
+    "periods": {
+      "empty": "No period to declare yet.",
+      "table": {
+        "period": "Period",
+        "authority": "Authority",
+        "documents": "Documents",
+        "due": "Due",
+        "status": "Status",
+        "version": "Version"
+      },
+      "status": {
+        "due": "Due",
+        "overdue": "Overdue",
+        "exported": "Exported",
+        "changed": "Changed since export",
+        "filed": "Filed"
+      },
+      "actions": {
+        "export": "Export",
+        "exportAgain": "Export again",
+        "markFiled": "Mark as filed"
+      },
+      "messages": {
+        "exported": "Period exported.",
+        "filed": "Period marked as filed."
+      }
+    },
     "filters": {
       "allStatuses": "All statuses"
     },

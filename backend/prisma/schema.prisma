@@ -320,6 +320,19 @@ model Company {
   // that is not exactly one of the two values as "not declared" — the enum would buy a second,
   // migration-bound source of truth for a set that is closed by the Directive, not by us.
   distanceSalesRegime String?
+
+  // The Member State of identification this seller chose when it registered for the non-Union
+  // One-Stop-Shop scheme (Directive 2006/112/EC art. 358a to 369k): the special scheme for a taxable
+  // person NOT established in the Union that supplies services to consumers in a Member State. NULL
+  // means "not registered". A non-NULL value is the seller's own DECLARATION, never derived from its
+  // country: being established in a given country does not register anyone for anything. Read by
+  // documents/tax/tax-engine.ts, which then taxes a B2C service to a consumer in that union at the
+  // consumer's Member State VAT (art. 58 for electronically supplied services) instead of treating the
+  // sale as an export. The OSS identification number itself is a company identifier (scheme OSS_ID),
+  // not this column. Plain `String?` read back through ONE parser
+  // (documents/tax/resolve-invoice-tax.ts#parseNonUnionOssMemberState), same reasoning as
+  // `distanceSalesRegime` above.
+  nonUnionOssMemberState String?
   address             String
   addressLine2        String? // Second line for address (apartment, suite, etc.)
   postalCode          String
@@ -584,6 +597,7 @@ model Company {
   paymentLedgerArchives   PaymentLedgerArchive[]
   documentArchives        DocumentArchive[]
   documentAuthorityEvents DocumentAuthorityEvent[]
+  periodDeclarations      PeriodDeclaration[]
   documentDownloadTokens  DocumentDownloadToken[]
   documentReminders       DocumentReminder[]
   currencyRates           CurrencyRate[]
@@ -3871,4 +3885,30 @@ model ErrorTrackingConsent {
 
   @@index([userId, decidedAt])
   @@map("error_tracking_consent")
+}
+
+// One EXPORT of a period declaration (an aggregated, per-period summary the user files with an
+// authority from a file this app builds): one row per (company, obligation, period, version). Only
+// `exported` and `filed` are stored; "due", "overdue" and "changed since export" are computed on read
+// from the obligation's own timing and `sourceHash`, the fingerprint of the documents the export was
+// built from. A re-export after a change, or after filing, adds the next version; earlier versions stay.
+model PeriodDeclaration {
+  id           String   @id @default(cuid())
+  company      Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  companyId    String
+  // The reporting obligation's id inside its country file, and the export channel id (the format) used.
+  obligationId String
+  channelId    String
+  // `YYYY-MM`, `YYYY-Qn` or `YYYY`, following the obligation's own period.
+  periodKey    String
+  version      Int
+  // 'exported' | 'filed'
+  status       String
+  sourceHash   String
+  rowCount     Int
+  filename     String
+  exportedAt   DateTime @default(now())
+  filedAt      DateTime?
+
+  @@unique([companyId, obligationId, periodKey, version])
 }

@@ -92,6 +92,19 @@ export type SuperPdpStatusCreate =
 
 // --- SuperPDP proprietary types ---
 
+/**
+ * One `details[].reported_data` entry of `POST /v1.beta/invoice_events` (MDG-43), the field the
+ * published OpenAPI keeps current where `amounts` is deprecated. A payment status reports one entry
+ * per VAT rate: `type_code` qualifies the amount, `value_percent` carries the rate.
+ */
+export interface SuperPdpReportedData {
+  type_code: string;
+  amount: string;
+  currency_code: string;
+  value_percent: string;
+  date: string;
+}
+
 /** One lifecycle event as superpdp actually returns it. */
 export interface SuperPdpInvoiceEvent {
   id?: number;
@@ -192,6 +205,65 @@ export interface SuperPdpB2cPaymentInput {
 export interface SuperPdpB2cPayment extends SuperPdpB2cPaymentInput {
   id: number;
   invoice_event_id?: number;
+  ppf_ereporting_id?: number;
+}
+
+/** A party of an international B2B declaration, per the published `b2bint_contact` schema. */
+export interface SuperPdpB2bIntContact {
+  country: string;
+  tax_registration_id?: string;
+  company_id?: string;
+  company_id_scheme_id?: string;
+}
+
+/** One VAT subtotal of an international B2B declaration (`b2bint_tax_subtotal`). */
+export interface SuperPdpB2bIntTaxSubtotal {
+  taxable_amount: string;
+  tax_amount: string;
+  tax_category: { code?: string; percent?: string; exemption_reason?: string };
+}
+
+/**
+ * The writable part of the published `b2bint_invoice` schema (OpenAPI 1.42.0.beta): the data of one
+ * invoice issued to, or received from, a business established abroad. `id` and `invoice_id` are
+ * read-only and never sent.
+ */
+export interface SuperPdpB2bIntInvoiceInput {
+  direction: 'in' | 'out';
+  number: string;
+  issue_date: string;
+  /** UNTDID 1001 (380 invoice, 381 credit note). */
+  type_code: string;
+  /** UNTDID 2005 code of the VAT point (3 issue date, 35 delivery, 432 payment). */
+  tax_due_date_type_code: string;
+  currency_code?: string;
+  notes: { subject?: string; content?: string }[];
+  /** `id` is the invoicing frame (BT-23), `type_id` the specification identifier. */
+  business_process: { id: string; type_id: string };
+  seller: SuperPdpB2bIntContact;
+  buyer: SuperPdpB2bIntContact;
+  total: { currency_code?: string; tax_exclusive_amount?: string; tax_amount: string };
+  tax_subtotals: SuperPdpB2bIntTaxSubtotal[];
+  references?: { ref_id: string; issue_date?: string }[];
+}
+
+export interface SuperPdpB2bIntInvoice extends SuperPdpB2bIntInvoiceInput {
+  id: number;
+  invoice_id?: number;
+  ppf_ereporting_id?: number;
+}
+
+/** The published `create_b2bint_payment` schema: one payment of an international B2B invoice. */
+export interface SuperPdpB2bIntPaymentInput {
+  invoice_number: string;
+  issue_date: string;
+  payment_date: string;
+  role_code: 'BY' | 'SE';
+  subtotals: { amount: string; currency_code?: string; tax_percent: string }[];
+}
+
+export interface SuperPdpB2bIntPayment extends SuperPdpB2bIntPaymentInput {
+  id: number;
   ppf_ereporting_id?: number;
 }
 
@@ -642,6 +714,30 @@ export class SuperPdpClient {
     return response.data ?? [];
   }
 
+  async createB2bIntInvoices(invoices: SuperPdpB2bIntInvoiceInput[]): Promise<SuperPdpB2bIntInvoice[]> {
+    const response = await this.request<{ data?: SuperPdpB2bIntInvoice[] }>(
+      'POST',
+      '/v1.beta/b2bint_invoices',
+      {
+        body: { data: invoices },
+        retry: false,
+      },
+    );
+    return response.data ?? [];
+  }
+
+  async createB2bIntPayments(payments: SuperPdpB2bIntPaymentInput[]): Promise<SuperPdpB2bIntPayment[]> {
+    const response = await this.request<{ data?: SuperPdpB2bIntPayment[] }>(
+      'POST',
+      '/v1.beta/b2bint_payments',
+      {
+        body: { data: payments },
+        retry: false,
+      },
+    );
+    return response.data ?? [];
+  }
+
   // -----------------------------------------------------------------------
   // SuperPDP French Directory (annuaire routing)
   // -----------------------------------------------------------------------
@@ -745,17 +841,16 @@ export class SuperPdpClient {
     invoiceId: number,
     code: SuperPdpStatusCreate,
     refusal?: { reasonCode: string; motivation?: string },
-  ): Promise<void> {
+    reportedData?: SuperPdpReportedData[],
+  ): Promise<SuperPdpInvoiceEvent> {
     const motivation = refusal?.motivation?.trim();
-    const details = refusal
-      ? [
-          {
-            reason: refusal.reasonCode,
-            ...(motivation ? { notes: [{ contents: [{ content: motivation }] }] } : {}),
-          },
-        ]
-      : undefined;
-    await this.request<unknown>('POST', '/v1.beta/invoice_events', {
+    const detail = {
+      ...(refusal ? { reason: refusal.reasonCode } : {}),
+      ...(motivation ? { notes: [{ contents: [{ content: motivation }] }] } : {}),
+      ...(reportedData && reportedData.length > 0 ? { reported_data: reportedData } : {}),
+    };
+    const details = Object.keys(detail).length > 0 ? [detail] : undefined;
+    return this.request<SuperPdpInvoiceEvent>('POST', '/v1.beta/invoice_events', {
       body: {
         invoice_id: invoiceId,
         status_code: code,

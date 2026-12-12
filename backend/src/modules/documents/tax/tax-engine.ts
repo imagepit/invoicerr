@@ -30,6 +30,13 @@
  *    full, the branch itself for what each value does, and `resolve-invoice-tax.ts` for the named block
  *    that refuses to run this branch at all on a seller who has declared nothing. `ossDestinationVat`
  *    below is untouched, including the rate it can and cannot resolve (see its own comment).
+ * 3. A seller established OUTSIDE the European Union that declared a non-Union One-Stop-Shop
+ *    registration (`PartyTaxProfile.nonUnionOssMemberState`, Directive 2006/112/EC art. 358a to 369k)
+ *    charges a consumer in the Union the VAT of the consumer's Member State on a service
+ *    (`nonUnionOssVat` below). The reference sent every sale by a seller with no VAT system down
+ *    `salesTax`, which answers "out of scope, the buyer self-assesses": wrong for a consumer, who
+ *    self-assesses nothing, and wrong for a seller who registered precisely to collect that VAT. The
+ *    branch is keyed on the declaration and the two tax unions, never on a country code.
  */
 import {
   DocumentLine,
@@ -44,7 +51,7 @@ import {
   SalesTaxSystemSpec,
   VatSystemSpec,
 } from './types';
-import { TaxUnion, VatValidator, taxUnionOf } from './classification';
+import { NON_UNION_OSS_TAX_UNION, TaxUnion, VatValidator, taxUnionOf } from './classification';
 import { LocalizableSituation } from './localized-mentions';
 import { defaultComposedCountryCatalog } from '../countries/registry';
 
@@ -74,6 +81,14 @@ const MENTION = {
   usNoNexus: {
     code: 'US_NO_NEXUS',
     text: 'No sales tax collected — no nexus in destination state (buyer may owe use tax)',
+  },
+  salesTaxExempt: {
+    code: 'SALES_TAX_EXEMPT',
+    text: 'Exempt from sales tax: exemption certificate',
+  },
+  salesTaxNonTaxable: {
+    code: 'SALES_TAX_NON_TAXABLE',
+    text: 'Not subject to sales tax',
   },
 } as const;
 
@@ -117,8 +132,14 @@ export function determineLineTax(
   const sUnion = taxUnionOf(sCountry);
   const inSameUnion = !!sUnion && sUnion === taxUnionOf(bCountry);
 
+  // Before the supplier's own tax system is consulted at all: a seller outside the Union registered
+  // for the non-Union OSS scheme owes the consumer's Member State VAT whatever its home system is.
+  if (isNonUnionOssSupply(supplier, buyer, line.supplyType)) {
+    return nonUnionOssVat(line, bCountry, buyerProfile);
+  }
+
   // 0. Supplier has no VAT system.
-  if (sys.kind === 'SALES_TAX') return salesTax(supplier, buyer, sys, buyerProfile);
+  if (sys.kind === 'SALES_TAX') return salesTax(supplier, buyer, line, sys, buyerProfile);
   if (sys.kind === 'NONE') {
     return treatment(
       {
@@ -302,6 +323,70 @@ function domesticCategoryFor(rate: number, sys: VatSystemSpec): TaxCategoryCode 
   return sys.hasDomesticZeroRate === false ? 'E' : 'Z';
 }
 
+/**
+ * Whether a line is a supply the seller declares under the non-Union One-Stop-Shop scheme: Directive
+ * 2006/112/EC art. 358a(1) defines a "taxable person not established within the Community" as one
+ * "who has not established his business in the territory of the Community and who has no fixed
+ * establishment there", and art. 359 lets him use the scheme "for all such supplies" of services to a
+ * non-taxable person within the Community. So all four conditions, every one of them a fact rather
+ * than a country:
+ *  - the seller DECLARED a Member State of identification (art. 362), in the scheme's own union;
+ *  - the seller is established outside that union;
+ *  - the buyer is in that union and is a consumer (B2C): a buyer with a validated VAT number is a
+ *    taxable person, outside the scheme, and keeps the reverse-charge treatment of `salesTax`;
+ *  - the line is a service. Goods are not this scheme: a distance sale of goods imported from outside
+ *    the Union is the import scheme (art. 369l onwards), not modelled here, so a GOODS line keeps the
+ *    export treatment.
+ * A service whose place of supply the Directive puts outside the Union (art. 45, a non-digital service
+ * from a seller established outside it) is not reported under the scheme either. Telling it apart
+ * needs the nature of the service, which an invoice line does not carry: a seller that declared the
+ * registration is taken to invoice consumers in the Union for services it reports there, and the
+ * caller states each line's rate (see `resolve-invoice-tax.ts`).
+ */
+export function isNonUnionOssSupply(
+  supplier: PartyTaxProfile,
+  buyer: PartyTaxProfile,
+  supplyType: DocumentLine['supplyType'],
+): boolean {
+  const identification = supplier.nonUnionOssMemberState?.toUpperCase();
+  if (!identification || taxUnionOf(identification) !== NON_UNION_OSS_TAX_UNION) return false;
+  if (taxUnionOf(supplier.countryCode.toUpperCase()) === NON_UNION_OSS_TAX_UNION) return false;
+  if (taxUnionOf(buyer.countryCode.toUpperCase()) !== NON_UNION_OSS_TAX_UNION) return false;
+  return buyer.role === 'B2C' && supplyType !== 'GOODS';
+}
+
+/**
+ * The consumer's Member State VAT on a non-Union OSS supply: art. 58 puts the place of supply of an
+ * electronically supplied service to a non-taxable person "where that person is established, has his
+ * permanent address or usually resides", and art. 369 requires the return to state "the VAT rate"
+ * of that Member State. The rate is the line's own `taxRateHint` (the caller's rate, already checked
+ * against the destination's catalog by `resolve-invoice-tax.ts`), else the destination's standard
+ * rate. No mention: the scheme prescribes none, and the seller's OSS identification number is a
+ * party identifier, not a note. A rate of 0 with no destination system to say otherwise is category
+ * Z, the only zero category that charges nothing without claiming an exemption.
+ */
+function nonUnionOssVat(
+  line: DocumentLine,
+  destination: string,
+  buyerProfile?: CountryTaxSystemProfile,
+): TaxTreatment {
+  const dest = buyerProfile?.taxSystem;
+  const destVat = dest && dest.kind !== 'SALES_TAX' && dest.kind !== 'NONE' ? dest : undefined;
+  const rate = line.taxRateHint ?? destVat?.standardRate ?? 0;
+  return treatment(
+    {
+      taxSystem: destVat?.kind ?? 'VAT',
+      name: 'VAT (OSS)',
+      category: rate > 0 ? 'S' : 'Z',
+      rate,
+      jurisdiction: destination,
+    },
+    false,
+    ['OSS'],
+    [],
+  );
+}
+
 function ossDestinationVat(
   sys: VatSystemSpec,
   destination: string,
@@ -335,6 +420,7 @@ function ossDestinationVat(
 function salesTax(
   supplier: PartyTaxProfile,
   buyer: PartyTaxProfile,
+  line: DocumentLine,
   sys: SalesTaxSystemSpec,
   buyerProfile?: CountryTaxSystemProfile,
 ): TaxTreatment {
@@ -361,10 +447,58 @@ function salesTax(
     );
   }
 
-  // Domestic US: destination-based; collect only where the seller has nexus.
-  const state = (buyer.address?.subdivision ?? '').toUpperCase();
-  const hasNexus = !!sys.nexusSubdivisions?.map((s) => s.toUpperCase()).includes(state);
-  if (!state || !hasNexus) {
+  // Domestic: destination-based, keyed on the buyer's state.
+  const state = (buyer.address?.subdivision ?? '').trim().toUpperCase();
+  const subdivision = state || undefined;
+  const salesTaxName = state ? `Sales Tax (${state})` : 'Sales Tax';
+
+  // An exemption or resale certificate on file exempts the whole sale; the number is the evidence.
+  const certificate = buyer.taxExemptionCertificate?.trim();
+  if (certificate) {
+    const text = `${MENTION.salesTaxExempt.text} ${certificate}`;
+    return treatment(
+      {
+        taxSystem: 'SALES_TAX',
+        name: salesTaxName,
+        category: 'E',
+        rate: 0,
+        jurisdiction: bCountry,
+        subdivision,
+        reason: text,
+      },
+      false,
+      [],
+      [{ code: MENTION.salesTaxExempt.code, text }],
+    );
+  }
+
+  // A rate typed on the line wins: it is the seller's combined state and local rate, or 0 for a
+  // non-taxable item. Nexus and local rates are the seller's own facts, never guessed here.
+  if (line.taxRateHint !== undefined) {
+    const rate = line.taxRateHint;
+    return treatment(
+      {
+        taxSystem: 'SALES_TAX',
+        name: salesTaxName,
+        category: rate > 0 ? 'S' : 'E',
+        rate,
+        jurisdiction: bCountry,
+        subdivision,
+        ...(rate > 0 ? {} : { reason: MENTION.salesTaxNonTaxable.text }),
+      },
+      false,
+      [],
+      [],
+    );
+  }
+
+  // No rate typed: the state base rate applies where the seller has nexus. Its own state always counts
+  // (physical presence); other states only through the data's declared list.
+  const sellerState = (supplier.address?.subdivision ?? '').trim().toUpperCase();
+  const hasNexus =
+    !!state &&
+    (state === sellerState || !!sys.nexusSubdivisions?.map((s) => s.toUpperCase()).includes(state));
+  if (!hasNexus) {
     return treatment(
       {
         taxSystem: 'SALES_TAX',
@@ -372,7 +506,7 @@ function salesTax(
         category: 'O',
         rate: 0,
         jurisdiction: bCountry,
-        subdivision: state || undefined,
+        subdivision,
         reason: MENTION.usNoNexus.text,
       },
       false,
@@ -384,7 +518,7 @@ function salesTax(
   return treatment(
     {
       taxSystem: 'SALES_TAX',
-      name: `Sales Tax (${state})`,
+      name: salesTaxName,
       category: rate > 0 ? 'S' : 'O',
       rate,
       jurisdiction: bCountry,

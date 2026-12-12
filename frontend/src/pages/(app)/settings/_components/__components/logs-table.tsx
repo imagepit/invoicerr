@@ -1,5 +1,3 @@
-"use client"
-
 import { ChevronLeft, ChevronRight, ScrollText } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
@@ -9,6 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { interfaceLocale } from "@/lib/interface-locale"
 
 type LogsTableProps = {
   logs: Log[]
@@ -27,7 +26,7 @@ export function LogsTable({ logs, onSelectLog }: LogsTableProps) {
   const currentLogs = logs.slice(startIndex, endIndex)
 
   function formatTime(date: Date) {
-    return new Intl.DateTimeFormat("en-US", {
+    return new Intl.DateTimeFormat(interfaceLocale(), {
       hour: "2-digit",
       minute: "2-digit",
       second: "2-digit",
@@ -36,7 +35,7 @@ export function LogsTable({ logs, onSelectLog }: LogsTableProps) {
   }
 
   function formatDate(date: Date) {
-    return new Intl.DateTimeFormat("en-US", {
+    return new Intl.DateTimeFormat(interfaceLocale(), {
       month: "short",
       day: "numeric",
     }).format(date)

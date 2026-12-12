@@ -48,7 +48,7 @@ import {
   previewDocumentPdf,
 } from "@/components/documents/document-downloads"
 import { ShareLinkDialog } from "@/components/documents/share-link-dialog"
-import { DocumentFieldValue } from "@/components/documents/field-value"
+import { DocumentFieldValue, TitleFieldValues } from "@/components/documents/field-value"
 import { DocumentConformityListIndicator } from "@/components/documents/document-conformity-section"
 import {
   DocumentSettlementBadge,
@@ -60,7 +60,7 @@ import { formatTotal } from "@/components/documents/document-totals"
 import { LtrValue } from "@/components/ui/ltr-value"
 import { type RowAmount, resolveRowAmount } from "@/components/documents/list-amount"
 import { groupConsecutiveByMonth } from "@/components/documents/list-groups"
-import { isEmptyFieldValue, resolveListFields } from "@/components/documents/list-fields"
+import { hasAnyValue, isEmptyFieldValue, resolveListFields } from "@/components/documents/list-fields"
 import { findCurrencyField } from "@/components/documents/totals-shape"
 import type { DocumentInstance, DocumentTypeDescriptor } from "@/components/documents/types"
 import { isActionAvailable, numberingDisplayState, statusLabel } from "@/components/documents/types"
@@ -137,7 +137,7 @@ function DocumentCardTitle({ descriptor, instance }: DocumentCardTitleProps) {
     () => resolveListFields(descriptor, descriptor.listItem?.titleFields),
     [descriptor],
   )
-  const hasTitle = titleFields.some((field) => !isEmptyFieldValue(instance.data[field.key]))
+  const hasTitle = hasAnyValue(titleFields, instance.data)
 
   if (!hasTitle) {
     return (
@@ -147,16 +147,7 @@ function DocumentCardTitle({ descriptor, instance }: DocumentCardTitleProps) {
     )
   }
 
-  return (
-    <>
-      {titleFields.map((field, index) => (
-        <span key={field.key}>
-          {index > 0 && <span className="text-muted-foreground"> · </span>}
-          <DocumentFieldValue field={field} value={instance.data[field.key]} data={instance.data} />
-        </span>
-      ))}
-    </>
-  )
+  return <TitleFieldValues fields={titleFields} data={instance.data} />
 }
 
 interface DocumentCardNumberProps {
@@ -663,9 +654,13 @@ function DocumentListRow({ descriptor, instance, amount, onOpen, onActionSuccess
                   className="min-w-0 truncate font-sans text-[15px] leading-snug font-semibold text-foreground"
                   data-cy={`document-list-title-${instance.id}`}
                 >
+                  {/* `block truncate` on the link itself, not only on the heading: an inline link
+                      keeps the width of its full text, so a long title clipped by the heading left
+                      the link's box (and its centre) outside the visible column, over the row grid.
+                      The clickable box now matches what is shown. */}
                   <Link
                     to={`/documents/${descriptor.id}/${instance.id}`}
-                    className="focus-ring rounded-sm outline-none hover:underline"
+                    className="focus-ring block truncate rounded-sm outline-none hover:underline"
                     title={t("documents.list.tooltips.open")}
                     onClick={(event) => event.stopPropagation()}
                     data-cy={`document-open-link-${instance.id}`}
