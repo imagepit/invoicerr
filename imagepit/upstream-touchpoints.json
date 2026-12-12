@@ -1,0 +1,795 @@
+{
+  "base": {
+    "repo": "invoicerr-app/invoicerr",
+    "branch": "dev",
+    "commit": "dd16831fcce1abc39c2179924665b208218ad220"
+  },
+  "modified": [
+    {
+      "path": "backend/prisma/schema.prisma",
+      "feature": "消費税の端数処理",
+      "category": "挙動の変更",
+      "reason": "会社ごとの消費税端数処理方式を保存するnullable列を追加する（PR #12）。"
+    },
+    {
+      "path": "backend/src/mail/i18n.spec.ts",
+      "feature": "日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "日本語メールカタログの選択と複数形を検証する（PR #13）。"
+    },
+    {
+      "path": "backend/src/modules/api-keys/scopes.ts",
+      "feature": "APIキーの送信制限",
+      "category": "挙動の変更",
+      "reason": "文書の確定・送信を下書き操作から分離するdocuments:sendスコープを宣言する（PR #16）。"
+    },
+    {
+      "path": "backend/src/modules/company-lookup/data/coverage.json",
+      "feature": "日本の国データ",
+      "category": "挙動の変更",
+      "reason": "日本の会社検索の注記を国別カタログへ移す（PR #11）。"
+    },
+    {
+      "path": "backend/src/modules/company/branding/branding.service.spec.ts",
+      "feature": "日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "Noto Sans JPを含む6書体がブランディング設定で提供されることを検証する（PR #13）。"
+    },
+    {
+      "path": "backend/src/modules/company/company.service.ts",
+      "feature": "消費税の端数処理",
+      "category": "挙動の変更",
+      "reason": "会社の端数処理設定を保存・検証し、解決済み方式をAPIで返す（PR #12）。"
+    },
+    {
+      "path": "backend/src/modules/company/dto/company.dto.ts",
+      "feature": "消費税の端数処理",
+      "category": "挙動の変更",
+      "reason": "会社設定DTOで端数処理方式を受け付ける（PR #12）。"
+    },
+    {
+      "path": "backend/src/modules/demo/generators/party-identifiers.spec.ts",
+      "feature": "日本の国データ",
+      "category": "挙動の変更",
+      "reason": "日本の識別子ジェネレーターも国カタログのpatternに沿って生成できることを検証する（PR #11）。"
+    },
+    {
+      "path": "backend/src/modules/documents/accounting-export/client-labels.ts",
+      "feature": "日本の姓名順",
+      "category": "挙動の変更",
+      "reason": "会計出力の個人顧客名を日本では姓 名にする（PR #26）。"
+    },
+    {
+      "path": "backend/src/modules/documents/actions/client-identifier-requirements.spec.ts",
+      "feature": "日本の国データ",
+      "category": "挙動の変更",
+      "reason": "日本の登録番号が任意であることを検証する（PR #11）。"
+    },
+    {
+      "path": "backend/src/modules/documents/actions/client-issuance-readiness.ts",
+      "feature": "日本の姓名順",
+      "category": "挙動の変更",
+      "reason": "発行準備の案内に使う顧客名を日本の姓名順にする（PR #26）。"
+    },
+    {
+      "path": "backend/src/modules/documents/actions/email-template.spec.ts",
+      "feature": "日本語表示・ソース公開 / 日本語の金額表記",
+      "category": "挙動の変更",
+      "reason": "日本語の敬称とメール金額・入金・残額の表記を検証する（PR #13・PR #25）。"
+    },
+    {
+      "path": "backend/src/modules/documents/actions/email-template.ts",
+      "feature": "日本語表示・ソース公開 / 日本語の金額表記",
+      "category": "挙動の変更",
+      "reason": "日本語メールの敬称、姓 名、桁区切りと円表記を組み立てる（PR #13・PR #25）。"
+    },
+    {
+      "path": "backend/src/modules/documents/actions/send-document-email.ts",
+      "feature": "日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "日本語メールの敬称判断に必要な顧客種別をテンプレートへ渡す（PR #13）。"
+    },
+    {
+      "path": "backend/src/modules/documents/archive/retention/data/all.spec.ts",
+      "feature": "日本の国データ",
+      "category": "挙動の変更",
+      "reason": "保存期限カタログの対応国にJPを加える（PR #11）。"
+    },
+    {
+      "path": "backend/src/modules/documents/company-law/company-law.spec.ts",
+      "feature": "日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "会社法の日本語テンプレートは任意とし、欠落時の英語フォールバックとプレースホルダー整合性を検証する（PR #13）。"
+    },
+    {
+      "path": "backend/src/modules/documents/company-law/company-law.ts",
+      "feature": "日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "日本語テンプレートのない外国の会社法注記は英語で描画する（PR #13）。"
+    },
+    {
+      "path": "backend/src/modules/documents/company-law/schema.ts",
+      "feature": "日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "会社法の必須テンプレート言語を既存6言語に固定し、日本語は任意だが存在すれば検証する（PR #13）。"
+    },
+    {
+      "path": "backend/src/modules/documents/correction-routes/correction-routes.spec.ts",
+      "feature": "日本の国データ",
+      "category": "挙動の変更",
+      "reason": "日本が対応国になったため未対応国の訂正経路の例をBRへ置き換える（PR #11）。"
+    },
+    {
+      "path": "backend/src/modules/documents/correction-routes/data/all.spec.ts",
+      "feature": "日本の国データ",
+      "category": "挙動の変更",
+      "reason": "訂正経路カタログの対応国にJPを加える（PR #11）。"
+    },
+    {
+      "path": "backend/src/modules/documents/countries/compose.spec.ts",
+      "feature": "日本の国データ / 消費税の端数処理 / 日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "日本の対応セクション（端数処理を含む）と7か国のポリシー存在を検証する（PR #11・PR #12・PR #13）。"
+    },
+    {
+      "path": "backend/src/modules/documents/countries/compose.ts",
+      "feature": "消費税の端数処理",
+      "category": "挙動の変更",
+      "reason": "国別データのtaxRoundingセクションを合成結果へ渡す（PR #12）。"
+    },
+    {
+      "path": "backend/src/modules/documents/countries/data/all.spec.ts",
+      "feature": "消費税の端数処理",
+      "category": "挙動の変更",
+      "reason": "日本を対応国として検証し、端数処理セクションの形式を検査する（PR #12）。"
+    },
+    {
+      "path": "backend/src/modules/documents/countries/data/all.ts",
+      "feature": "消費税の端数処理",
+      "category": "挙動の変更",
+      "reason": "日本の国データを読み込み、端数処理セクションを検証する（PR #12）。"
+    },
+    {
+      "path": "backend/src/modules/documents/country-identifiers/data/all.spec.ts",
+      "feature": "日本の国データ",
+      "category": "挙動の変更",
+      "reason": "国別識別子カタログの対応国にJPを加える（PR #11）。"
+    },
+    {
+      "path": "backend/src/modules/documents/country-identifiers/iso6523/registry.ts",
+      "feature": "日本の税登録XML",
+      "category": "挙動の変更",
+      "reason": "識別子カタログから税登録識別子属性を返し、日本の登録番号のBT-32出力へ伝える（PR #29）。"
+    },
+    {
+      "path": "backend/src/modules/documents/country-identifiers/schema.spec.ts",
+      "feature": "日本の税登録XML",
+      "category": "挙動の変更",
+      "reason": "税登録識別子を宣言するスキーマの検証を追加する（PR #29）。"
+    },
+    {
+      "path": "backend/src/modules/documents/country-identifiers/schema.ts",
+      "feature": "日本の税登録XML",
+      "category": "挙動の変更",
+      "reason": "日本の登録番号をBT-32に分類できる税登録識別子属性を宣言する（PR #29）。"
+    },
+    {
+      "path": "backend/src/modules/documents/country-identifiers/validate-identifier-value.spec.ts",
+      "feature": "日本の国データ",
+      "category": "挙動の変更",
+      "reason": "日本の登録番号の受理・拒否と、従来のVAT書式検査国を検証する（PR #11）。"
+    },
+    {
+      "path": "backend/src/modules/documents/country-identifiers/validate-identifier-value.ts",
+      "feature": "日本の国データ",
+      "category": "挙動の変更",
+      "reason": "専用VAT書式検査の対象国以外ではカタログのpatternを適用し、日本の不正な登録番号を拒否する（PR #11）。"
+    },
+    {
+      "path": "backend/src/modules/documents/country-policy/country-policy.spec.ts",
+      "feature": "日本の国データ",
+      "category": "挙動の変更",
+      "reason": "日本が対応国になったため未対応国の拒否例をBRへ置き換える（PR #11）。"
+    },
+    {
+      "path": "backend/src/modules/documents/country-policy/data/all.spec.ts",
+      "feature": "日本の国データ / 経費・交通費・申請者",
+      "category": "挙動の変更",
+      "reason": "対応国にJPを加え、日本の経費の保存・削除許可を検証する（PR #11・PR #30）。"
+    },
+    {
+      "path": "backend/src/modules/documents/descriptors/expense.descriptor.spec.ts",
+      "feature": "経費・交通費・申請者",
+      "category": "挙動の変更",
+      "reason": "交通費4項目と申請者を含む経費フィールドの期待値を更新する（PR #30）。"
+    },
+    {
+      "path": "backend/src/modules/documents/descriptors/expense.descriptor.ts",
+      "feature": "経費・交通費・申請者",
+      "category": "挙動の変更",
+      "reason": "交通費の区間・経路・片道往復と申請者の任意フィールドを宣言する（PR #30）。"
+    },
+    {
+      "path": "backend/src/modules/documents/descriptors/standard-email-translations.ts",
+      "feature": "日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "標準の文書メールに日本語の件名と本文を追加する（PR #13）。"
+    },
+    {
+      "path": "backend/src/modules/documents/documents.controller.ts",
+      "feature": "APIキーの送信制限",
+      "category": "挙動の変更",
+      "reason": "RESTの送信・公開・定期実行にAPIキースコープ検査を適用し、精算書の固定ルートを文書IDより先に扱う（PR #16）。"
+    },
+    {
+      "path": "backend/src/modules/documents/documents.module.ts",
+      "feature": "経費精算書PDF",
+      "category": "挙動の変更",
+      "reason": "経費精算書のコントローラーとサービスを登録する（PR #31）。"
+    },
+    {
+      "path": "backend/src/modules/documents/documents.service.correction-routes.spec.ts",
+      "feature": "日本の国データ",
+      "category": "挙動の変更",
+      "reason": "日本が対応国になったため未対応国の訂正拒否例をBRへ置き換える（PR #11）。"
+    },
+    {
+      "path": "backend/src/modules/documents/documents.service.spec.ts",
+      "feature": "消費税の端数処理",
+      "category": "挙動の変更",
+      "reason": "端数処理方式の記録・会社設定の優先・発行後の固定を検証する（PR #12）。"
+    },
+    {
+      "path": "backend/src/modules/documents/documents.service.ts",
+      "feature": "消費税の端数処理 / APIキーの送信制限 / 経費・交通費・申請者",
+      "category": "挙動の変更",
+      "reason": "文書に丸め方式を記録・固定し、APIキーの送信権限と認証済み経費申請者を反映する（PR #12・PR #16・PR #30）。"
+    },
+    {
+      "path": "backend/src/modules/documents/formats/__snapshots__/country-data-equivalence.spec.ts.snap",
+      "feature": "日本の国データ / 日本語表示・ソース公開 / 日本の税登録XML",
+      "category": "挙動の変更",
+      "reason": "日本の国データ、軽減税率の注記削除、税登録番号のBT-32出力を形式別スナップショットに反映する（PR #11・PR #13・PR #29）。"
+    },
+    {
+      "path": "backend/src/modules/documents/formats/party-snapshot.spec.ts",
+      "feature": "日本の姓名順",
+      "category": "挙動の変更",
+      "reason": "日本の個人顧客名が発行時スナップショットで姓 名になることを検証する（PR #26）。"
+    },
+    {
+      "path": "backend/src/modules/documents/formats/party-snapshot.ts",
+      "feature": "日本の姓名順",
+      "category": "挙動の変更",
+      "reason": "発行時の取引先スナップショットに日本の姓名順を反映する（PR #26）。"
+    },
+    {
+      "path": "backend/src/modules/documents/formats/semantic/build-semantic-invoice.ts",
+      "feature": "日本の税登録XML",
+      "category": "挙動の変更",
+      "reason": "日本の売手登録番号をBT-32と必要時のBT-29へ写し、買手の登録番号と域外Oの税率を除く（PR #29）。"
+    },
+    {
+      "path": "backend/src/modules/documents/mentions/data/all.spec.ts",
+      "feature": "日本の国データ / 日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "日本に国別mentionsがないことをカタログで検証する（PR #11・PR #13）。"
+    },
+    {
+      "path": "backend/src/modules/documents/mentions/invoice-notes.spec.ts",
+      "feature": "日本の国データ / 日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "日本の軽減税率凡例をXML共通の注記として追加しないことを検証する（PR #11・PR #13）。"
+    },
+    {
+      "path": "backend/src/modules/documents/references/client-reference.provider.ts",
+      "feature": "日本の姓名順",
+      "category": "挙動の変更",
+      "reason": "文書から参照する個人顧客名を日本では姓 名にする（PR #26）。"
+    },
+    {
+      "path": "backend/src/modules/documents/reminders/reminder-sweep-runner.spec.ts",
+      "feature": "日本語の金額表記",
+      "category": "挙動の変更",
+      "reason": "日本語の催促メールの桁区切りと円表記を検証する（PR #25）。"
+    },
+    {
+      "path": "backend/src/modules/documents/reminders/reminder-sweep-runner.ts",
+      "feature": "日本語の金額表記",
+      "category": "挙動の変更",
+      "reason": "催促メールの金額に文書言語に応じた書式を使う（PR #25）。"
+    },
+    {
+      "path": "backend/src/modules/documents/rendering/__snapshots__/render-html.spec.ts.snap",
+      "feature": "日本語の金額表記",
+      "category": "挙動の変更",
+      "reason": "明細の単価に文書通貨を表示する変更をHTMLスナップショットへ反映する（PR #25）。"
+    },
+    {
+      "path": "backend/src/modules/documents/rendering/branding/font-catalog.spec.ts",
+      "feature": "日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "Noto Sans JPの登録・実ファイル・言語別フォールバックを検証する（PR #13）。"
+    },
+    {
+      "path": "backend/src/modules/documents/rendering/branding/font-catalog.ts",
+      "feature": "日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "同梱Noto Sans JPを登録し、日本語を含む文書のフォールバックにする（PR #13）。"
+    },
+    {
+      "path": "backend/src/modules/documents/rendering/fonts/LICENSES.md",
+      "feature": "日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "Noto Sans JPサブセットの出典とOFLライセンスを記録する（PR #13）。"
+    },
+    {
+      "path": "backend/src/modules/documents/rendering/language/pdf-chrome-strings.spec.ts",
+      "feature": "日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "日本語PDFの文書名・項目・日付などの翻訳を検証する（PR #13）。"
+    },
+    {
+      "path": "backend/src/modules/documents/rendering/language/pdf-chrome-strings.ts",
+      "feature": "日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "PDFの日本語の見出し・状態・敬称・日付・金額書式を定義する（PR #13）。"
+    },
+    {
+      "path": "backend/src/modules/documents/rendering/language/supported-languages.ts",
+      "feature": "日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "文書描画の対応言語へjaを追加する（PR #13）。"
+    },
+    {
+      "path": "backend/src/modules/documents/rendering/render-html.spec.ts",
+      "feature": "日本語表示・ソース公開 / 日本語の金額表記",
+      "category": "挙動の変更",
+      "reason": "日本語の敬称・住所・軽減税率・フォント・通貨別金額と他言語への影響を検証する（PR #13・PR #25）。"
+    },
+    {
+      "path": "backend/src/modules/documents/rendering/render-html.ts",
+      "feature": "日本語表示・ソース公開 / 日本語の金額表記",
+      "category": "挙動の変更",
+      "reason": "日本語PDFの敬称・住所・軽減税率表示・フォント埋込と通貨別金額を描画する（PR #13・PR #25）。"
+    },
+    {
+      "path": "backend/src/modules/documents/rendering/render-instance-pdf.ts",
+      "feature": "日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "敬称・住所の描画に必要な顧客種別と都道府県を渡す（PR #13）。"
+    },
+    {
+      "path": "backend/src/modules/documents/rendering/render-pdf.spec.ts",
+      "feature": "日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "実Chromiumの日本語PDFにNoto Sans JPと抽出可能な日本語が含まれることを検証する（PR #13）。"
+    },
+    {
+      "path": "backend/src/modules/documents/tax/tax-systems/data/all.spec.ts",
+      "feature": "日本の国データ",
+      "category": "挙動の変更",
+      "reason": "税体系カタログの対応国にJPを加える（PR #11）。"
+    },
+    {
+      "path": "backend/src/modules/documents/tax/vat-syntax.ts",
+      "feature": "日本の国データ",
+      "category": "挙動の変更",
+      "reason": "専用VAT書式検査を実装済みの国一覧を公開し、日本にはカタログのpatternを使う（PR #11）。"
+    },
+    {
+      "path": "backend/src/modules/documents/totals/compute-totals.spec.ts",
+      "feature": "消費税の端数処理",
+      "category": "挙動の変更",
+      "reason": "税率ごとに1回の丸めと3方式・従来互換を検証する（PR #12）。"
+    },
+    {
+      "path": "backend/src/modules/documents/totals/compute-totals.ts",
+      "feature": "消費税の端数処理",
+      "category": "挙動の変更",
+      "reason": "税率別合計を文書に記録された端数処理方式で丸める（PR #12）。"
+    },
+    {
+      "path": "backend/src/modules/documents/totals/linked-credit-note.spec.ts",
+      "feature": "消費税の端数処理",
+      "category": "挙動の変更",
+      "reason": "連結返還請求書が訂正元のFLOOR・CEIL方式を引き継ぐことを検証する（PR #12）。"
+    },
+    {
+      "path": "backend/src/modules/documents/totals/linked-credit-note.ts",
+      "feature": "消費税の端数処理",
+      "category": "挙動の変更",
+      "reason": "連結返還請求書の価格データへ訂正元の丸め方式を引き継ぐ（PR #12）。"
+    },
+    {
+      "path": "backend/src/modules/documents/vat-currency/data/all.spec.ts",
+      "feature": "日本の国データ",
+      "category": "挙動の変更",
+      "reason": "国通貨カタログにJPを含め、JPYと換算非表示を検証する（PR #11）。"
+    },
+    {
+      "path": "backend/src/modules/documents/vat-rates/data/all.spec.ts",
+      "feature": "日本の国データ",
+      "category": "挙動の変更",
+      "reason": "税率カタログに日本の標準・軽減・免税・非課税を含める（PR #11）。"
+    },
+    {
+      "path": "backend/src/modules/mcp/mcp.controller.ts",
+      "feature": "経費・交通費・申請者",
+      "category": "挙動の変更",
+      "reason": "MCPのツールコンテキストへ認証済みユーザーを渡す（PR #30）。"
+    },
+    {
+      "path": "backend/src/modules/mcp/tools/create-client.tool.spec.ts",
+      "feature": "MCP顧客識別子",
+      "category": "本家の不具合修正",
+      "reason": "MCPの顧客作成が識別子テーブルと国別検証を使うことを検証する（PR #28）。"
+    },
+    {
+      "path": "backend/src/modules/mcp/tools/create-client.tool.ts",
+      "feature": "MCP顧客識別子",
+      "category": "本家の不具合修正",
+      "reason": "MCPの顧客作成で国コードを解決し、空白を除いた識別子をpartyIdentifiersへ保存する（PR #28）。"
+    },
+    {
+      "path": "backend/src/modules/mcp/tools/get-document-pdf-link.tool.spec.ts",
+      "feature": "APIキーの送信制限",
+      "category": "挙動の変更",
+      "reason": "送信権限のないキーが文書公開リンクを作れないことを検証する（PR #16）。"
+    },
+    {
+      "path": "backend/src/modules/mcp/tools/get-document-pdf-link.tool.ts",
+      "feature": "APIキーの送信制限",
+      "category": "挙動の変更",
+      "reason": "PDFリンクの公開操作にdocuments:sendスコープを要求する（PR #16）。"
+    },
+    {
+      "path": "backend/src/modules/mcp/tools/list-clients.tool.spec.ts",
+      "feature": "MCP顧客識別子",
+      "category": "本家の不具合修正",
+      "reason": "MCP顧客一覧の識別子と未登録値nullを実際のデータ形で検証する（PR #28）。"
+    },
+    {
+      "path": "backend/src/modules/mcp/tools/list-clients.tool.ts",
+      "feature": "MCP顧客識別子",
+      "category": "本家の不具合修正",
+      "reason": "MCPの顧客一覧でpartyIdentifiersから識別子を返し、未登録値をnullにする（PR #28）。"
+    },
+    {
+      "path": "backend/src/modules/mcp/tools/run-document-action.tool.spec.ts",
+      "feature": "APIキーの送信制限 / 経費・交通費・申請者",
+      "category": "挙動の変更",
+      "reason": "MCPの文書アクションがスコープと操作者をサービスへ渡すことを検証する（PR #16・PR #30）。"
+    },
+    {
+      "path": "backend/src/modules/mcp/tools/run-document-action.tool.ts",
+      "feature": "APIキーの送信制限 / 経費・交通費・申請者",
+      "category": "挙動の変更",
+      "reason": "MCPの文書アクションへスコープと認証済み操作者を渡す（PR #16・PR #30）。"
+    },
+    {
+      "path": "backend/src/modules/mcp/tools/types.ts",
+      "feature": "経費・交通費・申請者",
+      "category": "挙動の変更",
+      "reason": "MCPツールコンテキストに操作者を保持する（PR #30）。"
+    },
+    {
+      "path": "backend/src/modules/version/version.service.spec.ts",
+      "feature": "日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "フォークのソースURLとコミット情報の応答を検証する（PR #13）。"
+    },
+    {
+      "path": "backend/src/modules/version/version.service.ts",
+      "feature": "日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "AGPLの対応ソースを示すフォークのURLとコミットを返す（PR #13）。"
+    },
+    {
+      "path": "backend/src/modules/webhooks/drivers/event-formatters.ts",
+      "feature": "日本の姓名順",
+      "category": "挙動の変更",
+      "reason": "Webhook通知の顧客名を日本では姓 名にする（PR #26）。"
+    },
+    {
+      "path": "backend/src/utils/scope-check.spec.ts",
+      "feature": "APIキーの送信制限",
+      "category": "挙動の変更",
+      "reason": "送信・確定・取消・公開系アクションとdocuments:sendスコープの判定を検証する（PR #16）。"
+    },
+    {
+      "path": "backend/src/utils/scope-check.ts",
+      "feature": "APIキーの送信制限",
+      "category": "挙動の変更",
+      "reason": "送信スコープ対象の操作と、拒否理由を共通関数にする（PR #16）。"
+    },
+    {
+      "path": "documentation/docs/developer-guide/countries/index.md",
+      "feature": "日本の国データ",
+      "category": "挙動の変更",
+      "reason": "国別開発者ガイドの日本を対応済みとして案内する（PR #11）。"
+    },
+    {
+      "path": "documentation/docs/developer-guide/countries/japan.md",
+      "feature": "日本の国データ / 日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "日本の実装済み機構・任意識別子・PDF・未実装機構の説明を更新する（PR #11・PR #13）。"
+    },
+    {
+      "path": "documentation/docs/user-guide/ai-agents.md",
+      "feature": "APIキーの送信制限",
+      "category": "挙動の変更",
+      "reason": "AI用APIキーで下書き操作と送信・公開の権限を分ける手順を説明する（PR #16）。"
+    },
+    {
+      "path": "documentation/scripts/generate-country-matrix.mjs",
+      "feature": "日本の国データ",
+      "category": "挙動の変更",
+      "reason": "日本の互換性マトリクスを生成対象に加える（PR #11）。"
+    },
+    {
+      "path": "e2e/cypress.config.ts",
+      "feature": "経費精算書PDF",
+      "category": "挙動の変更",
+      "reason": "領収書を連結した経費精算書のページ数をE2Eで確認するPDFタスクを追加する（PR #31）。"
+    },
+    {
+      "path": "frontend/src/components/documents/custom-registrations.ts",
+      "feature": "経費精算書PDF",
+      "category": "挙動の変更",
+      "reason": "経費精算書の出力UIを文書の拡張機能へ登録する（PR #31）。"
+    },
+    {
+      "path": "frontend/src/components/documents/document-totals.tsx",
+      "feature": "消費税の端数処理",
+      "category": "挙動の変更",
+      "reason": "文書の丸め方式と会社設定を使って画面の合計を表示する（PR #12）。"
+    },
+    {
+      "path": "frontend/src/components/documents/totals-calculator.spec.ts",
+      "feature": "消費税の端数処理",
+      "category": "挙動の変更",
+      "reason": "画面の税率別計算が3方式でバックエンドと一致することを検証する（PR #12）。"
+    },
+    {
+      "path": "frontend/src/components/documents/totals-calculator.ts",
+      "feature": "消費税の端数処理",
+      "category": "挙動の変更",
+      "reason": "画面の税率別税額を記録済み方式・会社設定・HALF_UPの順で計算する（PR #12）。"
+    },
+    {
+      "path": "frontend/src/components/sidebar.tsx",
+      "feature": "日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "サイドバーにフォークの対応ソースへのリンクを追加する（PR #13）。"
+    },
+    {
+      "path": "frontend/src/hooks/queries/use-version.ts",
+      "feature": "日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "バージョンAPIのフォークソース情報を型に含める（PR #13）。"
+    },
+    {
+      "path": "frontend/src/lib/client-schema.ts",
+      "feature": "日本の国データ",
+      "category": "挙動の変更",
+      "reason": "日本の顧客登録番号にカタログのpatternを適用する（PR #11）。"
+    },
+    {
+      "path": "frontend/src/lib/i18n.ts",
+      "feature": "日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "画面の言語選択とブラウザー言語検出で日本語をbeta対応言語として公開する（PR #13）。"
+    },
+    {
+      "path": "frontend/src/lib/reference/countries.ts",
+      "feature": "日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "文書の言語選択肢へjaを追加してバックエンドの対応言語に合わせる（PR #13）。"
+    },
+    {
+      "path": "frontend/src/locales/en/translation.json",
+      "feature": "日本の国データ / 消費税の端数処理 / 日本語表示・ソース公開 / 経費・交通費・申請者 / 経費精算書PDF",
+      "category": "挙動の変更",
+      "reason": "日本の識別子ヘルプ、端数処理設定、経費精算書の英語キーを追加する（PR #11・PR #12・PR #13・PR #30・PR #31）。"
+    },
+    {
+      "path": "frontend/src/locales/ja/translation.json",
+      "feature": "消費税の端数処理 / 日本語表示・ソース公開 / 経費・交通費・申請者 / 経費精算書PDF",
+      "category": "挙動の変更",
+      "reason": "日本語の見積・請求画面、識別子、丸め設定、経費・精算書の翻訳を整える（PR #12・PR #13・PR #30・PR #31）。"
+    },
+    {
+      "path": "frontend/src/pages/(app)/clients/_components/client-display.ts",
+      "feature": "日本の姓名順",
+      "category": "挙動の変更",
+      "reason": "顧客表示と連絡先の日本の姓名順を共通化する（PR #26）。"
+    },
+    {
+      "path": "frontend/src/pages/(app)/clients/_components/client-import-dialog.tsx",
+      "feature": "日本の姓名順",
+      "category": "挙動の変更",
+      "reason": "CSV取り込みプレビューにも日本の姓名順を適用する（PR #26）。"
+    },
+    {
+      "path": "frontend/src/pages/(app)/clients/_components/client-upsert.tsx",
+      "feature": "日本の姓名順",
+      "category": "挙動の変更",
+      "reason": "個人顧客の登録確認と連絡先に日本の姓名順を適用する（PR #26）。"
+    },
+    {
+      "path": "frontend/src/pages/(app)/clients/_components/client-view.tsx",
+      "feature": "日本の姓名順",
+      "category": "挙動の変更",
+      "reason": "顧客詳細の表示に日本の姓名順を適用する（PR #26）。"
+    },
+    {
+      "path": "frontend/src/pages/(app)/settings/_components/company.settings.spec.tsx",
+      "feature": "消費税の端数処理",
+      "category": "挙動の変更",
+      "reason": "会社設定画面の丸め方式の既定値・保存・選択変更を検証する（PR #12）。"
+    },
+    {
+      "path": "frontend/src/pages/(app)/settings/_components/company.settings.tsx",
+      "feature": "日本の国データ / 消費税の端数処理",
+      "category": "挙動の変更",
+      "reason": "会社設定画面で日本の識別子を検証し、消費税の丸め方式を選択できるようにする（PR #11・PR #12）。"
+    },
+    {
+      "path": "frontend/src/types/company.ts",
+      "feature": "消費税の端数処理",
+      "category": "挙動の変更",
+      "reason": "会社の選択済み・解決済み端数処理方式をフロントの型に含める（PR #12）。"
+    }
+  ],
+  "added": [
+    {
+      "path": ".claude/settings.json",
+      "feature": "Claude CodeのStop検査"
+    },
+    {
+      "path": ".github/workflows/imagepit-harness.yml",
+      "feature": "台帳・ルールとバックエンドのCI"
+    },
+    {
+      "path": ".github/workflows/imagepit-image.yml",
+      "feature": "フォークのイメージ配布 / リリースの冪等更新"
+    },
+    {
+      "path": "backend/prisma/migrations/20261210000000_company_tax_rounding_mode/migration.sql",
+      "feature": "消費税の端数処理"
+    },
+    {
+      "path": "backend/src/mail/locales/ja/mails.json",
+      "feature": "日本語表示・ソース公開"
+    },
+    {
+      "path": "backend/src/modules/clients/person-name.spec.ts",
+      "feature": "日本の姓名順"
+    },
+    {
+      "path": "backend/src/modules/clients/person-name.ts",
+      "feature": "日本の姓名順"
+    },
+    {
+      "path": "backend/src/modules/documents/countries/data/jp.json",
+      "feature": "日本の国データ / 消費税の端数処理 / 日本語表示・ソース公開 / 日本の税登録XML / 経費・交通費・申請者"
+    },
+    {
+      "path": "backend/src/modules/documents/countries/data/jp.spec.ts",
+      "feature": "日本の国データ / 日本語表示・ソース公開 / 経費・交通費・申請者"
+    },
+    {
+      "path": "backend/src/modules/documents/descriptors/expense.descriptor.travel.spec.ts",
+      "feature": "経費・交通費・申請者"
+    },
+    {
+      "path": "backend/src/modules/documents/documents.service.expense-claimant.spec.ts",
+      "feature": "経費・交通費・申請者"
+    },
+    {
+      "path": "backend/src/modules/documents/documents.service.send-scope.spec.ts",
+      "feature": "APIキーの送信制限"
+    },
+    {
+      "path": "backend/src/modules/documents/expense-report/expense-report-strings.ts",
+      "feature": "経費精算書PDF / 精算書の姓名・出力日"
+    },
+    {
+      "path": "backend/src/modules/documents/expense-report/expense-report.controller.spec.ts",
+      "feature": "経費精算書PDF / 精算書の姓名・出力日"
+    },
+    {
+      "path": "backend/src/modules/documents/expense-report/expense-report.controller.ts",
+      "feature": "経費精算書PDF / 精算書の姓名・出力日"
+    },
+    {
+      "path": "backend/src/modules/documents/expense-report/expense-report.service.spec.ts",
+      "feature": "経費精算書PDF / 精算書の姓名・出力日"
+    },
+    {
+      "path": "backend/src/modules/documents/expense-report/expense-report.service.ts",
+      "feature": "経費精算書PDF / 精算書の姓名・出力日"
+    },
+    {
+      "path": "backend/src/modules/documents/expense-report/render-expense-report-html.spec.ts",
+      "feature": "経費精算書PDF / 精算書の姓名・出力日"
+    },
+    {
+      "path": "backend/src/modules/documents/expense-report/render-expense-report-html.ts",
+      "feature": "経費精算書PDF / 精算書の姓名・出力日"
+    },
+    {
+      "path": "backend/src/modules/documents/formats/japan-tax-registration.spec.ts",
+      "feature": "日本の税登録XML"
+    },
+    {
+      "path": "backend/src/modules/documents/references/client-reference.provider.spec.ts",
+      "feature": "日本の姓名順"
+    },
+    {
+      "path": "backend/src/modules/documents/rendering/fonts/noto-sans-jp/noto-sans-jp-400.woff2",
+      "feature": "日本語表示・ソース公開"
+    },
+    {
+      "path": "backend/src/modules/documents/rendering/language/format-money.spec.ts",
+      "feature": "日本語の金額表記"
+    },
+    {
+      "path": "backend/src/modules/documents/rendering/language/format-money.ts",
+      "feature": "日本語の金額表記"
+    },
+    {
+      "path": "backend/src/modules/documents/totals/tax-rounding.spec.ts",
+      "feature": "消費税の端数処理"
+    },
+    {
+      "path": "backend/src/modules/documents/totals/tax-rounding.ts",
+      "feature": "消費税の端数処理"
+    },
+    {
+      "path": "backend/src/modules/webhooks/drivers/event-formatters.spec.ts",
+      "feature": "日本の姓名順"
+    },
+    {
+      "path": "documentation/docs/user-guide/expense-report.md",
+      "feature": "経費精算書PDF / 精算書の姓名・出力日"
+    },
+    {
+      "path": "e2e/cypress/e2e/130-japan-quote-invoice.cy.ts",
+      "feature": "日本の国データ"
+    },
+    {
+      "path": "e2e/cypress/e2e/131-japan-tax-rounding.cy.ts",
+      "feature": "消費税の端数処理"
+    },
+    {
+      "path": "e2e/cypress/e2e/132-expense-report.cy.ts",
+      "feature": "経費精算書PDF"
+    },
+    {
+      "path": "frontend/src/components/documents/custom/expense-report-button.tsx",
+      "feature": "経費精算書PDF"
+    },
+    {
+      "path": "frontend/src/components/documents/custom/expense-report-dialog.spec.tsx",
+      "feature": "経費精算書PDF / 精算書の姓名・出力日"
+    },
+    {
+      "path": "frontend/src/components/documents/custom/expense-report-dialog.tsx",
+      "feature": "経費精算書PDF / 精算書の姓名・出力日"
+    },
+    {
+      "path": "frontend/src/lib/person-name.spec.ts",
+      "feature": "日本の姓名順"
+    },
+    {
+      "path": "frontend/src/lib/person-name.ts",
+      "feature": "日本の姓名順"
+    },
+    {
+      "path": "imagepit/",
+      "feature": "フォーク運用・上流差分台帳・日本向けルール・品質検査"
+    }
+  ]
+}
