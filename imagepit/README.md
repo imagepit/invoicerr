@@ -48,6 +48,24 @@ merges `dev` into `imagepit-main` (stopping on a conflict and leaving the merge 
 prints the `git push` commands. It never pushes. Run it from a clean working tree; it also works from
 a linked worktree.
 
+**Land an upstream merge with a merge commit, never squash or rebase.** Pushing the merge that
+`sync-upstream.sh` made keeps it as is. When the merge goes through a pull request from a work branch,
+choose "Create a merge commit" on GitHub. Squash and rebase drop the second parent, so `upstream/dev` stops being an ancestor of
+`imagepit-main` even though its content is there. Two things then break: the touchpoint check fails on
+every branch with `base.commit (...) is not an ancestor of HEAD`, and the next `sync-upstream.sh` merges
+from the old common ancestor again and repeats every conflict already resolved. This happened with
+#42 and was repaired by #44.
+
+If it happens anyway, record the ancestry again without changing any file, and land that with a merge
+commit too:
+
+```bash
+git switch -c imagepit/record-upstream-<short-sha> origin/imagepit-main
+git merge -s ours --no-ff upstream/dev   # tree unchanged; adds upstream/dev as the second parent
+git diff origin/imagepit-main HEAD       # must print nothing
+git merge-base HEAD upstream/dev         # must equal base.commit in the ledger
+```
+
 ## GitHub Actions on the fork
 
 The workflows under `.github/workflows/` are upstream's. The ones that publish images, deploy the
