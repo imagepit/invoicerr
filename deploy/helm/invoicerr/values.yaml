@@ -131,6 +131,14 @@ api:
     periodSeconds: 15
     timeoutSeconds: 5
     failureThreshold: 6
+  # Graceful stop on a rollout or scale-down. Kubernetes removes the pod from the Service endpoints
+  # and sends SIGTERM at the same time, so for a few seconds kube-proxy and ingress controllers still
+  # route new requests to it: `preStopSleepSeconds` keeps serving them before the stop starts. Then
+  # the container drains nginx (up to 20 s, the image's worker_shutdown_timeout) and stops the
+  # backend (up to 10 s, BACKEND_STOP_TIMEOUT). `terminationGracePeriodSeconds` must cover the sleep
+  # plus those 30 s, or the kubelet SIGKILLs the pod mid-request. Set `preStopSleepSeconds: 0` to drop the hook.
+  preStopSleepSeconds: 5
+  terminationGracePeriodSeconds: 45
   service:
     type: ClusterIP
     port: 80
@@ -495,6 +503,12 @@ redis:
   external:
     host: ""
     port: 6379
+  # BULLMQ_PREFIX on the api and worker Deployments. Empty keeps BullMQ's default "bull". Set
+  # "{bull-invoicerr}" when redis.external.host is a Redis or Valkey in cluster mode: the braces are a
+  # hash tag that keeps every key of a queue on one slot (otherwise boot fails with CROSSSLOT). Change
+  # it only with empty queues, since jobs waiting under the old prefix are not moved. Single-node
+  # clusters only: a multi-node cluster needs a cluster-aware client, which the backend does not use.
+  bullmqPrefix: ""
   image:
     repository: bitnami/redis
     # bitnami/redis publishes only `latest` on Docker Hub, so the default pins that image by digest.

@@ -1,5 +1,3 @@
-"use client"
-
 import { Copy, ExternalLink, KeyRound, Trash2 } from "lucide-react"
 import { useState } from "react"
 import { useForm } from "react-hook-form"
@@ -30,6 +28,7 @@ import {
   SettingsSection,
   useSavedFlash,
 } from "@/components/settings-section"
+import { formatDateTime } from "@/lib/format"
 
 interface ApiKey {
   id: string
@@ -167,7 +166,7 @@ export default function ApiKeysSettings() {
                     {key.keyPrefix}… ·{" "}
                     {key.lastUsedAt
                       ? t("settings.apiKeys.card.lastUsed", {
-                          date: new Date(key.lastUsedAt).toLocaleString(),
+                          date: formatDateTime(key.lastUsedAt),
                         })
                       : t("settings.apiKeys.card.neverUsed")}
                   </span>

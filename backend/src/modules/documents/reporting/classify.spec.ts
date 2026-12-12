@@ -18,6 +18,9 @@ function frObligation(id: string): ReportingObligation {
 }
 const b2cObligation = frObligation('fr-pa:invoice:b2c');
 const paymentObligation = frObligation('fr-pa:invoice:payments');
+const b2bPaymentObligation = frObligation('fr-pa:invoice:payments-b2b-domestic');
+const internationalObligation = frObligation('fr-pa:invoice:b2b-international');
+const internationalPaymentObligation = frObligation('fr-pa:invoice:payments-b2b-international');
 
 function operation(overrides: Partial<DeclarationOperation> = {}): DeclarationOperation {
   return {
@@ -38,7 +41,7 @@ describe('classifyObligation  -  the French B2C obligation', () => {
     expect(classifyObligation(b2cObligation, operation()).status).toBe('in');
   });
 
-  it('is out for a business buyer, domestic or foreign (international B2B is a follow-up slice)', () => {
+  it('is out for a business buyer, domestic or foreign, which the B2B facts cover', () => {
     expect(classifyObligation(b2cObligation, operation({ buyerType: 'COMPANY' })).status).toBe('out');
     expect(
       classifyObligation(b2cObligation, operation({ buyerType: 'COMPANY', buyerCountryCode: 'DE' })).status,
@@ -142,7 +145,7 @@ describe('classifyObligation  -  payment data (CGI art. 290 A)', () => {
     );
   });
 
-  it('is out for a business buyer in slice 1', () => {
+  it('is out for a business buyer, which the domestic B2B fact covers', () => {
     expect(classifyObligation(paymentObligation, payment({ buyerType: 'COMPANY' })).status).toBe('out');
   });
 
@@ -170,6 +173,140 @@ describe('classifyObligation  -  payment data (CGI art. 290 A)', () => {
   });
 });
 
+describe('classifyObligation  -  domestic B2B payment status (CGI art. 290 A)', () => {
+  const payment = (overrides: Partial<DeclarationOperation> = {}) =>
+    operation({
+      kind: 'payment',
+      buyerType: 'COMPANY',
+      payment: { amountMinor: 12000, paidAt: '2027-10-05' },
+      ...overrides,
+    });
+
+  it('is in for a domestic business buyer paying a service invoice', () => {
+    expect(classifyObligation(b2bPaymentObligation, payment()).status).toBe('in');
+  });
+
+  it('is out for a private buyer, which the B2C payment fact covers', () => {
+    expect(classifyObligation(b2bPaymentObligation, payment({ buyerType: 'INDIVIDUAL' })).status).toBe('out');
+  });
+
+  it('is out for a business buyer established abroad', () => {
+    expect(classifyObligation(b2bPaymentObligation, payment({ buyerCountryCode: 'DE' })).status).toBe('out');
+  });
+
+  it('is undetermined when the buyer country is unknown', () => {
+    expect(classifyObligation(b2bPaymentObligation, payment({ buyerCountryCode: undefined })).status).toBe(
+      'undetermined',
+    );
+  });
+
+  it('is out for a seller under the franchise en base, pending counsel on art. 290 A', () => {
+    const verdict = classifyObligation(
+      b2bPaymentObligation,
+      payment({ companyProfile: { sizeCategory: 'LARGE', vatRegime: 'FRANCHISE' }, vatOnCollection: false }),
+    );
+    expect(verdict.status).toBe('out');
+  });
+
+  it('is out under the option for VAT on debits, and for a goods-only invoice', () => {
+    expect(classifyObligation(b2bPaymentObligation, payment({ vatOnCollection: false })).status).toBe('out');
+    expect(classifyObligation(b2bPaymentObligation, payment({ lineNatures: ['goods'] })).status).toBe('out');
+  });
+
+  it('never covers the invoice data itself', () => {
+    const invoiceData = payment({ kind: 'invoice', payment: undefined });
+    expect(classifyObligation(b2bPaymentObligation, invoiceData).status).toBe('out');
+  });
+
+  it('declares the payment as the lifecycle status of the deposited invoice', () => {
+    expect(b2bPaymentObligation.channels).toEqual([
+      { dischargedBy: 'provider', id: 'fr-pa', unit: 'document', lifecycleStatus: 'fr:212' },
+    ]);
+  });
+});
+
+describe('classifyObligation  -  international B2B transaction data (CGI art. 290 I 1°)', () => {
+  const sale = (overrides: Partial<DeclarationOperation> = {}) =>
+    classifyObligation(internationalObligation, operation({ buyerType: 'COMPANY', ...overrides }));
+
+  it('is in for a business buyer established in another EU member state', () => {
+    expect(sale({ buyerCountryCode: 'DE' }).status).toBe('in');
+  });
+
+  it('is in for a business buyer established outside the EU', () => {
+    expect(sale({ buyerCountryCode: 'US' }).status).toBe('in');
+  });
+
+  it('is out for a domestic business buyer, whose e-invoice the platform already carries', () => {
+    expect(sale().status).toBe('out');
+  });
+
+  it('is out for a private buyer, which the B2C fact covers', () => {
+    expect(sale({ buyerType: 'INDIVIDUAL', buyerCountryCode: 'DE' }).status).toBe('out');
+  });
+
+  it('is undetermined when the buyer country is unknown, never guessed', () => {
+    expect(sale({ buyerCountryCode: undefined }).status).toBe('undetermined');
+  });
+
+  it('stays in for a sale whose every line is at 0%: exports and intra-EU supplies are in scope', () => {
+    const exempt = sale({ buyerCountryCode: 'DE', lineVatRatePercents: [0, 0] });
+    expect(exempt.status).toBe('in');
+  });
+
+  it('never covers a payment', () => {
+    const paid = sale({
+      kind: 'payment',
+      buyerCountryCode: 'DE',
+      payment: { amountMinor: 12000, paidAt: '2027-10-05' },
+    });
+    expect(paid.status).toBe('out');
+  });
+
+  it('routes the data through the international transaction flow, never the B2C route', () => {
+    expect(internationalObligation.channels).toEqual([
+      { dischargedBy: 'provider', id: 'fr-pa', unit: 'document', flow: '10.1' },
+    ]);
+  });
+});
+
+describe('classifyObligation  -  international B2B payment data (CGI art. 290 A)', () => {
+  const paid = (overrides: Partial<DeclarationOperation> = {}) =>
+    classifyObligation(
+      internationalPaymentObligation,
+      operation({
+        kind: 'payment',
+        buyerType: 'COMPANY',
+        buyerCountryCode: 'DE',
+        payment: { amountMinor: 12000, paidAt: '2027-10-05' },
+        ...overrides,
+      }),
+    );
+
+  it('is in for a foreign business buyer paying a taxed service invoice', () => {
+    expect(paid({ lineVatRatePercents: [20] }).status).toBe('in');
+  });
+
+  it('is out for a domestic business buyer, which the payment status covers', () => {
+    expect(paid({ buyerCountryCode: 'FR' }).status).toBe('out');
+  });
+
+  it('is out when every line is at 0%: no French VAT falls due on collection', () => {
+    expect(paid({ lineVatRatePercents: [0] }).status).toBe('out');
+  });
+
+  it('is out under the option for VAT on debits, and for a goods-only invoice', () => {
+    expect(paid({ vatOnCollection: false }).status).toBe('out');
+    expect(paid({ lineNatures: ['goods'] }).status).toBe('out');
+  });
+
+  it('routes the payment through the international payment flow', () => {
+    expect(internationalPaymentObligation.channels).toEqual([
+      { dischargedBy: 'provider', id: 'fr-pa', unit: 'document', flow: '10.2' },
+    ]);
+  });
+});
+
 describe('classifyObligation  -  exempt operations (CGI art. 290 excludes art. 261 to 261 E)', () => {
   const sale = (overrides: Partial<DeclarationOperation>) =>
     classifyObligation(b2cObligation, operation(overrides));
@@ -180,12 +317,19 @@ describe('classifyObligation  -  exempt operations (CGI art. 290 excludes art. 2
     );
   const franchise = { sizeCategory: 'LARGE', vatRegime: 'FRANCHISE' };
 
-  it('both French facts exclude exempt operations in the country data, not in code', () => {
-    for (const obligation of [b2cObligation, paymentObligation]) {
+  it('the French B2C and payment facts exclude exempt operations in the country data, not in code', () => {
+    const payments = [paymentObligation, b2bPaymentObligation, internationalPaymentObligation];
+    for (const obligation of [b2cObligation, ...payments]) {
       const entries = obligation.scope.transactions ?? [];
       expect(entries.length).toBeGreaterThan(0);
       expect(entries.every((entry) => entry.excludesExemptOperations === true)).toBe(true);
     }
+  });
+
+  it('the international B2B transaction fact keeps exports and intra-EU supplies in scope', () => {
+    const entries = internationalObligation.scope.transactions ?? [];
+    expect(entries.length).toBeGreaterThan(0);
+    expect(entries.every((entry) => entry.excludesExemptOperations === undefined)).toBe(true);
   });
 
   it('is in for a sale whose lines are all taxed', () => {

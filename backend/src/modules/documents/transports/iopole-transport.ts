@@ -51,19 +51,18 @@
  * look up is not a reference at all.
  */
 import { IOPOLE_PROVIDER_ID } from '@/modules/documents/transports/provider-ids';
-import { BadRequestException, NotImplementedException } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 
 import { logger } from '@/logger/logger.service';
 import {
   ChannelCredentialsService,
   ResolvedChannelConfig,
 } from '@/modules/company/channels/channels.service';
-import { resolveChannelCredentials } from './resolve-channel-credentials';
+import { requireChannelCredentials } from './resolve-channel-credentials';
+import { buildValidatedArtifact } from './build-validated-artifact';
 import { loadSenderAndBuyer } from './load-sender-and-buyer';
 
 import { DocumentFormatProvider } from '../formats/format-provider';
-import { withIssuedBuyerIdentifiers } from '../buyer-identifiers/frozen-buyer-identifiers';
-import { clientToFormatParty, companyToFormatParty } from '../formats/party-snapshot';
 import { IopoleClient, IopoleClientConfig, iopoleFileExtensionFor } from './iopole/iopole-client';
 import { failDeposit } from './submission-failure';
 import {
@@ -166,24 +165,16 @@ async function requireConnectedIopole(
   channelCredentials: ChannelCredentialsService,
   companyId: string,
 ): Promise<IopoleCredentials> {
-  const credentials = await resolveChannelCredentials(
+  return requireChannelCredentials(
     channelCredentials,
     companyId,
     IOPOLE_PROVIDER_ID,
     extractIopoleCredentials,
+    'Iopole',
+    'The Iopole channel is not connected for this company (a client id, a client secret AND a ' +
+      'customer id are all required). Connect it in company settings (Channels → Iopole) before ' +
+      'sending an invoice through it - there is no default channel.',
   );
-  if (!credentials) {
-    logger.warn('Iopole transport blocked: channel not connected (or incomplete config)', {
-      category: 'documents',
-      details: { companyId },
-    });
-    throw new NotImplementedException(
-      'The Iopole channel is not connected for this company (a client id, a client secret AND a ' +
-        'customer id are all required). Connect it in company settings (Channels → Iopole) before ' +
-        'sending an invoice through it - there is no default channel.',
-    );
-  }
-  return credentials;
 }
 
 /** Builds a REAL `IopoleClient` for this company's connected credentials - one instance per call,
@@ -226,22 +217,16 @@ export function buildIopoleTransport(deps: IopoleTransportDeps): DocumentTranspo
       const data = (buildInput.document.data ?? {}) as Record<string, unknown>;
       const { company, client } = await loadSenderAndBuyer(ctx, data, 'Cannot deposit to Iopole');
 
-      const buildResult = await deps.facturxFormatProvider.build(
-        buildInput.descriptor,
-        buildInput.document,
-        companyToFormatParty(company),
-        clientToFormatParty(withIssuedBuyerIdentifiers(client, ctx.document)),
-        ctx.companyId,
-        buildInput.options,
+      // The same gate `documents.service.ts#downloadDocumentFormat` enforces for a manual download
+      // - an invalid EN 16931 artifact is never deposited either, just like it is never served.
+      const buildResult = await buildValidatedArtifact(
+        deps.facturxFormatProvider,
+        buildInput,
+        company,
+        client,
+        ctx,
+        'Cannot deposit to Iopole: the generated Factur-X document failed EN 16931 validation.',
       );
-      if (!buildResult.validation.valid) {
-        // The same gate `documents.service.ts#downloadDocumentFormat` enforces for a manual download
-        // - an invalid EN 16931 artifact is never deposited either, just like it is never served.
-        throw new BadRequestException({
-          message: 'Cannot deposit to Iopole: the generated Factur-X document failed EN 16931 validation.',
-          errors: buildResult.validation.errors,
-        });
-      }
 
       const iopoleClient = buildIopoleClient(credentials);
       // The platform checks the uploaded file's own NAME against `^.*.(pdf|PDF|xml|XML|Pdf|Xml)$` -

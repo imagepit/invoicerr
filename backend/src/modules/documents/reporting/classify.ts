@@ -18,6 +18,7 @@
  *   A guess here would either declare an operation the law excludes or hide a real obligation.
  */
 import { PartyType } from '../country-identifiers/schema';
+import { taxUnionOf } from '../tax/classification';
 import { ReportingObligation } from './obligation-v2';
 import { ReportingScopeEntry } from './schema';
 
@@ -31,6 +32,8 @@ export interface DeclarationOperation {
   /** `Client.type` in this codebase's own vocabulary, undefined when the document has no client. */
   buyerType?: PartyType;
   buyerCountryCode?: string;
+  /** Whether the buyer country is in the seller country's tax union; `undefined` when either is unknown. */
+  buyerInSellerTaxUnion?: boolean;
   /** ISO date-only (`yyyy-mm-dd`) of the document; an obligation's window is judged on it. */
   documentIssueDate: string;
   /** The seller's resolved company profile, derived values included. */
@@ -173,6 +176,27 @@ function scopeMatches(entry: ReportingScopeEntry, operation: DeclarationOperatio
     };
   }
 
+  if (entry.buyerTaxUnion !== undefined && !operation.buyerCountryCode) {
+    return {
+      status: 'undetermined',
+      reason:
+        'The buyer country cannot be resolved, so it cannot be told whether the buyer is in the tax union.',
+    };
+  }
+  if (
+    entry.buyerTaxUnion !== undefined &&
+    operation.buyerCountryCode &&
+    taxUnionOf(operation.buyerCountryCode) !== entry.buyerTaxUnion
+  ) {
+    return { status: 'out', reason: `The buyer is not established in the ${entry.buyerTaxUnion}.` };
+  }
+  if (entry.sameTaxUnion !== undefined && operation.buyerInSellerTaxUnion === undefined) {
+    return {
+      status: 'undetermined',
+      reason: 'The buyer or seller country cannot be resolved, so the tax union of the operation is unknown.',
+    };
+  }
+
   if (entry.buyerType && !entry.buyerType.includes(operation.buyerType)) {
     return {
       status: 'out',
@@ -181,6 +205,10 @@ function scopeMatches(entry: ReportingScopeEntry, operation: DeclarationOperatio
   }
   if (entry.buyerEstablishment !== undefined && entry.buyerEstablishment !== establishment) {
     return { status: 'out', reason: 'The buyer establishment does not match this obligation.' };
+  }
+
+  if (entry.sameTaxUnion !== undefined && entry.sameTaxUnion !== operation.buyerInSellerTaxUnion) {
+    return { status: 'out', reason: 'The buyer is not in the tax union this obligation covers.' };
   }
 
   switch (entry.transactions) {
@@ -209,8 +237,10 @@ function scopeMatches(entry: ReportingScopeEntry, operation: DeclarationOperatio
       if (!operation.payment) {
         return { status: 'out', reason: 'This fact covers payment data, not the invoice itself.' };
       }
-      if (operation.buyerType !== 'INDIVIDUAL') {
-        return { status: 'out', reason: 'This payment fact covers private buyers only.' };
+      // The buyer types a payment fact covers are its own `buyerType`, checked above; a fact that
+      // names none would declare every payment on a guess.
+      if (!entry.buyerType) {
+        return { status: 'out', reason: 'This payment fact names no buyer type it covers.' };
       }
       if (operation.lineNatures === undefined) {
         return {

@@ -35,3 +35,32 @@ export function identifiersOnFile(
 export function withoutIdentifierAt(rows: IdentifierRow[], index: number): IdentifierRow[] {
   return rows.filter((_, i) => i !== index)
 }
+
+/**
+ * A same-origin, best-effort echo of the server's own identifier pattern gate, for one value. VAT is
+ * exempt in countries with a dedicated syntax check, an empty value is the required check's business, and a value
+ * equal to the one already on file is grandfathered so an old record stays editable. A pattern that is
+ * not a valid RegExp never blocks the user.
+ */
+export function identifierFailsPattern(
+  req: { scheme: string; pattern?: string },
+  value: string | undefined,
+  originals: ReadonlyMap<string, string>,
+  countryCode?: string,
+): boolean {
+  if (!req.pattern) return false
+  // Keep the legacy exemption when no country is supplied; country-aware forms must validate
+  // Japan's registration number as well. Match backend tax/vat-syntax.ts.
+  if (
+    req.scheme === "VAT" &&
+    (countryCode === undefined || ["FR", "IT", "DE", "ES", "PL"].includes(countryCode.toUpperCase()))
+  )
+    return false
+  if (!value || value.trim() === "") return false
+  if (value === originals.get(req.scheme)) return false
+  try {
+    return !new RegExp(req.pattern).test(value)
+  } catch {
+    return false
+  }
+}

@@ -6,9 +6,11 @@ import {
   type DocumentFieldDescriptor,
   type MultiTargetReferenceValue,
 } from "@/components/documents/types"
+import { isEmptyFieldValue } from "@/components/documents/list-fields"
 import { downloadAttachment, useReferenceResolve } from "@/hooks/queries"
 import { openBlob } from "@/lib/download"
-import { decimalsFor } from "@/lib/money"
+import { formatMajor } from "@/lib/money"
+import { formatDate } from "@/lib/format"
 
 interface ReferenceValueProps {
   field: DocumentFieldDescriptor
@@ -93,7 +95,7 @@ interface DocumentFieldValueProps {
 export function DocumentFieldValue({ field, value, data }: DocumentFieldValueProps) {
   const { t } = useTranslation()
 
-  if (value === undefined || value === null || value === "") {
+  if (isEmptyFieldValue(value)) {
     return <span className="text-muted-foreground">—</span>
   }
 
@@ -115,22 +117,13 @@ export function DocumentFieldValue({ field, value, data }: DocumentFieldValuePro
         ? (data?.[field.currencyField] as string | undefined)
         : field.currency
       const amount = typeof value === "number" ? value : Number(value)
-      // The currency's own minor-unit count (0 for JPY, 3 for KWD), the same rule formatMinor and
-      // short-list-widget.tsx apply. The stored value is a major-unit amount (MoneyField saves the
-      // number as typed), so only the decimal count follows the currency; decimalsFor falls back to 2.
-      const decimals = decimalsFor(currency ?? "")
-      return (
-        <span>
-          {Number.isNaN(amount)
-            ? String(value)
-            : t("common.valueWithCurrency", { amount: amount.toFixed(decimals), currency: currency ?? "" })}
-        </span>
-      )
+      // The stored value is a major-unit amount (MoneyField saves the number as typed).
+      return <span>{Number.isNaN(amount) ? String(value) : formatMajor(amount, currency ?? "")}</span>
     }
 
     case "date": {
       const parsed = new Date(value as string)
-      return <span>{Number.isNaN(parsed.getTime()) ? String(value) : parsed.toLocaleDateString()}</span>
+      return <span>{Number.isNaN(parsed.getTime()) ? String(value) : formatDate(parsed)}</span>
     }
 
     case "boolean":
@@ -178,4 +171,23 @@ export function DocumentFieldValue({ field, value, data }: DocumentFieldValuePro
     default:
       return <span className="text-muted-foreground">{JSON.stringify(value)}</span>
   }
+}
+
+interface TitleFieldValuesProps {
+  fields: DocumentFieldDescriptor[]
+  data: Record<string, unknown>
+}
+
+/** A document's title fields joined by " · ": the list card's title and the detail page's header. */
+export function TitleFieldValues({ fields, data }: TitleFieldValuesProps) {
+  return (
+    <>
+      {fields.map((field, index) => (
+        <span key={field.key}>
+          {index > 0 && <span className="text-muted-foreground"> · </span>}
+          <DocumentFieldValue field={field} value={data[field.key]} data={data} />
+        </span>
+      ))}
+    </>
+  )
 }

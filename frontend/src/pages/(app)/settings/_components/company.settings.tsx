@@ -11,6 +11,7 @@ import { AddressAutocompleteInput } from "@/components/address-autocomplete-inpu
 import ChannelConnectPrompt from "@/components/channel-connect-prompt"
 import CountryReadinessAlert from "@/components/country-readiness-alert"
 import CountrySelect from "@/components/country-select"
+import { useDisabledSellerCountries } from "@/hooks/use-country-readiness"
 import CurrencySelect from "@/components/currency-select"
 import DocumentLanguageSelect from "@/components/document-language-select"
 import { fromMinor, toMinor } from "@/lib/money"
@@ -27,7 +28,12 @@ import {
   withoutPeppolEndpoint,
 } from "@/lib/peppol-endpoint"
 import { isValidPostalCode } from "@/lib/postal-code"
-import { identifiersOnFile, syncIdentifierRows, withoutIdentifierAt } from "@/lib/identifier-rows"
+import {
+  identifierFailsPattern,
+  identifiersOnFile,
+  syncIdentifierRows,
+  withoutIdentifierAt,
+} from "@/lib/identifier-rows"
 import { queryKeys } from "@/lib/query-keys"
 import { Button } from "@/components/ui/button"
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
@@ -92,6 +98,27 @@ const UNDECLARED_PROFILE_VALUE = "__undeclared__"
  *  "follow my country's default", a real choice, not a placeholder. */
 const USE_DEFAULT_TAX_ROUNDING = "__default_tax_rounding__"
 
+const ALLOWED_DATE_FORMATS = [
+  "dd/MM/yyyy",
+  "MM/dd/yyyy",
+  "yyyy/MM/dd",
+  "dd.MM.yyyy",
+  "dd-MM-yyyy",
+  "yyyy-MM-dd",
+  "EEEE, dd MMM yyyy",
+]
+
+// One list drives both the schema check and the select options. The i18n keys stay literal so the
+// i18n check still sees them.
+const INVOICE_PDF_FORMATS = [
+  { value: "pdf", labelKey: "settings.company.form.invoicePDFFormat.options.pdf" },
+  { value: "facturx", labelKey: "settings.company.form.invoicePDFFormat.options.facturx" },
+  { value: "zugferd", labelKey: "settings.company.form.invoicePDFFormat.options.zugferd" },
+  { value: "xrechnung", labelKey: "settings.company.form.invoicePDFFormat.options.xrechnung" },
+  { value: "ubl", labelKey: "settings.company.form.invoicePDFFormat.options.ubl" },
+  { value: "cii", labelKey: "settings.company.form.invoicePDFFormat.options.cii" },
+]
+
 function rebaseDefaults<T extends FieldValues>(
   form: UseFormReturn<T>,
   defaults: DefaultValues<T>,
@@ -102,26 +129,9 @@ function rebaseDefaults<T extends FieldValues>(
   form.reset(current, { keepDefaultValues: true })
 }
 
-// The countries whose VAT syntax backend/src/modules/documents/tax/vat-syntax.ts already checks with
-// its own country-specific branch. That file's `VAT_SYNTAX_CHECKED_COUNTRIES` is the source of this
-// list (the frontend cannot import backend code); keep the two in step. Only these countries' VAT is
-// exempt from the declared `pattern` check, exactly as on the server
-// (country-identifiers/validate-identifier-value.ts) - Japan's registration number `^T\d{13}$`, for
-// one, is checked like any other scheme (imagepit/invoicerr#2).
-const VAT_SYNTAX_CHECKED_COUNTRIES: readonly string[] = ["FR", "IT", "DE", "ES", "PL"]
-
 export default function CompanySettings() {
   const { t, i18n } = useTranslation()
-
-  const ALLOWED_DATE_FORMATS = [
-    "dd/MM/yyyy",
-    "MM/dd/yyyy",
-    "yyyy/MM/dd",
-    "dd.MM.yyyy",
-    "dd-MM-yyyy",
-    "yyyy-MM-dd",
-    "EEEE, dd MMM yyyy",
-  ]
+  const disabledSellerCountries = useDisabledSellerCountries()
 
   const companySchema = z.object({
     name: z
@@ -175,8 +185,7 @@ export default function CompanySettings() {
         return /^[A-Za-z]{2}[0-9]{2}[A-Za-z0-9]{1,30}$/.test(val.replace(/\s+/g, ""))
       }, t("settings.company.form.iban.errors.format")),
     invoicePDFFormat: z.string().refine((val) => {
-      const validFormats = ["pdf", "facturx", "zugferd", "xrechnung", "ubl", "cii"]
-      return validFormats.includes(val.toLowerCase())
+      return INVOICE_PDF_FORMATS.some((format) => format.value === val.toLowerCase())
     }, t("settings.company.form.invoicePDFFormat.errors.format")),
     dateFormat: z
       .string()
@@ -489,27 +498,11 @@ export default function CompanySettings() {
         }
       }
 
-      // A same-origin, best-effort ECHO of the server's own pattern gate — see client-upsert.tsx's
-      // identical loop for the full reasoning (VAT exemption, unchanged-value grandfather clause), and
-      // VAT_SYNTAX_CHECKED_COUNTRIES above for which countries' VAT is exempt.
+      // A same-origin, best-effort ECHO of the server's own pattern gate: see identifierFailsPattern
+      // for the full reasoning (VAT exemption, unchanged-value grandfather clause).
       for (const req of requiredIdentifiers) {
-        if (!req.pattern) continue
-        if (
-          req.scheme === "VAT" &&
-          VAT_SYNTAX_CHECKED_COUNTRIES.includes((values.countryCode ?? "").toUpperCase())
-        )
-          continue
         const val = (values.identifiers || []).find((i) => i.scheme === req.scheme)?.value
-        if (!val || val.trim() === "") continue
-        if (val === originalIdentifierValues.get(req.scheme)) continue
-
-        let matches = true
-        try {
-          matches = new RegExp(req.pattern).test(val)
-        } catch {
-          matches = true
-        }
-        if (!matches) {
+        if (identifierFailsPattern(req, val, originalIdentifierValues, values.countryCode)) {
           const idx = (values.identifiers || []).findIndex((i) => i.scheme === req.scheme)
           const message = t(
             "settings.company.form.identifiers.patternMismatch",
@@ -724,6 +717,7 @@ export default function CompanySettings() {
                           const currency = currencyForCountry(code)
                           if (currency) form.setValue("currency", currency)
                         }}
+                        excludedCodes={disabledSellerCountries}
                         data-cy="company-country-input"
                       />
                     </FormControl>
@@ -1183,24 +1177,11 @@ export default function CompanySettings() {
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent data-cy="company-pdfformat-options">
-                      <SelectItem value="pdf" data-cy="company-pdfformat-option-pdf">
-                        {t("settings.company.form.invoicePDFFormat.options.pdf")}
-                      </SelectItem>
-                      <SelectItem value="facturx" data-cy="company-pdfformat-option-facturx">
-                        {t("settings.company.form.invoicePDFFormat.options.facturx")}
-                      </SelectItem>
-                      <SelectItem value="zugferd" data-cy="company-pdfformat-option-zugferd">
-                        {t("settings.company.form.invoicePDFFormat.options.zugferd")}
-                      </SelectItem>
-                      <SelectItem value="xrechnung" data-cy="company-pdfformat-option-xrechnung">
-                        {t("settings.company.form.invoicePDFFormat.options.xrechnung")}
-                      </SelectItem>
-                      <SelectItem value="ubl" data-cy="company-pdfformat-option-ubl">
-                        {t("settings.company.form.invoicePDFFormat.options.ubl")}
-                      </SelectItem>
-                      <SelectItem value="cii" data-cy="company-pdfformat-option-cii">
-                        {t("settings.company.form.invoicePDFFormat.options.cii")}
-                      </SelectItem>
+                      {INVOICE_PDF_FORMATS.map(({ value, labelKey }) => (
+                        <SelectItem key={value} value={value} data-cy={`company-pdfformat-option-${value}`}>
+                          {t(labelKey)}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                   <FormMessage />

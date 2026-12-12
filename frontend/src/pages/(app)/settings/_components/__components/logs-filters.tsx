@@ -1,5 +1,3 @@
-"use client"
-
 import { Calendar, RefreshCw, Search } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -10,6 +8,7 @@ import { Calendar as CalendarComponent } from "@/components/ui/calendar"
 import { Input } from "@/components/ui/input"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { formatDate } from "@/lib/format"
 
 type LogsFiltersProps = {
   levelFilter: LogLevel[]
@@ -142,10 +141,10 @@ export function LogsFilters({
             {dateRange.from ? (
               dateRange.to ? (
                 <>
-                  {dateRange.from.toLocaleDateString()} - {dateRange.to.toLocaleDateString()}
+                  {formatDate(dateRange.from)} - {formatDate(dateRange.to)}
                 </>
               ) : (
-                dateRange.from.toLocaleDateString()
+                formatDate(dateRange.from)
               )
             ) : (
               t("settings.logs.filters.dateRange")

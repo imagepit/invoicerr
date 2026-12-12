@@ -28,7 +28,12 @@ export {
   useSetCompanyMailReplyTo,
   type SetCompanyMailSettingsInput,
 } from "./use-company-mail-settings"
-export { useDeclarations } from "./use-declarations"
+export {
+  useDeclarations,
+  useExportPeriodDeclaration,
+  useMarkPeriodFiled,
+  usePeriodDeclarations,
+} from "./use-declarations"
 export {
   useLegalDocuments,
   useLegalStatus,
@@ -163,4 +168,4 @@ export {
   type OwnershipTransferView,
 } from "./use-company-transfer"
 export { usePaymentTerms } from "./use-payment-terms"
-export { useCompanyCurrencySymbol } from "./use-company"
+export { useCompanyCurrency, useCompanyCurrencySymbol } from "./use-company"

@@ -1,6 +1,6 @@
 {
   "name": "invoicerr-backend",
-  "version": "26.11.0",
+  "version": "26.12.0",
   "description": "",
   "author": "",
   "license": "AGPL-3.0-only",
@@ -133,6 +133,13 @@
     "hono": "^4.11.4",
     "mysql2": "^3.24.6",
     "deepmerge-ts": "^8.0.2",
-    "multer": "$multer"
+    "multer": "$multer",
+    "cross-spawn": "^7.1.1",
+    "@nestjs/cli": {
+      "minimatch": "^11.0.8"
+    },
+    "@prisma/config": {
+      "effect": "^3.22.1"
+    }
   }
 }

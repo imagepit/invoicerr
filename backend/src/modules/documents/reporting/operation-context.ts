@@ -14,7 +14,7 @@ import { DeclarationOperation, isFranchiseSeller, LineNature } from './classify'
 
 /** `ItemType` is the articles module's own enum; read as strings here so this file never depends on
  *  the generated Prisma enum's spelling. */
-function natureOfArticle(type: string | undefined): LineNature | undefined {
+export function natureOfArticle(type: string | undefined): LineNature | undefined {
   if (type === 'SERVICE') return 'service';
   if (type === 'PRODUCT') return 'goods';
   return undefined;
@@ -25,6 +25,34 @@ function issueDateOf(data: Record<string, unknown>): string {
   if (typeof raw === 'string' && raw.trim()) return raw.slice(0, 10);
   if (raw instanceof Date) return raw.toISOString().slice(0, 10);
   return '';
+}
+
+/**
+ * The nature of every line, in order, or `undefined` when there is no line or when any line cannot be
+ * resolved. A line with no article, or an article this company no longer owns, leaves the invoice's
+ * nature unknown. Never default it to goods: a payment declaration on a service invoice would then be
+ * silently skipped.
+ */
+export function lineNaturesOf(
+  lineRows: Record<string, unknown>[],
+  articleNature: ReadonlyMap<string, LineNature>,
+): LineNature[] | undefined {
+  if (lineRows.length === 0) return undefined;
+  const natures: LineNature[] = [];
+  for (const line of lineRows) {
+    const articleId = typeof line?.articleId === 'string' ? line.articleId : undefined;
+    const nature = articleId ? articleNature.get(articleId) : undefined;
+    if (!nature) return undefined;
+    natures.push(nature);
+  }
+  return natures;
+}
+
+function buyerCountryCodeOf(
+  client: { country: string | null; countryCode: string | null } | null,
+): string | undefined {
+  if (!client) return undefined;
+  return client.countryCode || guessCountryCode(client.country ?? undefined) || undefined;
 }
 
 export interface OperationContextInput {
@@ -73,24 +101,8 @@ export async function loadDeclarationOperation(input: OperationContextInput): Pr
     if (nature) articleNature.set(article.id, nature);
   }
 
-  // A line with no article, or an article this company no longer owns, leaves the invoice's nature
-  // unknown. Never default it to goods: a payment declaration on a service invoice would then be
-  // silently skipped.
-  let lineNatures: LineNature[] | undefined = [];
-  for (const line of lineRows) {
-    const articleId = typeof line?.articleId === 'string' ? line.articleId : undefined;
-    const nature = articleId ? articleNature.get(articleId) : undefined;
-    if (!nature) {
-      lineNatures = undefined;
-      break;
-    }
-    lineNatures.push(nature);
-  }
-  if (lineRows.length === 0) lineNatures = undefined;
-
-  const buyerCountryCode = client
-    ? client.countryCode || guessCountryCode(client.country ?? undefined) || undefined
-    : undefined;
+  const lineNatures = lineNaturesOf(lineRows, articleNature);
+  const buyerCountryCode = buyerCountryCodeOf(client);
 
   return {
     kind: input.kind ?? 'invoice',

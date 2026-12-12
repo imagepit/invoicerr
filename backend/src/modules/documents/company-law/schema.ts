@@ -1,6 +1,7 @@
 import { byCodeUnit } from '@/lib/compare';
 
 import { RenderLanguage } from '../rendering/language/supported-languages';
+import { LegalProvenance, UnverifiedProvenance } from '../provenance';
 
 /**
  * The languages every company-law mention MUST carry a template in: the six render languages that
@@ -15,19 +16,6 @@ export const REQUIRED_TEMPLATE_LANGUAGES = ['en', 'fr', 'it', 'pl', 'de', 'pt'] 
 export type RequiredTemplateLanguage = (typeof REQUIRED_TEMPLATE_LANGUAGES)[number];
 
 /** The seller's legal form, share capital and trade register a country requires on its documents. */
-
-export interface LegalProvenance {
-  kind: 'legal';
-  /** The exact text this fact is based on, quoted, not paraphrased. */
-  sourceText: string;
-  /** ISO date (yyyy-mm-dd) this text was last checked against its source. */
-  sourceCheckedAt: string;
-}
-
-export interface UnverifiedProvenance {
-  kind: 'unverified';
-  resolutionNote: string;
-}
 
 export type CompanyLawProvenance = LegalProvenance | UnverifiedProvenance;
 

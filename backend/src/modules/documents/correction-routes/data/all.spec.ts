@@ -18,9 +18,9 @@ describe('correction-routes/data/all.ts', () => {
   // direct-reading lot ever covered (AT/BE/BG/CY/CZ/DK/EE/ES/FI/GR/HR/HU/IE/LT/LU/LV/MT/MX/NL/RO/
   // SE/SI/SK/US) was `git rm`'d along with its data/xx.json.
   // JP added by imagepit/invoicerr#2.
-  it('ships exactly the seven country files (DE/DZ/FR/IT/JP/PL/PT)', () => {
+  it('ships exactly the eight country files (DE/DZ/FR/IT/JP/PL/PT/US)', () => {
     const countries = ALL_CORRECTION_ROUTES_FILES.map((f) => f.countryCode).sort();
-    expect(countries).toEqual(['DE', 'DZ', 'FR', 'IT', 'JP', 'PL', 'PT']);
+    expect(countries).toEqual(['DE', 'DZ', 'FR', 'IT', 'JP', 'PL', 'PT', 'US']);
   });
 
   it('every shipped route carries either legal or unverified provenance, never anything else', () => {

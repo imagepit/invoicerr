@@ -39,19 +39,19 @@
  * none, deliberately).
  */
 import { SDI_PROVIDER_ID } from '@/modules/documents/transports/provider-ids';
-import { BadRequestException, NotImplementedException } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 
 import { logger } from '@/logger/logger.service';
 import {
   ChannelCredentialsService,
   ResolvedChannelConfig,
 } from '@/modules/company/channels/channels.service';
-import { resolveChannelCredentials } from './resolve-channel-credentials';
+import { requireChannelCredentials } from './resolve-channel-credentials';
+import { failProviderCall } from './submission-failure';
+import { buildValidatedArtifact } from './build-validated-artifact';
 import { loadSenderAndBuyer } from './load-sender-and-buyer';
 
 import { DocumentFormatProvider } from '../formats/format-provider';
-import { withIssuedBuyerIdentifiers } from '../buyer-identifiers/frozen-buyer-identifiers';
-import { clientToFormatParty, companyToFormatParty } from '../formats/party-snapshot';
 import {
   CredentialFieldDescriptor,
   DocumentTransport,
@@ -111,8 +111,6 @@ export interface SdiTransportDeps {
   httpPort?: SdiHttpPort;
 }
 
-const PROVIDER_ID = SDI_PROVIDER_ID;
-
 interface SdiCredentials {
   idTrasmittente: string;
   certificate: string;
@@ -146,26 +144,18 @@ async function requireConnectedSdi(
   channelCredentials: ChannelCredentialsService,
   companyId: string,
 ): Promise<SdiCredentials> {
-  const credentials = await resolveChannelCredentials(
+  return requireChannelCredentials(
     channelCredentials,
     companyId,
-    PROVIDER_ID,
+    SDI_PROVIDER_ID,
     extractSdiCredentials,
+    'SdI',
+    'The SdI channel is not connected for this company (idTrasmittente/certificate/endpoint are ' +
+      'all required). Connect it in company settings (Channels → SdI) before sending an invoice ' +
+      'through it — there is no default channel. Connecting it for real requires AdE (Agenzia ' +
+      'delle Entrate) intermediary accreditation first: see documentation/docs/developer-guide/credentials-guide.md §4 for the ' +
+      'full procedure (SDICoop channel type, client/server CSRs, collaudo interoperability tests).',
   );
-  if (!credentials) {
-    logger.warn('SdI transport blocked: channel not connected (or incomplete config)', {
-      category: 'documents',
-      details: { companyId },
-    });
-    throw new NotImplementedException(
-      'The SdI channel is not connected for this company (idTrasmittente/certificate/endpoint are ' +
-        'all required). Connect it in company settings (Channels → SdI) before sending an invoice ' +
-        'through it — there is no default channel. Connecting it for real requires AdE (Agenzia ' +
-        'delle Entrate) intermediary accreditation first: see documentation/docs/developer-guide/credentials-guide.md §4 for the ' +
-        'full procedure (SDICoop channel type, client/server CSRs, collaudo interoperability tests).',
-    );
-  }
-  return credentials;
 }
 
 export function buildSdiTransport(deps: SdiTransportDeps): DocumentTransport {
@@ -190,20 +180,14 @@ export function buildSdiTransport(deps: SdiTransportDeps): DocumentTransport {
       const data = (buildInput.document.data ?? {}) as Record<string, unknown>;
       const { company, client } = await loadSenderAndBuyer(ctx, data, 'Cannot submit to SdI');
 
-      const buildResult = await deps.fatturapaFormatProvider.build(
-        buildInput.descriptor,
-        buildInput.document,
-        companyToFormatParty(company),
-        clientToFormatParty(withIssuedBuyerIdentifiers(client, ctx.document)),
-        ctx.companyId,
-        buildInput.options,
+      const buildResult = await buildValidatedArtifact(
+        deps.fatturapaFormatProvider,
+        buildInput,
+        company,
+        client,
+        ctx,
+        'Cannot submit to SdI: the generated FatturaPA document failed XSD validation.',
       );
-      if (!buildResult.validation.valid) {
-        throw new BadRequestException({
-          message: 'Cannot submit to SdI: the generated FatturaPA document failed XSD validation.',
-          errors: buildResult.validation.errors,
-        });
-      }
 
       const xmlBytes = Buffer.from(buildResult.bytes);
       // Canonical SdI filename pattern: IT{VAT}_{progressive}.xml — the progressive here is derived
@@ -229,17 +213,18 @@ export function buildSdiTransport(deps: SdiTransportDeps): DocumentTransport {
         const result = await sdiClient.submit(xmlBytes, filename);
         idSdI = result.idSdI;
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        logger.warn('SdI submission failed', {
-          category: 'documents',
-          details: { companyId: ctx.companyId, documentId: ctx.document.id, message },
-        });
         // Propagates UNCAUGHT into `deliver()` — see async-send.ts's own header: BullMQ's retries
         // get a chance to run before this ever becomes "send_failed". Today this is EVERY call in
         // practice — not because of a stub anymore, but because no company holds real AdE
         // accreditation yet, so `credentials.endpoint` never points at a real, reachable SdI server
         // (see this file's own header, "implemented-awaiting-accreditation").
-        throw new BadRequestException(`SdI submission failed: ${message}`);
+        failProviderCall(
+          'submission',
+          'SdI',
+          'SdI',
+          { companyId: ctx.companyId, documentId: ctx.document.id },
+          error,
+        );
       }
 
       if (!idSdI) {
@@ -264,7 +249,7 @@ export function buildSdiTransport(deps: SdiTransportDeps): DocumentTransport {
           'header on why) — it arrives PUSHED, over SOAP, to sdi-notifiche.controller.ts instead, ' +
           'and is journaled there against this same idSdI.',
         reference,
-        providerId: PROVIDER_ID,
+        providerId: SDI_PROVIDER_ID,
         // Legal archiving — the ONLY artifact this transport ever delivers is
         // the FatturaPA actually submitted (`xmlBytes`, already gated valid above), same reasoning as
         // `superpdp-transport.ts`'s own `artifacts`.

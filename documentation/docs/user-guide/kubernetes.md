@@ -335,6 +335,14 @@ once that is set.
 Besides the document queues, every `api` replica reads a few small keys from Redis on each signed-in request to know whether its in-memory copy of the session is still current (`app.sessionCacheTtlMs`, 10 seconds by default, `"0"` to turn it off). A managed Redis must keep its default `noeviction` memory policy, which BullMQ already requires: a policy that evicts keys could drop the record of a sign-out or a removed membership before every replica has seen it.
 :::
 
+:::info[Redis or Valkey in cluster mode]
+Some managed Redis and Valkey services run in cluster mode, even with a single node, and cannot turn it off. With BullMQ's default key prefix the backend then stops at boot with `CROSSSLOT Keys in request don't hash to the same slot`. Set `redis.bullmqPrefix: "{bull-invoicerr}"`: Redis Cluster hashes only the part of a key between the first pair of braces, so every key of a queue lands on the same slot, and the name keeps Invoicerr's keys apart from any other application on the same Redis.
+
+- Leave it empty (BullMQ's default `bull`) on an instance that works today. Jobs still waiting under the old prefix are not moved, so change it only once the queues are empty; the recurring sweeps register themselves again at boot.
+- Only a **single-node** cluster is supported. A cluster with several nodes answers with `MOVED` redirects that need a cluster-aware client, which Invoicerr does not use.
+- A cluster has only database `0`: do not put a database index in the Redis address.
+:::
+
 ## 5. Create the Secret
 
 ```bash
@@ -499,6 +507,23 @@ cert-manager has issued the certificate (`kubectl get certificate`), the app is 
 5. `helm rollback invoicerr` reverts the Kubernetes objects to the previous revision if something
    goes wrong — it does **not** revert a database migration or catalog purge that already ran; check
    the release notes for the version you are rolling back from before relying on it for either.
+
+### Graceful stop during a rollout
+
+An api pod being replaced keeps serving until it is out of the load balancer, then drains:
+
+1. Kubernetes removes the pod from the Service endpoints and runs the `preStop` hook, a
+   `sleep` of `api.preStopSleepSeconds` (default 5). kube-proxy and the ingress controller take a few
+   seconds to stop sending new requests; the pod still answers them during the sleep.
+2. The container receives SIGTERM. nginx stops accepting connections and finishes the requests in
+   progress, for up to 20 seconds; open live-update (SSE) streams are closed then, and the browser
+   reconnects to another pod.
+3. The backend closes its queues, Redis and database connections and exits. It is killed after
+   `BACKEND_STOP_TIMEOUT` seconds (default 10) if a shutdown hook hangs.
+
+`api.terminationGracePeriodSeconds` (default 45) must stay above the sleep plus those 30 seconds,
+or the kubelet kills the pod mid-request. Run at least two api replicas for a rollout with no
+downtime at all: with one, there is no other pod to serve while it restarts.
 
 ### Non-root pods
 

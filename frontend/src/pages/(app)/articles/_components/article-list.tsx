@@ -2,13 +2,15 @@ import { Package, Pencil, Plus, SearchX, Trash2, TriangleAlert } from "lucide-re
 import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 
+import { FilterChip, FilterChipGroup } from "@/components/filter-chips"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
-import { useArticles, useCompanyCurrencySymbol } from "@/hooks/queries"
+import { useArticles, useCompanyCurrency } from "@/hooks/queries"
+import { formatMajor } from "@/lib/money"
 import type { Article } from "@/types"
 
-import { FilterChip, FilterChipGroup, ListRow, ListSearch, ListSkeleton } from "../../_shared/data-list"
+import { ListRow, ListSearch, ListSkeleton } from "../../_shared/data-list"
 import { ArticleDeleteDialog } from "./article-delete"
 import { ArticleUpsert } from "./article-upsert"
 
@@ -19,16 +21,17 @@ import { ArticleUpsert } from "./article-upsert"
  *  node, not only a `ListRowMenu`). */
 function ArticleRow({
   article,
-  currencySymbol,
+  currency,
   onEdit,
   onDelete,
 }: {
   article: Article
-  currencySymbol?: string
+  currency?: string
   onEdit: (article: Article) => void
   onDelete: (article: Article) => void
 }) {
   const { t } = useTranslation()
+  const price = formatMajor(article.unitPrice, currency ?? "")
   return (
     <ListRow
       dataCy="article-item"
@@ -57,10 +60,7 @@ function ArticleRow({
       }
       figures={
         <div className="text-end text-sm">
-          <div className="amount text-[15px]">
-            {article.unitPrice}
-            {currencySymbol}
-          </div>
+          <div className="amount text-[15px]">{price}</div>
           <div className="text-xs text-muted-foreground">
             {t("articles.fields.vatRate.label")}: {article.vatRate}
           </div>
@@ -111,7 +111,7 @@ function ArticleRow({
 export function ArticlesList() {
   const { t } = useTranslation()
   const { data: articles = [], isLoading } = useArticles()
-  const currencySymbol = useCompanyCurrencySymbol("")
+  const currency = useCompanyCurrency()
 
   const [searchTerm, setSearchTerm] = useState("")
   const [lowStockOnly, setLowStockOnly] = useState(false)
@@ -219,7 +219,7 @@ export function ArticlesList() {
                 <ArticleRow
                   key={article.id}
                   article={article}
-                  currencySymbol={currencySymbol}
+                  currency={currency}
                   onEdit={setEditDialog}
                   onDelete={setDeleteDialog}
                 />
