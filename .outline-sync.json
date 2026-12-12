@@ -1,0 +1,9 @@
+{
+  "collection": "invoicerr",
+  "layout": "files",
+  "exclude": [
+    "backend/src/legal/data/**",
+    "e2e/load/**",
+    "**/LICENSES.md"
+  ]
+}
