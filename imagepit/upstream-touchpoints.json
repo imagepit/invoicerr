@@ -656,6 +656,10 @@
       "feature": "フォークのイメージ配布 / リリースの冪等更新"
     },
     {
+      "path": ".outline-sync.json",
+      "feature": "Outline同期"
+    },
+    {
       "path": "backend/prisma/migrations/20261210000000_company_tax_rounding_mode/migration.sql",
       "feature": "消費税の端数処理"
     },
