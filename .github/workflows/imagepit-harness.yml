@@ -1,0 +1,83 @@
+name: IMAGEPIT Harness
+
+on:
+  push:
+    branches: [imagepit-main]
+  pull_request:
+    branches: [imagepit-main]
+
+permissions:
+  contents: read
+
+jobs:
+  harness:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, macOS, ARM64, mac-studio, invoicerr]
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check upstream touchpoints and Japanese rules
+        run: imagepit/harness/run.sh
+
+  backend-tests:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, macOS, ARM64, mac-studio, invoicerr]
+    timeout-minutes: 30
+    env:
+      # A dedicated loopback port keeps the runner separate from development databases.
+      DATABASE_URL: postgresql://postgres@127.0.0.1:55438/invoicerr_test?schema=public
+      CHROMIUM_EXECUTABLE_PATH: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
+      POSTGRES_CONTAINER: invoicerr-harness-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm ci --ignore-scripts
+      - name: Generate Prisma client
+        working-directory: backend
+        run: ./node_modules/.bin/prisma generate
+      - name: Start Postgres 16
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --detach --name "$POSTGRES_CONTAINER" \
+            --publish 127.0.0.1:55438:5432 \
+            --env POSTGRES_USER=postgres --env POSTGRES_HOST_AUTH_METHOD=trust \
+            --env POSTGRES_DB=invoicerr_test \
+            --health-cmd 'pg_isready -U postgres' \
+            --health-interval 2s --health-timeout 3s --health-retries 30 \
+            postgres:16
+          for _ in {1..60}; do
+            if [ "$(docker inspect --format '{{.State.Health.Status}}' "$POSTGRES_CONTAINER")" = healthy ]; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo 'Postgres did not become healthy' >&2
+          exit 1
+      - name: Apply migrations and seed reference data
+        working-directory: backend
+        run: |
+          ./node_modules/.bin/prisma migrate deploy
+          PATH="$PWD/node_modules/.bin:$PATH" ./node_modules/.bin/prisma db seed
+      - name: Run backend tests
+        working-directory: backend
+        run: ./node_modules/.bin/vitest run --maxWorkers=2
+      - name: Remove Postgres container
+        if: always()
+        run: |
+          if docker container inspect "$POSTGRES_CONTAINER" >/dev/null 2>&1; then
+            docker rm --force --volumes "$POSTGRES_CONTAINER"
+          fi
