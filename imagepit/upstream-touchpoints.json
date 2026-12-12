@@ -33,7 +33,7 @@
       "path": "backend/src/modules/company/branding/branding.service.spec.ts",
       "feature": "日本語表示・ソース公開",
       "category": "挙動の変更",
-      "reason": "日本が対応国になったため未対応国のテスト例をBRへ置き換える（PR #13）。"
+      "reason": "Noto Sans JPを含む6書体がブランディング設定で提供されることを検証する（PR #13）。"
     },
     {
       "path": "backend/src/modules/company/company.service.ts",
@@ -51,7 +51,7 @@
       "path": "backend/src/modules/demo/generators/party-identifiers.spec.ts",
       "feature": "日本の国データ",
       "category": "挙動の変更",
-      "reason": "JP登録番号を生成できるよう、未対応国の例と期待値を更新する（PR #11）。"
+      "reason": "日本の識別子ジェネレーターも国カタログのpatternに沿って生成できることを検証する（PR #11）。"
     },
     {
       "path": "backend/src/modules/documents/accounting-export/client-labels.ts",
@@ -99,19 +99,19 @@
       "path": "backend/src/modules/documents/company-law/company-law.spec.ts",
       "feature": "日本語表示・ソース公開",
       "category": "挙動の変更",
-      "reason": "任意の日本の識別子とPDFラベルを検証する（PR #13）。"
+      "reason": "会社法の日本語テンプレートは任意とし、欠落時の英語フォールバックとプレースホルダー整合性を検証する（PR #13）。"
     },
     {
       "path": "backend/src/modules/documents/company-law/company-law.ts",
       "feature": "日本語表示・ソース公開",
       "category": "挙動の変更",
-      "reason": "登録番号を含む日本の識別子を売手の表示へ反映する（PR #13）。"
+      "reason": "日本語テンプレートのない外国の会社法注記は英語で描画する（PR #13）。"
     },
     {
       "path": "backend/src/modules/documents/company-law/schema.ts",
       "feature": "日本語表示・ソース公開",
       "category": "挙動の変更",
-      "reason": "日本の会社識別子と表示情報を会社法スキーマで扱う（PR #13）。"
+      "reason": "会社法の必須テンプレート言語を既存6言語に固定し、日本語は任意だが存在すれば検証する（PR #13）。"
     },
     {
       "path": "backend/src/modules/documents/correction-routes/correction-routes.spec.ts",
@@ -129,7 +129,7 @@
       "path": "backend/src/modules/documents/countries/compose.spec.ts",
       "feature": "日本の国データ / 消費税の端数処理 / 日本語表示・ソース公開",
       "category": "挙動の変更",
-      "reason": "国の端数処理設定が合成されることを検証する（PR #11・PR #12・PR #13）。"
+      "reason": "日本の対応セクション（端数処理を含む）と7か国のポリシー存在を検証する（PR #11・PR #12・PR #13）。"
     },
     {
       "path": "backend/src/modules/documents/countries/compose.ts",
@@ -159,7 +159,7 @@
       "path": "backend/src/modules/documents/country-identifiers/iso6523/registry.ts",
       "feature": "日本の税登録XML",
       "category": "挙動の変更",
-      "reason": "日本の法人番号・登録番号に対応する識別子の説明を更新する（PR #29）。"
+      "reason": "識別子カタログから税登録識別子属性を返し、日本の登録番号のBT-32出力へ伝える（PR #29）。"
     },
     {
       "path": "backend/src/modules/documents/country-identifiers/schema.spec.ts",
@@ -189,7 +189,7 @@
       "path": "backend/src/modules/documents/country-policy/country-policy.spec.ts",
       "feature": "日本の国データ",
       "category": "挙動の変更",
-      "reason": "日本の国ポリシーを追加し、未対応国の拒否例をBRへ置き換える（PR #11）。"
+      "reason": "日本が対応国になったため未対応国の拒否例をBRへ置き換える（PR #11）。"
     },
     {
       "path": "backend/src/modules/documents/country-policy/data/all.spec.ts",
@@ -531,7 +531,7 @@
       "path": "e2e/cypress.config.ts",
       "feature": "経費精算書PDF",
       "category": "挙動の変更",
-      "reason": "日本向け端数処理E2Eの会社設定をテストタスクから初期化する（PR #31）。"
+      "reason": "領収書を連結した経費精算書のページ数をE2Eで確認するPDFタスクを追加する（PR #31）。"
     },
     {
       "path": "frontend/src/components/documents/custom-registrations.ts",
@@ -579,13 +579,13 @@
       "path": "frontend/src/lib/i18n.ts",
       "feature": "日本語表示・ソース公開",
       "category": "挙動の変更",
-      "reason": "日本語表示を正式な言語として扱い、日付ロケールも日本語にする（PR #13）。"
+      "reason": "画面の言語選択とブラウザー言語検出で日本語をbeta対応言語として公開する（PR #13）。"
     },
     {
       "path": "frontend/src/lib/reference/countries.ts",
       "feature": "日本語表示・ソース公開",
       "category": "挙動の変更",
-      "reason": "日本の国表示名を日本語表示へ合わせる（PR #13）。"
+      "reason": "文書の言語選択肢へjaを追加してバックエンドの対応言語に合わせる（PR #13）。"
     },
     {
       "path": "frontend/src/locales/en/translation.json",
@@ -627,7 +627,7 @@
       "path": "frontend/src/pages/(app)/settings/_components/company.settings.spec.tsx",
       "feature": "消費税の端数処理",
       "category": "挙動の変更",
-      "reason": "会社設定画面の日本の登録番号と丸め方式を検証する（PR #12）。"
+      "reason": "会社設定画面の丸め方式の既定値・保存・選択変更を検証する（PR #12）。"
     },
     {
       "path": "frontend/src/pages/(app)/settings/_components/company.settings.tsx",
