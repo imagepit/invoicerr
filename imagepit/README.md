@@ -3,8 +3,9 @@
 This directory holds everything specific to the IMAGEPIT fork (`imagepit/invoicerr`) of
 [invoicerr-app/invoicerr](https://github.com/invoicerr-app/invoicerr): how the branches are used, how
 upstream is pulled in, and how to run the fork's own source on Docker Desktop before deploying it to
-Kubernetes. Nothing outside `imagepit/` (and, on the release branch, `deploy/imagepit/`) is
-IMAGEPIT-specific.
+Kubernetes. Fork tooling lives here, with CI entry points under `.github/workflows/` and the Claude
+Code Stop configuration under `.claude/`. Deployment files live on the release branch in
+`deploy/imagepit/`.
 
 ## Branches
 
@@ -65,9 +66,11 @@ here. These are to be disabled with `gh workflow disable -R imagepit/invoicerr <
 | `claude.yml` | Upstream's Claude bot, needs its secrets |
 | `claude-code-review.yml` | Upstream's Claude PR review, needs its secrets |
 
-The test workflows (`cypress.yml`, `scenarios.yml`, `dco.yml`, `codeql.yml`) stay enabled.
+As of 2026-12-12, the inherited workflows, including the test workflows, are manually disabled.
+Keep them disabled. `imagepit-harness.yml` is the fork's own checks and backend-test workflow;
+`imagepit-image.yml` handles the fork's image build separately.
 
-State on 2026-12-04: Actions is enabled on the fork (`actions/permissions` → `enabled: true`) but
+Historical state on 2026-12-04: Actions was enabled on the fork (`actions/permissions` → `enabled: true`) but
 GitHub has registered **no** workflow yet (`gh api repos/imagepit/invoicerr/actions/workflows` →
 `total_count: 0`), as is usual for a fork until someone confirms the workflows in the repository's
 Actions tab. `gh workflow disable` therefore answers `HTTP 404 ... not found on the default branch`
@@ -81,6 +84,116 @@ for wf in compliance-live.yml company-lookup-live.yml docker-dev.yml docker-pr.y
 done
 gh workflow list -R imagepit/invoicerr --all
 ```
+
+## Upstream touchpoints and Japanese rules
+
+`upstream-touchpoints.json` records every change relative to its `base.commit`, a full 40-character
+SHA obtained with `git merge-base HEAD upstream/dev`. `base.repo` is `invoicerr-app/invoicerr` and
+`base.branch` is `dev`. For each upstream file changed, add one `modified` row with `path`, `feature`,
+`category` and `reason`; cite the PR that introduced the change and explain why this file needs it.
+Categories are `差し込み口`, `本家の不具合修正`, `挙動の変更`, or `移設予定`. Only use `差し込み口`
+when the source already contains an `IMAGEPIT:` marker (not in JSON or binary files).
+
+Each added file needs an `added` row with `path` and `feature`. A trailing `/` covers added files
+under that directory, not upstream modifications. `imagepit/` has one directory row; the Stop
+settings and harness workflow each have their own row. Delete obsolete rows when their diff
+disappears. File deletion cannot be allowed by a ledger row. After changing the ledger, commit it
+with the corresponding source changes: the default check compares the baseline to HEAD.
+
+`rules/japan.md` uses the columns `ID`, `ルール`, `根拠`, `テスト`. Keep IDs stable, cite a section of
+`documentation/docs/developer-guide/countries/japan.md` or an implementation PR, and specify tests
+as `path::test name` (separate multiple references with `<br>`). Names must be literal declaration
+names, not a concatenation of `describe` and `it`; parameterized tests use the unexpanded name.
+Expense rules cite parent issue #9 as well as implementation PRs #30, #31 or #33. Optional values
+and unimplemented mechanisms must not become mandatory rules.
+
+If no test is found, leave the test cell empty and put one ID per line in `rules/allow-untested.txt`,
+followed by `# YYYY-MM-DD reason`. Remove that entry when adding a test. This only excludes missing
+test assignments, never misspelled test names or duplicate IDs. The initial list has 40 rules,
+39 matched and 1 acknowledged untested rule. This check proves that declarations exist, not that
+tests passed or that they fully enforce the rule.
+
+```bash
+imagepit/harness/run.sh                 # committed HEAD, CI-equivalent checks
+imagepit/harness/run.sh --hook          # staged, unstaged and untracked changes too
+
+TOOL=/Users/imagepit/github-runners/_tools/spec-harness/v0.3.0/bin/spec-harness
+"$TOOL" eval fork-touchpoints report --ledger imagepit/upstream-touchpoints.json
+"$TOOL" eval rule-trace --rules imagepit/rules/japan.md \
+  --allow-untested-file imagepit/rules/allow-untested.txt
+```
+
+The wrapper requires Git and Python 3 and uses only the installed v0.3.0 CLI; it never installs or
+updates shared tools. Success is silent with exit 0. Violations print both checks' reasons to
+stderr and exit 2. Missing tools, invalid inputs or execution errors fail CI with exit 1; a Stop
+hook reports `未実施` and exits 0 for those errors. `CI` being present always selects strict handling.
+
+The Claude Code Stop hook runs the executable only when it exists in `CLAUDE_PROJECT_DIR` (so `dev`
+is unaffected), with a 120-second timeout. It reads `session_id` from the Stop JSON, or
+`CLAUDE_SESSION_ID` as a fallback, and records timestamp, branch, check and paths/rule IDs in
+`$(git rev-parse --git-common-dir)/imagepit-harness/rejections.log` as JSONL. The session identifier
+is hashed. Three consecutive rejections are enforced; the fourth is logged as `released` and exits
+0, then the counter resets. A successful or unavailable check also resets it. Without a session ID
+there is no bypass. This counter never bypasses CI. State and logs live outside the tracked tree.
+
+After a successful upstream merge, `sync-upstream.sh` prints the new common ancestor and the ledger
+update steps; it neither rewrites the ledger nor pushes. Update `base.commit`, run the check, remove
+stale rows and add new changes, then run it again and commit. After updating `base.commit`, merge
+`imagepit-main` into every open work branch: a branch without that baseline as an ancestor fails the
+check. Do not copy the new SHA alone onto an older branch.
+
+### Runner and backend tests
+
+`imagepit-harness.yml` runs two jobs on pushes to `imagepit-main` and same-repository PRs into it.
+Fork PRs are excluded at job level. Both jobs use `[self-hosted, macOS, ARM64, mac-studio, invoicerr]`,
+read-only contents permission, full history and checkout without persisted credentials. The runner
+is installed at `/Users/imagepit/github-runners/invoicerr`; the CLI is under the separate versioned
+`/Users/imagepit/github-runners/_tools/spec-harness/` directory. Do not modify that shared installation
+from this repository. Docker Desktop must be running. Inspect status without reading credentials:
+
+```bash
+gh api repos/imagepit/invoicerr/actions/runners \
+  --jq '.runners[] | {name, status, busy, labels: [.labels[].name]}'
+gh run list -R imagepit/invoicerr --workflow imagepit-harness.yml
+gh run view -R imagepit/invoicerr <run-id>
+(cd /Users/imagepit/github-runners/invoicerr && ./svc.sh status)
+docker info --format '{{.ServerVersion}}'
+```
+
+The backend job uses `.nvmrc`, `npm ci --ignore-scripts`, Prisma generation, a disposable Postgres 16
+on loopback port 55438, migrations, seed, and `vitest run --maxWorkers=2`. Its final `always()` step
+removes its named container and anonymous volumes. The dedicated runner executes one job at a time;
+do not run the local reproduction on port 55438 while its backend job is active. Tests do not read
+the development database or need production secrets. Real-service tests retain their existing
+gates; Redis and external integrations are not provisioned by this lane.
+
+To reproduce locally, use Node from `.nvmrc`, then run the same backend steps:
+
+```bash
+nvm use
+docker run -d --name invoicerr-harness-local --publish 127.0.0.1:55438:5432 \
+  --env POSTGRES_USER=postgres --env POSTGRES_HOST_AUTH_METHOD=trust \
+  --env POSTGRES_DB=invoicerr_test postgres:16
+# Wait until this succeeds before migrating:
+docker exec invoicerr-harness-local pg_isready -U postgres
+(
+  cd backend
+  export CI=true DATABASE_URL='postgresql://postgres@127.0.0.1:55438/invoicerr_test?schema=public'
+  export CHROMIUM_EXECUTABLE_PATH='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+  npm ci --ignore-scripts
+  ./node_modules/.bin/prisma generate
+  ./node_modules/.bin/prisma migrate deploy
+  PATH="$PWD/node_modules/.bin:$PATH" ./node_modules/.bin/prisma db seed
+  ./node_modules/.bin/vitest run --maxWorkers=2
+)
+docker rm --force --volumes invoicerr-harness-local
+```
+
+Always remove the local test container after a failure too. Do not rewrite upstream tests to hide
+macOS failures; report the failing names and browser/platform reason in the PR. Frontend and E2E
+execution is outside this workflow. Before merging, run `actionlint` on the new workflow; pass a
+temporary config with `self-hosted-runner.labels: [mac-studio, invoicerr]` so it recognizes the custom
+runner labels. No repository-wide actionlint configuration is required.
 
 ## Checking a change on screen (Docker Desktop)
 
