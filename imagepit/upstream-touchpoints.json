@@ -6,12 +6,6 @@
   },
   "modified": [
     {
-      "path": "backend/prisma/schema.prisma",
-      "feature": "消費税の端数処理",
-      "category": "挙動の変更",
-      "reason": "会社ごとの消費税端数処理方式を保存するnullable列を追加する（PR #12）。"
-    },
-    {
       "path": "backend/src/mail/i18n.spec.ts",
       "feature": "日本語表示・ソース公開",
       "category": "挙動の変更",
