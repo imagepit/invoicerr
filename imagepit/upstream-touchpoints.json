@@ -1,0 +1,795 @@
+{
+  "base": {
+    "repo": "invoicerr-app/invoicerr",
+    "branch": "dev",
+    "commit": "dd16831fcce1abc39c2179924665b208218ad220"
+  },
+  "modified": [
+    {
+      "path": "backend/prisma/schema.prisma",
+      "feature": "消費税の端数処理",
+      "category": "挙動の変更",
+      "reason": "税率ごとに1回丸め、会社設定・日本の既定FLOOR・発行時の方式固定を画面と文書計算へ反映する（PR #12）。"
+    },
+    {
+      "path": "backend/src/mail/i18n.spec.ts",
+      "feature": "日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "日本語PDF・メール・画面、敬称と住所、軽減税率表示、Noto Sans JPとフォークのソースリンクを提供する（PR #13）。"
+    },
+    {
+      "path": "backend/src/modules/api-keys/scopes.ts",
+      "feature": "APIキーの送信制限",
+      "category": "挙動の変更",
+      "reason": "documents:sendのないAPIキーから送信・確定・取消・公開を拒否し、下書き操作を維持する（PR #16）。"
+    },
+    {
+      "path": "backend/src/modules/company-lookup/data/coverage.json",
+      "feature": "日本の国データ",
+      "category": "挙動の変更",
+      "reason": "日本の文書操作・税率・任意識別子・訂正・保存のカタログを追加し、検証と対応国の一覧を日本に対応させる（PR #11）。"
+    },
+    {
+      "path": "backend/src/modules/company/branding/branding.service.spec.ts",
+      "feature": "日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "日本語PDF・メール・画面、敬称と住所、軽減税率表示、Noto Sans JPとフォークのソースリンクを提供する（PR #13）。"
+    },
+    {
+      "path": "backend/src/modules/company/company.service.ts",
+      "feature": "消費税の端数処理",
+      "category": "挙動の変更",
+      "reason": "税率ごとに1回丸め、会社設定・日本の既定FLOOR・発行時の方式固定を画面と文書計算へ反映する（PR #12）。"
+    },
+    {
+      "path": "backend/src/modules/company/dto/company.dto.ts",
+      "feature": "消費税の端数処理",
+      "category": "挙動の変更",
+      "reason": "税率ごとに1回丸め、会社設定・日本の既定FLOOR・発行時の方式固定を画面と文書計算へ反映する（PR #12）。"
+    },
+    {
+      "path": "backend/src/modules/demo/generators/party-identifiers.spec.ts",
+      "feature": "日本の国データ",
+      "category": "挙動の変更",
+      "reason": "日本の文書操作・税率・任意識別子・訂正・保存のカタログを追加し、検証と対応国の一覧を日本に対応させる（PR #11）。"
+    },
+    {
+      "path": "backend/src/modules/documents/accounting-export/client-labels.ts",
+      "feature": "日本の姓名順",
+      "category": "挙動の変更",
+      "reason": "日本の個人顧客・連絡先を姓 名で表示し、PDF・メール・会計出力・通知にも同じ規則を使う（PR #26）。"
+    },
+    {
+      "path": "backend/src/modules/documents/actions/client-identifier-requirements.spec.ts",
+      "feature": "日本の国データ",
+      "category": "挙動の変更",
+      "reason": "日本の文書操作・税率・任意識別子・訂正・保存のカタログを追加し、検証と対応国の一覧を日本に対応させる（PR #11）。"
+    },
+    {
+      "path": "backend/src/modules/documents/actions/client-issuance-readiness.ts",
+      "feature": "日本の姓名順",
+      "category": "挙動の変更",
+      "reason": "日本の個人顧客・連絡先を姓 名で表示し、PDF・メール・会計出力・通知にも同じ規則を使う（PR #26）。"
+    },
+    {
+      "path": "backend/src/modules/documents/actions/email-template.spec.ts",
+      "feature": "日本語表示・ソース公開 / 日本語の金額表記",
+      "category": "挙動の変更",
+      "reason": "日本語PDF・メール・画面、敬称と住所、軽減税率表示、Noto Sans JPとフォークのソースリンクを提供する（PR #13）。日本語PDF・メールに桁区切りと円表記を使い、明細の通貨ごとに小数桁を決める（PR #25）。"
+    },
+    {
+      "path": "backend/src/modules/documents/actions/email-template.ts",
+      "feature": "日本語表示・ソース公開 / 日本語の金額表記",
+      "category": "挙動の変更",
+      "reason": "日本語PDF・メール・画面、敬称と住所、軽減税率表示、Noto Sans JPとフォークのソースリンクを提供する（PR #13）。日本語PDF・メールに桁区切りと円表記を使い、明細の通貨ごとに小数桁を決める（PR #25）。"
+    },
+    {
+      "path": "backend/src/modules/documents/actions/send-document-email.ts",
+      "feature": "日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "日本語PDF・メール・画面、敬称と住所、軽減税率表示、Noto Sans JPとフォークのソースリンクを提供する（PR #13）。"
+    },
+    {
+      "path": "backend/src/modules/documents/archive/retention/data/all.spec.ts",
+      "feature": "日本の国データ",
+      "category": "挙動の変更",
+      "reason": "日本の文書操作・税率・任意識別子・訂正・保存のカタログを追加し、検証と対応国の一覧を日本に対応させる（PR #11）。"
+    },
+    {
+      "path": "backend/src/modules/documents/company-law/company-law.spec.ts",
+      "feature": "日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "日本語PDF・メール・画面、敬称と住所、軽減税率表示、Noto Sans JPとフォークのソースリンクを提供する（PR #13）。"
+    },
+    {
+      "path": "backend/src/modules/documents/company-law/company-law.ts",
+      "feature": "日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "日本語PDF・メール・画面、敬称と住所、軽減税率表示、Noto Sans JPとフォークのソースリンクを提供する（PR #13）。"
+    },
+    {
+      "path": "backend/src/modules/documents/company-law/schema.ts",
+      "feature": "日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "日本語PDF・メール・画面、敬称と住所、軽減税率表示、Noto Sans JPとフォークのソースリンクを提供する（PR #13）。"
+    },
+    {
+      "path": "backend/src/modules/documents/correction-routes/correction-routes.spec.ts",
+      "feature": "日本の国データ",
+      "category": "挙動の変更",
+      "reason": "日本の文書操作・税率・任意識別子・訂正・保存のカタログを追加し、検証と対応国の一覧を日本に対応させる（PR #11）。"
+    },
+    {
+      "path": "backend/src/modules/documents/correction-routes/data/all.spec.ts",
+      "feature": "日本の国データ",
+      "category": "挙動の変更",
+      "reason": "日本の文書操作・税率・任意識別子・訂正・保存のカタログを追加し、検証と対応国の一覧を日本に対応させる（PR #11）。"
+    },
+    {
+      "path": "backend/src/modules/documents/countries/compose.spec.ts",
+      "feature": "日本の国データ / 消費税の端数処理 / 日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "日本の文書操作・税率・任意識別子・訂正・保存のカタログを追加し、検証と対応国の一覧を日本に対応させる（PR #11）。税率ごとに1回丸め、会社設定・日本の既定FLOOR・発行時の方式固定を画面と文書計算へ反映する（PR #12）。日本語PDF・メール・画面、敬称と住所、軽減税率表示、Noto Sans JPとフォークのソースリンクを提供する（PR #13）。"
+    },
+    {
+      "path": "backend/src/modules/documents/countries/compose.ts",
+      "feature": "消費税の端数処理",
+      "category": "挙動の変更",
+      "reason": "税率ごとに1回丸め、会社設定・日本の既定FLOOR・発行時の方式固定を画面と文書計算へ反映する（PR #12）。"
+    },
+    {
+      "path": "backend/src/modules/documents/countries/data/all.spec.ts",
+      "feature": "消費税の端数処理",
+      "category": "挙動の変更",
+      "reason": "税率ごとに1回丸め、会社設定・日本の既定FLOOR・発行時の方式固定を画面と文書計算へ反映する（PR #12）。"
+    },
+    {
+      "path": "backend/src/modules/documents/countries/data/all.ts",
+      "feature": "消費税の端数処理",
+      "category": "挙動の変更",
+      "reason": "税率ごとに1回丸め、会社設定・日本の既定FLOOR・発行時の方式固定を画面と文書計算へ反映する（PR #12）。"
+    },
+    {
+      "path": "backend/src/modules/documents/country-identifiers/data/all.spec.ts",
+      "feature": "日本の国データ",
+      "category": "挙動の変更",
+      "reason": "日本の文書操作・税率・任意識別子・訂正・保存のカタログを追加し、検証と対応国の一覧を日本に対応させる（PR #11）。"
+    },
+    {
+      "path": "backend/src/modules/documents/country-identifiers/iso6523/registry.ts",
+      "feature": "日本の税登録XML",
+      "category": "挙動の変更",
+      "reason": "売手の登録番号をBT-32へ出力し、買手は出力せず、法人番号がない場合のBT-29と域外行の検証も修正する（PR #29）。"
+    },
+    {
+      "path": "backend/src/modules/documents/country-identifiers/schema.spec.ts",
+      "feature": "日本の税登録XML",
+      "category": "挙動の変更",
+      "reason": "売手の登録番号をBT-32へ出力し、買手は出力せず、法人番号がない場合のBT-29と域外行の検証も修正する（PR #29）。"
+    },
+    {
+      "path": "backend/src/modules/documents/country-identifiers/schema.ts",
+      "feature": "日本の税登録XML",
+      "category": "挙動の変更",
+      "reason": "売手の登録番号をBT-32へ出力し、買手は出力せず、法人番号がない場合のBT-29と域外行の検証も修正する（PR #29）。"
+    },
+    {
+      "path": "backend/src/modules/documents/country-identifiers/validate-identifier-value.spec.ts",
+      "feature": "日本の国データ",
+      "category": "挙動の変更",
+      "reason": "日本の文書操作・税率・任意識別子・訂正・保存のカタログを追加し、検証と対応国の一覧を日本に対応させる（PR #11）。"
+    },
+    {
+      "path": "backend/src/modules/documents/country-identifiers/validate-identifier-value.ts",
+      "feature": "日本の国データ",
+      "category": "挙動の変更",
+      "reason": "日本の文書操作・税率・任意識別子・訂正・保存のカタログを追加し、検証と対応国の一覧を日本に対応させる（PR #11）。"
+    },
+    {
+      "path": "backend/src/modules/documents/country-policy/country-policy.spec.ts",
+      "feature": "日本の国データ",
+      "category": "挙動の変更",
+      "reason": "日本の文書操作・税率・任意識別子・訂正・保存のカタログを追加し、検証と対応国の一覧を日本に対応させる（PR #11）。"
+    },
+    {
+      "path": "backend/src/modules/documents/country-policy/data/all.spec.ts",
+      "feature": "日本の国データ / 経費・交通費・申請者",
+      "category": "挙動の変更",
+      "reason": "日本の文書操作・税率・任意識別子・訂正・保存のカタログを追加し、検証と対応国の一覧を日本に対応させる（PR #11）。日本の経費操作と交通費の任意項目を追加し、RESTとMCPで認証された操作者を申請者に記録・維持する（PR #30）。"
+    },
+    {
+      "path": "backend/src/modules/documents/descriptors/expense.descriptor.spec.ts",
+      "feature": "経費・交通費・申請者",
+      "category": "挙動の変更",
+      "reason": "日本の経費操作と交通費の任意項目を追加し、RESTとMCPで認証された操作者を申請者に記録・維持する（PR #30）。"
+    },
+    {
+      "path": "backend/src/modules/documents/descriptors/expense.descriptor.ts",
+      "feature": "経費・交通費・申請者",
+      "category": "挙動の変更",
+      "reason": "日本の経費操作と交通費の任意項目を追加し、RESTとMCPで認証された操作者を申請者に記録・維持する（PR #30）。"
+    },
+    {
+      "path": "backend/src/modules/documents/descriptors/standard-email-translations.ts",
+      "feature": "日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "日本語PDF・メール・画面、敬称と住所、軽減税率表示、Noto Sans JPとフォークのソースリンクを提供する（PR #13）。"
+    },
+    {
+      "path": "backend/src/modules/documents/documents.controller.ts",
+      "feature": "APIキーの送信制限",
+      "category": "挙動の変更",
+      "reason": "documents:sendのないAPIキーから送信・確定・取消・公開を拒否し、下書き操作を維持する（PR #16）。"
+    },
+    {
+      "path": "backend/src/modules/documents/documents.module.ts",
+      "feature": "経費精算書PDF",
+      "category": "挙動の変更",
+      "reason": "申請者・期間・カテゴリで経費を集計し、通貨別合計・承認欄・領収書付きPDFを権限と件数制限の下で出力する（PR #31）。"
+    },
+    {
+      "path": "backend/src/modules/documents/documents.service.correction-routes.spec.ts",
+      "feature": "日本の国データ",
+      "category": "挙動の変更",
+      "reason": "日本の文書操作・税率・任意識別子・訂正・保存のカタログを追加し、検証と対応国の一覧を日本に対応させる（PR #11）。"
+    },
+    {
+      "path": "backend/src/modules/documents/documents.service.spec.ts",
+      "feature": "消費税の端数処理",
+      "category": "挙動の変更",
+      "reason": "税率ごとに1回丸め、会社設定・日本の既定FLOOR・発行時の方式固定を画面と文書計算へ反映する（PR #12）。"
+    },
+    {
+      "path": "backend/src/modules/documents/documents.service.ts",
+      "feature": "消費税の端数処理 / APIキーの送信制限 / 経費・交通費・申請者",
+      "category": "挙動の変更",
+      "reason": "税率ごとに1回丸め、会社設定・日本の既定FLOOR・発行時の方式固定を画面と文書計算へ反映する（PR #12）。documents:sendのないAPIキーから送信・確定・取消・公開を拒否し、下書き操作を維持する（PR #16）。日本の経費操作と交通費の任意項目を追加し、RESTとMCPで認証された操作者を申請者に記録・維持する（PR #30）。"
+    },
+    {
+      "path": "backend/src/modules/documents/formats/__snapshots__/country-data-equivalence.spec.ts.snap",
+      "feature": "日本の国データ / 日本語表示・ソース公開 / 日本の税登録XML",
+      "category": "挙動の変更",
+      "reason": "日本の文書操作・税率・任意識別子・訂正・保存のカタログを追加し、検証と対応国の一覧を日本に対応させる（PR #11）。日本語PDF・メール・画面、敬称と住所、軽減税率表示、Noto Sans JPとフォークのソースリンクを提供する（PR #13）。売手の登録番号をBT-32へ出力し、買手は出力せず、法人番号がない場合のBT-29と域外行の検証も修正する（PR #29）。"
+    },
+    {
+      "path": "backend/src/modules/documents/formats/party-snapshot.spec.ts",
+      "feature": "日本の姓名順",
+      "category": "挙動の変更",
+      "reason": "日本の個人顧客・連絡先を姓 名で表示し、PDF・メール・会計出力・通知にも同じ規則を使う（PR #26）。"
+    },
+    {
+      "path": "backend/src/modules/documents/formats/party-snapshot.ts",
+      "feature": "日本の姓名順",
+      "category": "挙動の変更",
+      "reason": "日本の個人顧客・連絡先を姓 名で表示し、PDF・メール・会計出力・通知にも同じ規則を使う（PR #26）。"
+    },
+    {
+      "path": "backend/src/modules/documents/formats/semantic/build-semantic-invoice.ts",
+      "feature": "日本の税登録XML",
+      "category": "挙動の変更",
+      "reason": "売手の登録番号をBT-32へ出力し、買手は出力せず、法人番号がない場合のBT-29と域外行の検証も修正する（PR #29）。"
+    },
+    {
+      "path": "backend/src/modules/documents/mentions/data/all.spec.ts",
+      "feature": "日本の国データ / 日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "日本の文書操作・税率・任意識別子・訂正・保存のカタログを追加し、検証と対応国の一覧を日本に対応させる（PR #11）。日本語PDF・メール・画面、敬称と住所、軽減税率表示、Noto Sans JPとフォークのソースリンクを提供する（PR #13）。"
+    },
+    {
+      "path": "backend/src/modules/documents/mentions/invoice-notes.spec.ts",
+      "feature": "日本の国データ / 日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "日本の文書操作・税率・任意識別子・訂正・保存のカタログを追加し、検証と対応国の一覧を日本に対応させる（PR #11）。日本語PDF・メール・画面、敬称と住所、軽減税率表示、Noto Sans JPとフォークのソースリンクを提供する（PR #13）。"
+    },
+    {
+      "path": "backend/src/modules/documents/references/client-reference.provider.ts",
+      "feature": "日本の姓名順",
+      "category": "挙動の変更",
+      "reason": "日本の個人顧客・連絡先を姓 名で表示し、PDF・メール・会計出力・通知にも同じ規則を使う（PR #26）。"
+    },
+    {
+      "path": "backend/src/modules/documents/reminders/reminder-sweep-runner.spec.ts",
+      "feature": "日本語の金額表記",
+      "category": "挙動の変更",
+      "reason": "日本語PDF・メールに桁区切りと円表記を使い、明細の通貨ごとに小数桁を決める（PR #25）。"
+    },
+    {
+      "path": "backend/src/modules/documents/reminders/reminder-sweep-runner.ts",
+      "feature": "日本語の金額表記",
+      "category": "挙動の変更",
+      "reason": "日本語PDF・メールに桁区切りと円表記を使い、明細の通貨ごとに小数桁を決める（PR #25）。"
+    },
+    {
+      "path": "backend/src/modules/documents/rendering/__snapshots__/render-html.spec.ts.snap",
+      "feature": "日本語の金額表記",
+      "category": "挙動の変更",
+      "reason": "日本語PDF・メールに桁区切りと円表記を使い、明細の通貨ごとに小数桁を決める（PR #25）。"
+    },
+    {
+      "path": "backend/src/modules/documents/rendering/branding/font-catalog.spec.ts",
+      "feature": "日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "日本語PDF・メール・画面、敬称と住所、軽減税率表示、Noto Sans JPとフォークのソースリンクを提供する（PR #13）。"
+    },
+    {
+      "path": "backend/src/modules/documents/rendering/branding/font-catalog.ts",
+      "feature": "日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "日本語PDF・メール・画面、敬称と住所、軽減税率表示、Noto Sans JPとフォークのソースリンクを提供する（PR #13）。"
+    },
+    {
+      "path": "backend/src/modules/documents/rendering/fonts/LICENSES.md",
+      "feature": "日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "日本語PDF・メール・画面、敬称と住所、軽減税率表示、Noto Sans JPとフォークのソースリンクを提供する（PR #13）。"
+    },
+    {
+      "path": "backend/src/modules/documents/rendering/language/pdf-chrome-strings.spec.ts",
+      "feature": "日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "日本語PDF・メール・画面、敬称と住所、軽減税率表示、Noto Sans JPとフォークのソースリンクを提供する（PR #13）。"
+    },
+    {
+      "path": "backend/src/modules/documents/rendering/language/pdf-chrome-strings.ts",
+      "feature": "日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "日本語PDF・メール・画面、敬称と住所、軽減税率表示、Noto Sans JPとフォークのソースリンクを提供する（PR #13）。"
+    },
+    {
+      "path": "backend/src/modules/documents/rendering/language/supported-languages.ts",
+      "feature": "日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "日本語PDF・メール・画面、敬称と住所、軽減税率表示、Noto Sans JPとフォークのソースリンクを提供する（PR #13）。"
+    },
+    {
+      "path": "backend/src/modules/documents/rendering/render-html.spec.ts",
+      "feature": "日本語表示・ソース公開 / 日本語の金額表記",
+      "category": "挙動の変更",
+      "reason": "日本語PDF・メール・画面、敬称と住所、軽減税率表示、Noto Sans JPとフォークのソースリンクを提供する（PR #13）。日本語PDF・メールに桁区切りと円表記を使い、明細の通貨ごとに小数桁を決める（PR #25）。"
+    },
+    {
+      "path": "backend/src/modules/documents/rendering/render-html.ts",
+      "feature": "日本語表示・ソース公開 / 日本語の金額表記",
+      "category": "挙動の変更",
+      "reason": "日本語PDF・メール・画面、敬称と住所、軽減税率表示、Noto Sans JPとフォークのソースリンクを提供する（PR #13）。日本語PDF・メールに桁区切りと円表記を使い、明細の通貨ごとに小数桁を決める（PR #25）。"
+    },
+    {
+      "path": "backend/src/modules/documents/rendering/render-instance-pdf.ts",
+      "feature": "日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "日本語PDF・メール・画面、敬称と住所、軽減税率表示、Noto Sans JPとフォークのソースリンクを提供する（PR #13）。"
+    },
+    {
+      "path": "backend/src/modules/documents/rendering/render-pdf.spec.ts",
+      "feature": "日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "日本語PDF・メール・画面、敬称と住所、軽減税率表示、Noto Sans JPとフォークのソースリンクを提供する（PR #13）。"
+    },
+    {
+      "path": "backend/src/modules/documents/tax/tax-systems/data/all.spec.ts",
+      "feature": "日本の国データ",
+      "category": "挙動の変更",
+      "reason": "日本の文書操作・税率・任意識別子・訂正・保存のカタログを追加し、検証と対応国の一覧を日本に対応させる（PR #11）。"
+    },
+    {
+      "path": "backend/src/modules/documents/tax/vat-syntax.ts",
+      "feature": "日本の国データ",
+      "category": "挙動の変更",
+      "reason": "日本の文書操作・税率・任意識別子・訂正・保存のカタログを追加し、検証と対応国の一覧を日本に対応させる（PR #11）。"
+    },
+    {
+      "path": "backend/src/modules/documents/totals/compute-totals.spec.ts",
+      "feature": "消費税の端数処理",
+      "category": "挙動の変更",
+      "reason": "税率ごとに1回丸め、会社設定・日本の既定FLOOR・発行時の方式固定を画面と文書計算へ反映する（PR #12）。"
+    },
+    {
+      "path": "backend/src/modules/documents/totals/compute-totals.ts",
+      "feature": "消費税の端数処理",
+      "category": "挙動の変更",
+      "reason": "税率ごとに1回丸め、会社設定・日本の既定FLOOR・発行時の方式固定を画面と文書計算へ反映する（PR #12）。"
+    },
+    {
+      "path": "backend/src/modules/documents/totals/linked-credit-note.spec.ts",
+      "feature": "消費税の端数処理",
+      "category": "挙動の変更",
+      "reason": "税率ごとに1回丸め、会社設定・日本の既定FLOOR・発行時の方式固定を画面と文書計算へ反映する（PR #12）。"
+    },
+    {
+      "path": "backend/src/modules/documents/totals/linked-credit-note.ts",
+      "feature": "消費税の端数処理",
+      "category": "挙動の変更",
+      "reason": "税率ごとに1回丸め、会社設定・日本の既定FLOOR・発行時の方式固定を画面と文書計算へ反映する（PR #12）。"
+    },
+    {
+      "path": "backend/src/modules/documents/vat-currency/data/all.spec.ts",
+      "feature": "日本の国データ",
+      "category": "挙動の変更",
+      "reason": "日本の文書操作・税率・任意識別子・訂正・保存のカタログを追加し、検証と対応国の一覧を日本に対応させる（PR #11）。"
+    },
+    {
+      "path": "backend/src/modules/documents/vat-rates/data/all.spec.ts",
+      "feature": "日本の国データ",
+      "category": "挙動の変更",
+      "reason": "日本の文書操作・税率・任意識別子・訂正・保存のカタログを追加し、検証と対応国の一覧を日本に対応させる（PR #11）。"
+    },
+    {
+      "path": "backend/src/modules/mcp/mcp.controller.ts",
+      "feature": "経費・交通費・申請者",
+      "category": "挙動の変更",
+      "reason": "日本の経費操作と交通費の任意項目を追加し、RESTとMCPで認証された操作者を申請者に記録・維持する（PR #30）。"
+    },
+    {
+      "path": "backend/src/modules/mcp/tools/create-client.tool.spec.ts",
+      "feature": "MCP顧客識別子",
+      "category": "本家の不具合修正",
+      "reason": "MCPの顧客作成・一覧をpartyIdentifiersに合わせ、未登録の識別子と市区町村をnullで返す（PR #28）。"
+    },
+    {
+      "path": "backend/src/modules/mcp/tools/create-client.tool.ts",
+      "feature": "MCP顧客識別子",
+      "category": "本家の不具合修正",
+      "reason": "MCPの顧客作成・一覧をpartyIdentifiersに合わせ、未登録の識別子と市区町村をnullで返す（PR #28）。"
+    },
+    {
+      "path": "backend/src/modules/mcp/tools/get-document-pdf-link.tool.spec.ts",
+      "feature": "APIキーの送信制限",
+      "category": "挙動の変更",
+      "reason": "documents:sendのないAPIキーから送信・確定・取消・公開を拒否し、下書き操作を維持する（PR #16）。"
+    },
+    {
+      "path": "backend/src/modules/mcp/tools/get-document-pdf-link.tool.ts",
+      "feature": "APIキーの送信制限",
+      "category": "挙動の変更",
+      "reason": "documents:sendのないAPIキーから送信・確定・取消・公開を拒否し、下書き操作を維持する（PR #16）。"
+    },
+    {
+      "path": "backend/src/modules/mcp/tools/list-clients.tool.spec.ts",
+      "feature": "MCP顧客識別子",
+      "category": "本家の不具合修正",
+      "reason": "MCPの顧客作成・一覧をpartyIdentifiersに合わせ、未登録の識別子と市区町村をnullで返す（PR #28）。"
+    },
+    {
+      "path": "backend/src/modules/mcp/tools/list-clients.tool.ts",
+      "feature": "MCP顧客識別子",
+      "category": "本家の不具合修正",
+      "reason": "MCPの顧客作成・一覧をpartyIdentifiersに合わせ、未登録の識別子と市区町村をnullで返す（PR #28）。"
+    },
+    {
+      "path": "backend/src/modules/mcp/tools/run-document-action.tool.spec.ts",
+      "feature": "APIキーの送信制限 / 経費・交通費・申請者",
+      "category": "挙動の変更",
+      "reason": "documents:sendのないAPIキーから送信・確定・取消・公開を拒否し、下書き操作を維持する（PR #16）。日本の経費操作と交通費の任意項目を追加し、RESTとMCPで認証された操作者を申請者に記録・維持する（PR #30）。"
+    },
+    {
+      "path": "backend/src/modules/mcp/tools/run-document-action.tool.ts",
+      "feature": "APIキーの送信制限 / 経費・交通費・申請者",
+      "category": "挙動の変更",
+      "reason": "documents:sendのないAPIキーから送信・確定・取消・公開を拒否し、下書き操作を維持する（PR #16）。日本の経費操作と交通費の任意項目を追加し、RESTとMCPで認証された操作者を申請者に記録・維持する（PR #30）。"
+    },
+    {
+      "path": "backend/src/modules/mcp/tools/types.ts",
+      "feature": "経費・交通費・申請者",
+      "category": "挙動の変更",
+      "reason": "日本の経費操作と交通費の任意項目を追加し、RESTとMCPで認証された操作者を申請者に記録・維持する（PR #30）。"
+    },
+    {
+      "path": "backend/src/modules/version/version.service.spec.ts",
+      "feature": "日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "日本語PDF・メール・画面、敬称と住所、軽減税率表示、Noto Sans JPとフォークのソースリンクを提供する（PR #13）。"
+    },
+    {
+      "path": "backend/src/modules/version/version.service.ts",
+      "feature": "日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "日本語PDF・メール・画面、敬称と住所、軽減税率表示、Noto Sans JPとフォークのソースリンクを提供する（PR #13）。"
+    },
+    {
+      "path": "backend/src/modules/webhooks/drivers/event-formatters.ts",
+      "feature": "日本の姓名順",
+      "category": "挙動の変更",
+      "reason": "日本の個人顧客・連絡先を姓 名で表示し、PDF・メール・会計出力・通知にも同じ規則を使う（PR #26）。"
+    },
+    {
+      "path": "backend/src/utils/scope-check.spec.ts",
+      "feature": "APIキーの送信制限",
+      "category": "挙動の変更",
+      "reason": "documents:sendのないAPIキーから送信・確定・取消・公開を拒否し、下書き操作を維持する（PR #16）。"
+    },
+    {
+      "path": "backend/src/utils/scope-check.ts",
+      "feature": "APIキーの送信制限",
+      "category": "挙動の変更",
+      "reason": "documents:sendのないAPIキーから送信・確定・取消・公開を拒否し、下書き操作を維持する（PR #16）。"
+    },
+    {
+      "path": "documentation/docs/developer-guide/countries/index.md",
+      "feature": "日本の国データ",
+      "category": "挙動の変更",
+      "reason": "日本の文書操作・税率・任意識別子・訂正・保存のカタログを追加し、検証と対応国の一覧を日本に対応させる（PR #11）。"
+    },
+    {
+      "path": "documentation/docs/developer-guide/countries/japan.md",
+      "feature": "日本の国データ / 日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "日本の文書操作・税率・任意識別子・訂正・保存のカタログを追加し、検証と対応国の一覧を日本に対応させる（PR #11）。日本語PDF・メール・画面、敬称と住所、軽減税率表示、Noto Sans JPとフォークのソースリンクを提供する（PR #13）。"
+    },
+    {
+      "path": "documentation/docs/user-guide/ai-agents.md",
+      "feature": "APIキーの送信制限",
+      "category": "挙動の変更",
+      "reason": "documents:sendのないAPIキーから送信・確定・取消・公開を拒否し、下書き操作を維持する（PR #16）。"
+    },
+    {
+      "path": "documentation/scripts/generate-country-matrix.mjs",
+      "feature": "日本の国データ",
+      "category": "挙動の変更",
+      "reason": "日本の文書操作・税率・任意識別子・訂正・保存のカタログを追加し、検証と対応国の一覧を日本に対応させる（PR #11）。"
+    },
+    {
+      "path": "e2e/cypress.config.ts",
+      "feature": "経費精算書PDF",
+      "category": "挙動の変更",
+      "reason": "申請者・期間・カテゴリで経費を集計し、通貨別合計・承認欄・領収書付きPDFを権限と件数制限の下で出力する（PR #31）。"
+    },
+    {
+      "path": "frontend/src/components/documents/custom-registrations.ts",
+      "feature": "経費精算書PDF",
+      "category": "挙動の変更",
+      "reason": "申請者・期間・カテゴリで経費を集計し、通貨別合計・承認欄・領収書付きPDFを権限と件数制限の下で出力する（PR #31）。"
+    },
+    {
+      "path": "frontend/src/components/documents/document-totals.tsx",
+      "feature": "消費税の端数処理",
+      "category": "挙動の変更",
+      "reason": "税率ごとに1回丸め、会社設定・日本の既定FLOOR・発行時の方式固定を画面と文書計算へ反映する（PR #12）。"
+    },
+    {
+      "path": "frontend/src/components/documents/totals-calculator.spec.ts",
+      "feature": "消費税の端数処理",
+      "category": "挙動の変更",
+      "reason": "税率ごとに1回丸め、会社設定・日本の既定FLOOR・発行時の方式固定を画面と文書計算へ反映する（PR #12）。"
+    },
+    {
+      "path": "frontend/src/components/documents/totals-calculator.ts",
+      "feature": "消費税の端数処理",
+      "category": "挙動の変更",
+      "reason": "税率ごとに1回丸め、会社設定・日本の既定FLOOR・発行時の方式固定を画面と文書計算へ反映する（PR #12）。"
+    },
+    {
+      "path": "frontend/src/components/sidebar.tsx",
+      "feature": "日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "日本語PDF・メール・画面、敬称と住所、軽減税率表示、Noto Sans JPとフォークのソースリンクを提供する（PR #13）。"
+    },
+    {
+      "path": "frontend/src/hooks/queries/use-version.ts",
+      "feature": "日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "日本語PDF・メール・画面、敬称と住所、軽減税率表示、Noto Sans JPとフォークのソースリンクを提供する（PR #13）。"
+    },
+    {
+      "path": "frontend/src/lib/client-schema.ts",
+      "feature": "日本の国データ",
+      "category": "挙動の変更",
+      "reason": "日本の文書操作・税率・任意識別子・訂正・保存のカタログを追加し、検証と対応国の一覧を日本に対応させる（PR #11）。"
+    },
+    {
+      "path": "frontend/src/lib/i18n.ts",
+      "feature": "日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "日本語PDF・メール・画面、敬称と住所、軽減税率表示、Noto Sans JPとフォークのソースリンクを提供する（PR #13）。"
+    },
+    {
+      "path": "frontend/src/lib/reference/countries.ts",
+      "feature": "日本語表示・ソース公開",
+      "category": "挙動の変更",
+      "reason": "日本語PDF・メール・画面、敬称と住所、軽減税率表示、Noto Sans JPとフォークのソースリンクを提供する（PR #13）。"
+    },
+    {
+      "path": "frontend/src/locales/en/translation.json",
+      "feature": "日本の国データ / 消費税の端数処理 / 日本語表示・ソース公開 / 経費・交通費・申請者 / 経費精算書PDF",
+      "category": "挙動の変更",
+      "reason": "日本の文書操作・税率・任意識別子・訂正・保存のカタログを追加し、検証と対応国の一覧を日本に対応させる（PR #11）。税率ごとに1回丸め、会社設定・日本の既定FLOOR・発行時の方式固定を画面と文書計算へ反映する（PR #12）。日本語PDF・メール・画面、敬称と住所、軽減税率表示、Noto Sans JPとフォークのソースリンクを提供する（PR #13）。日本の経費操作と交通費の任意項目を追加し、RESTとMCPで認証された操作者を申請者に記録・維持する（PR #30）。申請者・期間・カテゴリで経費を集計し、通貨別合計・承認欄・領収書付きPDFを権限と件数制限の下で出力する（PR #31）。"
+    },
+    {
+      "path": "frontend/src/locales/ja/translation.json",
+      "feature": "消費税の端数処理 / 日本語表示・ソース公開 / 経費・交通費・申請者 / 経費精算書PDF",
+      "category": "挙動の変更",
+      "reason": "税率ごとに1回丸め、会社設定・日本の既定FLOOR・発行時の方式固定を画面と文書計算へ反映する（PR #12）。日本語PDF・メール・画面、敬称と住所、軽減税率表示、Noto Sans JPとフォークのソースリンクを提供する（PR #13）。日本の経費操作と交通費の任意項目を追加し、RESTとMCPで認証された操作者を申請者に記録・維持する（PR #30）。申請者・期間・カテゴリで経費を集計し、通貨別合計・承認欄・領収書付きPDFを権限と件数制限の下で出力する（PR #31）。"
+    },
+    {
+      "path": "frontend/src/pages/(app)/clients/_components/client-display.ts",
+      "feature": "日本の姓名順",
+      "category": "挙動の変更",
+      "reason": "日本の個人顧客・連絡先を姓 名で表示し、PDF・メール・会計出力・通知にも同じ規則を使う（PR #26）。"
+    },
+    {
+      "path": "frontend/src/pages/(app)/clients/_components/client-import-dialog.tsx",
+      "feature": "日本の姓名順",
+      "category": "挙動の変更",
+      "reason": "日本の個人顧客・連絡先を姓 名で表示し、PDF・メール・会計出力・通知にも同じ規則を使う（PR #26）。"
+    },
+    {
+      "path": "frontend/src/pages/(app)/clients/_components/client-upsert.tsx",
+      "feature": "日本の姓名順",
+      "category": "挙動の変更",
+      "reason": "日本の個人顧客・連絡先を姓 名で表示し、PDF・メール・会計出力・通知にも同じ規則を使う（PR #26）。"
+    },
+    {
+      "path": "frontend/src/pages/(app)/clients/_components/client-view.tsx",
+      "feature": "日本の姓名順",
+      "category": "挙動の変更",
+      "reason": "日本の個人顧客・連絡先を姓 名で表示し、PDF・メール・会計出力・通知にも同じ規則を使う（PR #26）。"
+    },
+    {
+      "path": "frontend/src/pages/(app)/settings/_components/company.settings.spec.tsx",
+      "feature": "消費税の端数処理",
+      "category": "挙動の変更",
+      "reason": "税率ごとに1回丸め、会社設定・日本の既定FLOOR・発行時の方式固定を画面と文書計算へ反映する（PR #12）。"
+    },
+    {
+      "path": "frontend/src/pages/(app)/settings/_components/company.settings.tsx",
+      "feature": "日本の国データ / 消費税の端数処理",
+      "category": "挙動の変更",
+      "reason": "日本の文書操作・税率・任意識別子・訂正・保存のカタログを追加し、検証と対応国の一覧を日本に対応させる（PR #11）。税率ごとに1回丸め、会社設定・日本の既定FLOOR・発行時の方式固定を画面と文書計算へ反映する（PR #12）。"
+    },
+    {
+      "path": "frontend/src/types/company.ts",
+      "feature": "消費税の端数処理",
+      "category": "挙動の変更",
+      "reason": "税率ごとに1回丸め、会社設定・日本の既定FLOOR・発行時の方式固定を画面と文書計算へ反映する（PR #12）。"
+    }
+  ],
+  "added": [
+    {
+      "path": ".claude/settings.json",
+      "feature": "Claude CodeのStop検査"
+    },
+    {
+      "path": ".github/workflows/imagepit-harness.yml",
+      "feature": "台帳・ルールとバックエンドのCI"
+    },
+    {
+      "path": ".github/workflows/imagepit-image.yml",
+      "feature": "フォークのイメージ配布 / リリースの冪等更新"
+    },
+    {
+      "path": "backend/prisma/migrations/20261210000000_company_tax_rounding_mode/migration.sql",
+      "feature": "消費税の端数処理"
+    },
+    {
+      "path": "backend/src/mail/locales/ja/mails.json",
+      "feature": "日本語表示・ソース公開"
+    },
+    {
+      "path": "backend/src/modules/clients/person-name.spec.ts",
+      "feature": "日本の姓名順"
+    },
+    {
+      "path": "backend/src/modules/clients/person-name.ts",
+      "feature": "日本の姓名順"
+    },
+    {
+      "path": "backend/src/modules/documents/countries/data/jp.json",
+      "feature": "日本の国データ / 消費税の端数処理 / 日本語表示・ソース公開 / 日本の税登録XML / 経費・交通費・申請者"
+    },
+    {
+      "path": "backend/src/modules/documents/countries/data/jp.spec.ts",
+      "feature": "日本の国データ / 日本語表示・ソース公開 / 経費・交通費・申請者"
+    },
+    {
+      "path": "backend/src/modules/documents/descriptors/expense.descriptor.travel.spec.ts",
+      "feature": "経費・交通費・申請者"
+    },
+    {
+      "path": "backend/src/modules/documents/documents.service.expense-claimant.spec.ts",
+      "feature": "経費・交通費・申請者"
+    },
+    {
+      "path": "backend/src/modules/documents/documents.service.send-scope.spec.ts",
+      "feature": "APIキーの送信制限"
+    },
+    {
+      "path": "backend/src/modules/documents/expense-report/expense-report-strings.ts",
+      "feature": "経費精算書PDF / 精算書の姓名・出力日"
+    },
+    {
+      "path": "backend/src/modules/documents/expense-report/expense-report.controller.spec.ts",
+      "feature": "経費精算書PDF / 精算書の姓名・出力日"
+    },
+    {
+      "path": "backend/src/modules/documents/expense-report/expense-report.controller.ts",
+      "feature": "経費精算書PDF / 精算書の姓名・出力日"
+    },
+    {
+      "path": "backend/src/modules/documents/expense-report/expense-report.service.spec.ts",
+      "feature": "経費精算書PDF / 精算書の姓名・出力日"
+    },
+    {
+      "path": "backend/src/modules/documents/expense-report/expense-report.service.ts",
+      "feature": "経費精算書PDF / 精算書の姓名・出力日"
+    },
+    {
+      "path": "backend/src/modules/documents/expense-report/render-expense-report-html.spec.ts",
+      "feature": "経費精算書PDF / 精算書の姓名・出力日"
+    },
+    {
+      "path": "backend/src/modules/documents/expense-report/render-expense-report-html.ts",
+      "feature": "経費精算書PDF / 精算書の姓名・出力日"
+    },
+    {
+      "path": "backend/src/modules/documents/formats/japan-tax-registration.spec.ts",
+      "feature": "日本の税登録XML"
+    },
+    {
+      "path": "backend/src/modules/documents/references/client-reference.provider.spec.ts",
+      "feature": "日本の姓名順"
+    },
+    {
+      "path": "backend/src/modules/documents/rendering/fonts/noto-sans-jp/noto-sans-jp-400.woff2",
+      "feature": "日本語表示・ソース公開"
+    },
+    {
+      "path": "backend/src/modules/documents/rendering/language/format-money.spec.ts",
+      "feature": "日本語の金額表記"
+    },
+    {
+      "path": "backend/src/modules/documents/rendering/language/format-money.ts",
+      "feature": "日本語の金額表記"
+    },
+    {
+      "path": "backend/src/modules/documents/totals/tax-rounding.spec.ts",
+      "feature": "消費税の端数処理"
+    },
+    {
+      "path": "backend/src/modules/documents/totals/tax-rounding.ts",
+      "feature": "消費税の端数処理"
+    },
+    {
+      "path": "backend/src/modules/webhooks/drivers/event-formatters.spec.ts",
+      "feature": "日本の姓名順"
+    },
+    {
+      "path": "documentation/docs/user-guide/expense-report.md",
+      "feature": "経費精算書PDF / 精算書の姓名・出力日"
+    },
+    {
+      "path": "e2e/cypress/e2e/130-japan-quote-invoice.cy.ts",
+      "feature": "日本の国データ"
+    },
+    {
+      "path": "e2e/cypress/e2e/131-japan-tax-rounding.cy.ts",
+      "feature": "消費税の端数処理"
+    },
+    {
+      "path": "e2e/cypress/e2e/132-expense-report.cy.ts",
+      "feature": "経費精算書PDF"
+    },
+    {
+      "path": "frontend/src/components/documents/custom/expense-report-button.tsx",
+      "feature": "経費精算書PDF"
+    },
+    {
+      "path": "frontend/src/components/documents/custom/expense-report-dialog.spec.tsx",
+      "feature": "経費精算書PDF / 精算書の姓名・出力日"
+    },
+    {
+      "path": "frontend/src/components/documents/custom/expense-report-dialog.tsx",
+      "feature": "経費精算書PDF / 精算書の姓名・出力日"
+    },
+    {
+      "path": "frontend/src/lib/person-name.spec.ts",
+      "feature": "日本の姓名順"
+    },
+    {
+      "path": "frontend/src/lib/person-name.ts",
+      "feature": "日本の姓名順"
+    },
+    {
+      "path": "imagepit/",
+      "feature": "フォーク運用・上流差分台帳・日本向けルール・品質検査"
+    }
+  ]
+}
