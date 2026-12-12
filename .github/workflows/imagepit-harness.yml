@@ -27,33 +27,21 @@ jobs:
     runs-on: [self-hosted, macOS, ARM64, mac-studio, invoicerr]
     timeout-minutes: 30
     env:
-      # A dedicated loopback port keeps the runner separate from development databases.
-      DATABASE_URL: postgresql://postgres@127.0.0.1:55438/invoicerr_test?schema=public
-      CHROMIUM_EXECUTABLE_PATH: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
-      POSTGRES_CONTAINER: invoicerr-harness-${{ github.run_id }}-${{ github.run_attempt }}
+      DOCKER_NETWORK: invoicerr-harness-${{ github.run_id }}-${{ github.run_attempt }}
+      POSTGRES_CONTAINER: invoicerr-harness-db-${{ github.run_id }}-${{ github.run_attempt }}
+      TEST_CONTAINER: invoicerr-harness-tests-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Setup Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-          cache-dependency-path: backend/package-lock.json
-      - name: Install backend dependencies
-        working-directory: backend
-        run: npm ci --ignore-scripts
-      - name: Generate Prisma client
-        working-directory: backend
-        run: ./node_modules/.bin/prisma generate
       - name: Start Postgres 16
         shell: bash
         run: |
           set -euo pipefail
+          docker network create "$DOCKER_NETWORK"
           docker run --detach --name "$POSTGRES_CONTAINER" \
-            --publish 127.0.0.1:55438:5432 \
+            --network "$DOCKER_NETWORK" --network-alias postgres \
             --env POSTGRES_USER=postgres --env POSTGRES_HOST_AUTH_METHOD=trust \
             --env POSTGRES_DB=invoicerr_test \
             --health-cmd 'pg_isready -U postgres' \
@@ -67,17 +55,56 @@ jobs:
           done
           echo 'Postgres did not become healthy' >&2
           exit 1
-      - name: Apply migrations and seed reference data
-        working-directory: backend
+      - name: Run backend tests in Linux
+        shell: bash
         run: |
-          ./node_modules/.bin/prisma migrate deploy
-          PATH="$PWD/node_modules/.bin:$PATH" ./node_modules/.bin/prisma db seed
-      - name: Run backend tests
-        working-directory: backend
-        run: ./node_modules/.bin/vitest run --maxWorkers=2
-      - name: Remove Postgres container
+          set -euo pipefail
+          # Stream tracked source into the container, without a host bind mount. Generated clients,
+          # node_modules and test output disappear with the container; local .env files never enter it.
+          git archive HEAD | docker run --interactive --init --name "$TEST_CONTAINER" \
+            --network "$DOCKER_NETWORK" --workdir /workspace --shm-size=1g \
+            --env CI=true \
+            --env DATABASE_URL=postgresql://postgres@postgres:5432/invoicerr_test?schema=public \
+            --env CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium \
+            node:26.13.1-bookworm bash -euo pipefail -c '
+              tar -xf -
+              # Repository guard tests use git ls-files. Index exactly the exported source before
+              # dependency installation, including files tracked despite their ignore patterns.
+              git init --quiet
+              git add --force .
+              test "$(node --version)" = "v$(cat .nvmrc)"
+              apt-get update
+              apt-get install --yes --no-install-recommends chromium fontconfig
+              # System Japanese fonts would hide a failure to embed the bundled Noto Sans JP.
+              if [ -n "$(fc-list :lang=ja family)" ]; then
+                echo "Unexpected system Japanese font in the test image" >&2
+                exit 1
+              fi
+              node --version
+              chromium --version
+              # Permission-denial tests need an unprivileged process; only apt runs as root.
+              chown -R node:node /workspace
+              cd backend
+              exec runuser -u node -- env "PATH=$PWD/node_modules/.bin:$PATH" bash -euo pipefail -c "
+                npm ci --ignore-scripts
+                ./node_modules/.bin/prisma generate
+                ./node_modules/.bin/prisma migrate deploy
+                ./node_modules/.bin/prisma db seed
+                ./node_modules/.bin/vitest run --maxWorkers=2
+              "
+            '
+      - name: Remove test containers and network
         if: always()
+        shell: bash
         run: |
-          if docker container inspect "$POSTGRES_CONTAINER" >/dev/null 2>&1; then
-            docker rm --force --volumes "$POSTGRES_CONTAINER"
+          docker info >/dev/null
+          cleanup_failed=0
+          for container in "$TEST_CONTAINER" "$POSTGRES_CONTAINER"; do
+            if docker container inspect "$container" >/dev/null 2>&1; then
+              docker rm --force --volumes "$container" || cleanup_failed=1
+            fi
+          done
+          if docker network inspect "$DOCKER_NETWORK" >/dev/null 2>&1; then
+            docker network rm "$DOCKER_NETWORK" || cleanup_failed=1
           fi
+          exit "$cleanup_failed"

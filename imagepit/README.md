@@ -160,38 +160,44 @@ gh run view -R imagepit/invoicerr <run-id>
 docker info --format '{{.ServerVersion}}'
 ```
 
-The backend job uses `.nvmrc`, `npm ci --ignore-scripts`, Prisma generation, a disposable Postgres 16
-on loopback port 55438, migrations, seed, and `vitest run --maxWorkers=2`. Its final `always()` step
-removes its named container and anonymous volumes. The dedicated runner executes one job at a time;
-do not run the local reproduction on port 55438 while its backend job is active. Tests do not read
-the development database or need production secrets. Real-service tests retain their existing
-gates; Redis and external integrations are not provisioned by this lane.
+The backend job runs in Linux on Docker Desktop: `node:26.13.1-bookworm`, matching the Dockerfile's
+builder, with Debian `chromium` and `CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium`. It checks the Node
+version against `.nvmrc`. No system Japanese font package is installed; `fc-list :lang=ja` must be
+empty so the PDF test verifies the bundled Noto Sans JP. On macOS, Hiragino can take precedence and
+make that test fail even when the same Linux rendering path works.
 
-To reproduce locally, use Node from `.nvmrc`, then run the same backend steps:
+Postgres 16 and the test container share a network named for the run ID and attempt, with no host
+ports. `git archive HEAD` streams only committed source into the container; there is no bind mount
+of the runner's checkout. Dependencies, generated Prisma clients and test files stay in the
+container's writable layer. A container-local Git index lets repository guard tests use `git ls-files`
+on the exported source. Untracked `.env` files never enter the container. The final `always()`
+step removes both containers, Postgres's anonymous volume and the network, including after failure.
+Only OS package installation runs as root; dependency installation, Prisma and tests run as the
+unprivileged `node` user so permission-denial tests exercise actual filesystem restrictions.
+The database is disposable and needs no production secrets. Redis and external integrations are
+not provisioned by this lane; their tests retain the existing gates.
+
+To reproduce, commit the source being tested first. A local Node installation is not needed.
+Export unique names, then execute the three shell blocks from
+[imagepit-harness.yml](../.github/workflows/imagepit-harness.yml) in order:
 
 ```bash
-nvm use
-docker run -d --name invoicerr-harness-local --publish 127.0.0.1:55438:5432 \
-  --env POSTGRES_USER=postgres --env POSTGRES_HOST_AUTH_METHOD=trust \
-  --env POSTGRES_DB=invoicerr_test postgres:16
-# Wait until this succeeds before migrating:
-docker exec invoicerr-harness-local pg_isready -U postgres
-(
-  cd backend
-  export CI=true DATABASE_URL='postgresql://postgres@127.0.0.1:55438/invoicerr_test?schema=public'
-  export CHROMIUM_EXECUTABLE_PATH='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-  npm ci --ignore-scripts
-  ./node_modules/.bin/prisma generate
-  ./node_modules/.bin/prisma migrate deploy
-  PATH="$PWD/node_modules/.bin:$PATH" ./node_modules/.bin/prisma db seed
-  ./node_modules/.bin/vitest run --maxWorkers=2
-)
-docker rm --force --volumes invoicerr-harness-local
+export DOCKER_NETWORK="invoicerr-harness-local-$(date +%s)-$$"
+export POSTGRES_CONTAINER="$DOCKER_NETWORK-db"
+export TEST_CONTAINER="$DOCKER_NETWORK-tests"
+# 1. Start Postgres 16
+# 2. Run backend tests in Linux
+# 3. Remove test containers and network (also when step 1 or 2 fails)
 ```
 
-Always remove the local test container after a failure too. Do not rewrite upstream tests to hide
-macOS failures; report the failing names and browser/platform reason in the PR. Frontend and E2E
-execution is outside this workflow. Before merging, run `actionlint` on the new workflow; pass a
+The second block installs Chromium without recommended packages, then runs `npm ci --ignore-scripts`,
+`prisma generate`, `prisma migrate deploy`, `prisma db seed`, and `vitest run --maxWorkers=2`, all
+inside `backend/` in the container. Keep the cleanup block in a `finally`/EXIT handler when scripting
+these steps locally. Check that `docker container inspect "$TEST_CONTAINER" "$POSTGRES_CONTAINER"`
+and `docker network inspect "$DOCKER_NETWORK"` find no remaining resources afterwards.
+
+Do not rewrite upstream tests to hide platform failures; report failing names and reasons in the
+PR. Frontend and E2E execution is outside this workflow. Before merging, run `actionlint`; pass a
 temporary config with `self-hosted-runner.labels: [mac-studio, invoicerr]` so it recognizes the custom
 runner labels. No repository-wide actionlint configuration is required.
 
