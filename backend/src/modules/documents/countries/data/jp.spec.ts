@@ -69,7 +69,7 @@ describe('countries/data/jp.json: registration number (適格請求書発行事�
   const scheme = () => section('identifiers').schemes.find((s) => s.scheme === 'VAT');
   const pattern = () => new RegExp(scheme()?.pattern ?? '^$');
 
-  it('accepts "T" followed by exactly 13 digits', () => {
+  it('accepts a T-prefixed 13-digit number', () => {
     for (const value of ['T1234567890123', 'T0000000000000', 'T9876543210987']) {
       expect(pattern().test(value)).toBe(true);
     }
