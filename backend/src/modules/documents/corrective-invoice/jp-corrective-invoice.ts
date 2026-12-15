@@ -18,7 +18,6 @@ export async function resolveSupersedingInvoices(
   companyId: string,
   invoiceIds: string[],
   countryCode?: string,
-  db: Tx = prisma,
 ): Promise<Map<string, Replacement>> {
   const result = new Map<string, Replacement>();
   if (!invoiceIds.length || (countryCode ?? (await resolveCompanyCountryCode(companyId))) !== 'JP')
@@ -26,7 +25,7 @@ export async function resolveSupersedingInvoices(
 
   // Bind one array even for an unbounded export. Fetch only the reference and
   // the two fields shown by the badge, never all the company's invoice JSON.
-  const rows = await db.$queryRaw<(Replacement & { original: string })[]>`
+  const rows = await prisma.$queryRaw<(Replacement & { original: string })[]>`
     SELECT data->>'correctsInvoiceId' AS original, id AS "invoiceId", "displayNumber"
     FROM "DocumentInstance"
     WHERE "companyId" = ${companyId} AND "typeId" = 'invoice'

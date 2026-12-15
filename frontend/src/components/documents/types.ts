@@ -263,6 +263,7 @@ export interface DocumentStatusDescriptor {
 }
 
 export interface DocumentTypeDescriptor {
+  replacementSourceStatuses?: string[]
   id: string
   label: string
   /** Icon key, drawn through `documentTypeIcon` (document-type-icon.tsx). */

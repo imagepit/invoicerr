@@ -215,7 +215,7 @@ function DocumentDetailBody({ descriptor, instance, state, baseline, onDiscard }
   // re-renders it only when the answer flips, see that hook's own header.
   const isDirty = useUnsavedChanges(state.form, baseline)
   const { currentStatus, currentDisplayNumber, availableActions } = state
-  const replaced = useValidatedReplacement(descriptor.id, instance.id, currentStatus)
+  const replaced = useValidatedReplacement(descriptor, instance.id, currentStatus)
   const showSettlement = state.showSettlement || replaced
 
   // "sending" is the generic queue-processing status the async "send" mechanism introduces

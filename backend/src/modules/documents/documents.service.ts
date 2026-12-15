@@ -96,6 +96,7 @@ import {
   resolveAvailableDocumentTypes,
   resolveCompanyCountryCode,
 } from './country-policy/country-policy';
+import { JP_CORRECTABLE_STATUSES } from './corrective-invoice/jp-corrective-invoice';
 import { resolveCancelPolicyForCountry } from './correction-routes/cancel-policy';
 import {
   resolveRequiredIdentifiers,
@@ -240,6 +241,8 @@ export interface DocumentActionDescriptorView extends DocumentActionDescriptor {
 }
 
 export interface DocumentTypeDescriptorView extends Omit<DocumentTypeDescriptor, 'actions'> {
+  /** Source statuses for a full replacement, only where the seller can issue one. */
+  replacementSourceStatuses?: string[];
   actions: DocumentActionDescriptorView[];
 }
 
@@ -926,6 +929,9 @@ export class DocumentsService implements OnModuleInit {
 
     return {
       ...descriptor,
+      ...(typeId === 'invoice' && countryCode === 'JP'
+        ? { replacementSourceStatuses: JP_CORRECTABLE_STATUSES }
+        : {}),
       fields,
       actions: descriptor.actions.map((action, index) => {
         const decision = this.appendCorrectiveInvoiceGuidance(typeId, decisions[index], countryCode);

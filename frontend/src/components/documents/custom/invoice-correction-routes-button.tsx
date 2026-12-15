@@ -19,12 +19,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { ProseHelp } from "@/components/ui/prose-help"
 import { Skeleton } from "@/components/ui/skeleton"
-import {
-  useCompany,
-  useCorrectionRoutes,
-  useFetchSelectableRows,
-  useRunDocumentAction,
-} from "@/hooks/queries"
+import { useCorrectionRoutes, useFetchSelectableRows, useRunDocumentAction } from "@/hooks/queries"
 import { apiErrorMessage } from "@/hooks/use-api-query"
 import { cn } from "@/lib/utils"
 
@@ -83,8 +78,8 @@ import { cn } from "@/lib/utils"
  * REAL "cancel" action (`useRunDocumentAction`, the exact same mutation every generic action button
  * elsewhere in this module already uses) — never a second, bespoke endpoint.
  *
- * CORRECTIVE_INVOICE is the THIRD routeId this dialogue wires — Poland's own faktura korygująca
- * (KOR) pattern, `implemented` only for a Polish seller (the backend's own
+ * Japan reissues a full replacement with the original dates and lines. Poland's faktura korygująca
+ * (KOR) pattern is specific to Polish sellers (the backend's own
  * `correction-routes.ts#isImplemented`, country-aware exactly like CANCEL_AND_REPLACE). Choosing it
  * navigates one-click, same as INTERNAL_CREDIT_NOTE, but to the INVOICE creation screen (not the
  * credit-note one — Poland's own law has no separate credit-note instrument, see
@@ -112,23 +107,21 @@ function isIssued(status: string): boolean {
 // currently open, never its own predecessor. Nested line metadata is server-owned.
 export function jpCorrectionSeed(
   invoice: Pick<DocumentInstance, "id" | "data">,
-  fields: Pick<DocumentFieldDescriptor, "key">[],
+  fields: Pick<DocumentFieldDescriptor, "key" | "fields">[],
 ) {
-  const allowed = new Set(fields.map(({ key }) => key))
-  const clean = (value: unknown): unknown => {
-    if (Array.isArray(value)) return value.map(clean)
+  function copy(value: unknown, declared?: Pick<DocumentFieldDescriptor, "key" | "fields">[]): unknown {
+    if (Array.isArray(value)) return value.map((item) => copy(item, declared))
     if (!value || typeof value !== "object") return value
-    return Object.fromEntries(
-      Object.entries(value)
-        .filter(
-          ([key]) =>
-            !key.startsWith("__") && key !== "importTransmissionEvidence" && key !== "lineTotalWarnings",
-        )
-        .map(([key, item]) => [key, clean(item)]),
-    )
+    const entries = Object.entries(value).flatMap(([key, item]) => {
+      if (key.startsWith("__") || key === "importTransmissionEvidence" || key === "lineTotalWarnings")
+        return []
+      const field = declared?.find((candidate) => candidate.key === key)
+      if (declared && !field) return []
+      return [[key, copy(item, field?.fields)]]
+    })
+    return Object.fromEntries(entries)
   }
-  const declared = Object.fromEntries(Object.entries(invoice.data).filter(([key]) => allowed.has(key)))
-  return { ...(clean(declared) as Record<string, unknown>), correctsInvoiceId: invoice.id }
+  return { ...(copy(invoice.data, fields) as Record<string, unknown>), correctsInvoiceId: invoice.id }
 }
 
 /** The credit note's seed: the invoice linked and every original line pre-checked; the user can
@@ -483,13 +476,8 @@ function InvoiceCorrectionRoutesButton({ instance, descriptor }: DocumentCustomS
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
 
-  const { data: company } = useCompany()
   if (!instance) return null // Unreachable in practice — "list-row-extra" always renders per-row.
-  if (
-    company?.countryCode === "JP"
-      ? !["validated", "sent", "imported"].includes(instance.status)
-      : !isIssued(instance.status)
-  )
+  if (!(descriptor.replacementSourceStatuses?.includes(instance.status) ?? isIssued(instance.status)))
     return null
 
   return (

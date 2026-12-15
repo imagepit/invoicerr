@@ -158,7 +158,8 @@ function addToAging(
  * `clientId`, plus every "sent" credit note correcting one of them, each with the balance
  * `compute-settlement.ts` already knows how to compute, and the resulting aged totals.
  *
- * "sent"/"imported" for invoices, the exact same status set `settlement/unsettled-invoices.ts`'s own
+ * Staff additionally see a replaced validated original as a zero-balance audit row.
+ * Otherwise "sent"/"imported" for invoices, the exact same status set `settlement/unsettled-invoices.ts`'s own
  * `filterUnsettledInvoices` uses (never "draft", never "sending"/"send_failed" (not yet actually
  * issued), and never "cancelled" ("nothing is owed on a document that no longer legally exists")).
  * "imported" (issue #340) is included so a payment recorded against a historical invoice, one of the

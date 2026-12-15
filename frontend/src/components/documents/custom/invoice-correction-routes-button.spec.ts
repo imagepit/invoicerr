@@ -25,11 +25,15 @@ it("JP reissues declared data with original dates and without internal or import
     importTransmissionEvidence: true,
     lineTotalWarnings: [],
     undeclared: 1,
-    lines: [{ description: "Work", __crossBorderCategory: "X" }],
+    lines: [{ description: "Work", $rowId: "old", __crossBorderCategory: "X" }],
   }
   const fields = Object.keys(data)
     .filter((key) => key !== "undeclared")
-    .map((key) => ({ key }))
+    .map((key) => ({
+      key,
+      fields:
+        key === "lines" ? [{ key: "description", label: "Description", kind: "text" as const }] : undefined,
+    }))
   expect(jpCorrectionSeed({ id: "current", data }, fields)).toEqual({
     ...dates,
     "custom:ref": "A",

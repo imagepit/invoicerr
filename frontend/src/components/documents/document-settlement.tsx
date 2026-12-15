@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils"
 import type { ClientStatementDocumentRow } from "@/types"
 
 import { SectionCard } from "./section-card"
-import type { DocumentSettlement } from "./types"
+import type { DocumentSettlement, DocumentTypeDescriptor } from "./types"
 import { formatMinor } from "@/lib/money"
 import { formatDate } from "@/lib/format"
 
@@ -149,11 +149,9 @@ export function DocumentSettlementBadge({
 
 /** Validated invoices cannot accept payments. Only show their settlement
  * when there is a replacement to point to. */
-export function useValidatedReplacement(typeId: string, id?: string, status?: string) {
-  const { data } = useDocumentSettlement(
-    typeId,
-    typeId === "invoice" && status === "validated" ? id : undefined,
-  )
+export function useValidatedReplacement(descriptor: DocumentTypeDescriptor, id: string, status?: string) {
+  const enabled = status === "validated" && descriptor.replacementSourceStatuses?.includes(status)
+  const { data } = useDocumentSettlement(descriptor.id, enabled ? id : undefined)
   return !!data?.settlement.supersededBy
 }
 

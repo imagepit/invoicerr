@@ -130,3 +130,13 @@ it('leaves just the latest balance and refuses payments and credit notes on an o
     }),
   ).rejects.toMatchObject({ status: 409 });
 });
+
+it('keeps the number reserved on delivery failure and lets that same replacement retry', async () => {
+  const old = await draft();
+  await act('validate', old);
+  const next = await draft(old.id);
+  await act('send', next);
+  await prisma.documentInstance.update({ where: { id: next.id }, data: { status: 'send_failed' } });
+  await expect(act('send', await draft(old.id))).rejects.toMatchObject({ status: 409 });
+  expect((await act('send', next)).document?.number).toBe(2);
+});

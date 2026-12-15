@@ -243,8 +243,9 @@ export interface RunAsyncSendInput {
    * note retried from "send_failed" unnumbered (`numberingOnlyFrom`), which will never get a number
    * and so can never get an ATCUD either.
    */
-  beforeWrite?: BeforeDocumentWrite;
   preflight?: (ctx: { willNumber: boolean }) => Promise<Record<string, unknown> | undefined>;
+  /** Runs in the transaction entering sending, including an already numbered retry. */
+  beforeWrite?: BeforeDocumentWrite;
   /**
    * Publishes a `{documentId, typeId, kind}` nudge (never the
    * resulting state, see `queue/document-events.ts`'s own header) for the SSE stream

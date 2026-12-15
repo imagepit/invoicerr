@@ -10,7 +10,7 @@ import { DocumentTypeRegistry } from '../descriptors/type-registry';
 import * as takeNumber from '../numbering/take-number';
 import { EntityReferenceRegistry } from '../references/reference-registry';
 import * as renderInstancePdf from '../rendering/render-instance-pdf';
-import { evaluateCountryPolicy } from '../country-policy/country-policy';
+import { evaluateCountryPolicy, resolveCompanyCountryCode } from '../country-policy/country-policy';
 import { findOwnedDocument } from '../persistence';
 import { resolveCreditsForDocument } from '../settlement/credits';
 import { listPayments } from '../settlement/payments';
@@ -793,6 +793,7 @@ describe('receipt-style document emails', () => {
     mockSuccessfulRender({ language: 'fr' });
     vi.stubEnv('BACKEND_PUBLIC_URL', 'https://billing.example.test/');
     vi.mocked(evaluateCountryPolicy).mockResolvedValue({ allowed: true });
+    vi.mocked(resolveCompanyCountryCode).mockResolvedValue('FR');
     vi.mocked(findOwnedDocument).mockResolvedValue(document);
     vi.mocked(listPayments).mockResolvedValue([]);
     vi.mocked(resolveCreditsForDocument).mockResolvedValue({ credits: [], warnings: [] });
