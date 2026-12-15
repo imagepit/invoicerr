@@ -68,8 +68,11 @@ const DATA_DIR_HINT = 'backend/src/modules/documents/country-policy/data';
  * `undefined`, so folding it into either existing function would mean adding a branch neither one
  * needs for its own callers.
  */
-export async function resolveCompanyCountryCode(companyId: string): Promise<string | undefined> {
-  const company = await prisma.company.findUnique({
+export async function resolveCompanyCountryCode(
+  companyId: string,
+  db: Pick<typeof prisma, 'company'> = prisma,
+): Promise<string | undefined> {
+  const company = await db.company.findUnique({
     where: { id: companyId },
     select: { country: true, countryCode: true },
   });

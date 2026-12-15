@@ -75,7 +75,7 @@ export class ClientsService {
     if (!client) {
       throw new NotFoundException('Client not found');
     }
-    return resolveClientStatement(companyId, id);
+    return resolveClientStatement(companyId, id, new Date(), 'staff');
   }
 
   async getClients(companyId: string, page: string) {

@@ -66,6 +66,7 @@ export interface ClientStatementDocumentRow {
   /** `compute-settlement.ts`'s own `settled` for an invoice; always `true` for a credit note (see
    *  `outstandingMinor`'s own comment — nothing about a sent credit note is ever "still owed"). */
   settled: boolean;
+  supersededBy?: { invoiceId: string; displayNumber: string | null };
   /** The issuing e-invoicing platform rejected this invoice: still owed, but needs correcting. */
   conformityRejected: boolean;
 }
@@ -175,6 +176,7 @@ export async function resolveClientStatement(
   companyId: string,
   clientId: string,
   asOf: Date = new Date(),
+  audience: 'staff' | 'portal' = 'portal',
 ): Promise<ClientStatement> {
   // BOTH conditions go into SQL and the read pages until this client's sent invoices are exhausted
   // (`listAllDocuments`). They used to be applied in memory over the 500 most recently touched
@@ -183,7 +185,7 @@ export async function resolveClientStatement(
   // nothing on the statement indicating a single row was missing.
   const invoices = await listAllDocuments(companyId, {
     typeId: 'invoice',
-    status: [...ISSUED_INVOICE_STATUSES],
+    status: audience === 'staff' ? [...ISSUED_INVOICE_STATUSES, 'validated'] : [...ISSUED_INVOICE_STATUSES],
     dataEquals: { client: clientId },
   });
 
@@ -198,6 +200,9 @@ export async function resolveClientStatement(
   const totalsByCurrency = new Map<string, ClientStatementCurrencyTotals>();
 
   for (const { invoice, totals, credits, settlement } of balances) {
+    // Staff also need the audit row for an unsent original. Never expose
+    // undelivered invoices in the portal or add a validated receivable.
+    if (invoice.status === 'validated' && !settlement.supersededBy) continue;
     const data = (invoice.data ?? {}) as Record<string, unknown>;
     const currency = typeof data.currency === 'string' ? data.currency : '';
     const dueDate = typeof data.dueDate === 'string' ? data.dueDate : null;
@@ -215,6 +220,7 @@ export async function resolveClientStatement(
       paidMinor: settlement.paidMinor,
       outstandingMinor: settlement.outstandingMinor,
       settled: settlement.settled,
+      supersededBy: settlement.supersededBy,
       conformityRejected: Boolean(invoice.conformityRejectedAt),
     });
 

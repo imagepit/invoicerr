@@ -179,7 +179,8 @@ import { DocumentPaymentResult, listPaymentsInRange } from './settlement/payment
 import {
   filterUnsettledInvoices,
   isOverdueInvoice,
-  resolveUnsettledInvoiceBalances,
+  resolveInvoiceBalances,
+  isIssuedInvoice,
 } from './settlement/unsettled-invoices';
 import { buildInvoiceOverview, InvoiceOverview } from './contributions/invoice-overview';
 import { resolveClientLabels } from './accounting-export/client-labels';
@@ -605,11 +606,12 @@ export class DocumentsService implements OnModuleInit {
       });
     }
     const invoices = await listAllDocuments(companyId, { typeId: 'invoice' });
-    const balances = await resolveUnsettledInvoiceBalances(
+    const issued = await resolveInvoiceBalances(
       companyId,
       this.typeRegistry.resolve('invoice'),
-      invoices,
+      invoices.filter(isIssuedInvoice),
     );
+    const balances = issued.filter(({ settlement }) => !settlement.settled);
     const invoiceIds = new Set(invoices.map((invoice) => invoice.id));
     const payments = (
       await listPaymentsInRange(companyId, new Date(`${today.slice(0, 4)}-01-01T00:00:00.000Z`), new Date())
@@ -624,6 +626,9 @@ export class DocumentsService implements OnModuleInit {
       currency: company?.currency ?? 'EUR',
       today,
       invoices,
+      supersededIds: new Set(
+        issued.filter(({ settlement }) => settlement.supersededBy).map(({ invoice }) => invoice.id),
+      ),
       unsettled: balances.map(({ invoice, settlement }) => ({
         invoice,
         outstandingMinor: settlement.outstandingMinor,

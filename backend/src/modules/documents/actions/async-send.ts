@@ -89,6 +89,7 @@
  * credit note's (credit-note-actions.ts): the channel its corrected invoice's client is reached
  * through since issue #499; a free credit note names no client and is refused.
  */
+import type { BeforeDocumentWrite } from '../persistence';
 import { ConflictException } from '@nestjs/common';
 
 import { WebhookEvent } from '../../../../prisma/generated/prisma/client';
@@ -242,6 +243,7 @@ export interface RunAsyncSendInput {
    * note retried from "send_failed" unnumbered (`numberingOnlyFrom`), which will never get a number
    * and so can never get an ATCUD either.
    */
+  beforeWrite?: BeforeDocumentWrite;
   preflight?: (ctx: { willNumber: boolean }) => Promise<Record<string, unknown> | undefined>;
   /**
    * Publishes a `{documentId, typeId, kind}` nudge (never the
@@ -705,6 +707,7 @@ export async function runAsyncSendAction(input: RunAsyncSendInput): Promise<Acti
       ['draft', 'send_failed'],
       'sending',
       data,
+      ...(input.beforeWrite ? [input.beforeWrite] : []),
     );
     sending = result.document;
     numbered = result.numbered;
@@ -728,12 +731,19 @@ export async function runAsyncSendAction(input: RunAsyncSendInput): Promise<Acti
     // on a record that concurrently became "send_failed".
     const startNewDelivery = existing.status === 'draft' && existing.deliveryConfirmedAt != null;
     sending = startNewDelivery
-      ? await upsertDocument(companyId, typeId, documentId, 'sending', data, ['draft'], { startNewDelivery })
-      : await upsertDocument(companyId, typeId, documentId, 'sending', data, [
-          'draft',
-          'send_failed',
-          ...additionalFromStatuses,
-        ]);
+      ? await upsertDocument(companyId, typeId, documentId, 'sending', data, ['draft'], {
+          startNewDelivery,
+          beforeWrite: input.beforeWrite,
+        })
+      : await upsertDocument(
+          companyId,
+          typeId,
+          documentId,
+          'sending',
+          data,
+          ['draft', 'send_failed', ...additionalFromStatuses],
+          ...(input.beforeWrite ? [{ beforeWrite: input.beforeWrite }] : []),
+        );
   }
 
   // The fact is ACQUIRED right above (Postgres already holds "sending", numbered atomically with it

@@ -591,6 +591,8 @@ export interface RenderDocumentHtmlInput {
    * a FREE credit note, which then renders byte-for-byte as before.
    */
   correctedInvoice?: { displayNumber: string | null; issueDate: string | null };
+  /** Full replacement invoice, distinct from a linked credit note. */
+  correctionOf?: { displayNumber: string | null; issueDate: string | null };
   /**
    * Issue #507 - the rows a 'rowSelection' field points at, already resolved by the caller, keyed by
    * that field's key: `field` is the SOURCE array field (its subfields give the table's columns) and
@@ -780,7 +782,10 @@ export function renderDocumentHtml(input: RenderDocumentHtmlInput): string {
   const { descriptor, instance, company, referenceLabels } = input;
   const language = input.language ?? DEFAULT_RENDER_LANGUAGE;
   const strings = withTaxWording(pdfChromeStrings(language), input.taxKind);
-  const typeLabel = documentLabel(strings, descriptor.id, undefined, descriptor.label);
+  const label = documentLabel(strings, descriptor.id, undefined, descriptor.label);
+  const typeLabel = input.correctionOf ? strings.correctedDocumentTitle(label) : label;
+  const correction = input.correctionOf ?? input.correctedInvoice;
+  const correctionLine = input.correctionOf ? strings.correctionOfInvoice : strings.correctsInvoice;
   const fieldLabel = (field: DocumentFieldDescriptor) =>
     documentLabel(strings, descriptor.id, field.key, field.label);
   let paymentTermsHtml = '';
@@ -1202,14 +1207,10 @@ export function renderDocumentHtml(input: RenderDocumentHtmlInput): string {
               : `<div><strong>${escapeHtml(strings.status)}:</strong> ${escapeHtml(strings.statusLabels?.[instance.status] ?? instance.status)}</div>`
           }
           <div><strong>${escapeHtml(strings.date)}:</strong> ${escapeHtml(createdDate)}</div>${paymentTermsHtml}${
-            input.correctedInvoice
-              ? `\n          <div class="corrected-invoice">${strings.correctsInvoice(
-                  escapeHtml(input.correctedInvoice.displayNumber ?? strings.issuedWithoutNumber),
-                  escapeHtml(
-                    input.correctedInvoice.issueDate
-                      ? formatDocumentDate(input.correctedInvoice.issueDate, strings)
-                      : '-',
-                  ),
+            correction
+              ? `\n          <div class="corrected-invoice">${correctionLine(
+                  escapeHtml(correction.displayNumber ?? strings.issuedWithoutNumber),
+                  escapeHtml(correction.issueDate ? formatDocumentDate(correction.issueDate, strings) : '-'),
                 )}</div>`
               : ''
           }
@@ -1251,6 +1252,7 @@ ${renderTotalsRows(input.totals, strings, language)}${input.vatNationalCurrency 
   const blocks: { render: (tail?: string) => string; isTableWithRows: boolean }[] = [];
   const trailingBlocks: string[] = [];
   for (const field of descriptor.fields) {
+    if (input.correctionOf && field.key === 'correctsInvoiceId') continue;
     // 'hiddenReference' never gets a row at all, set or not (see types.ts's own `entity` doc comment).
     if (field.kind === 'hiddenReference') {
       continue;

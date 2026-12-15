@@ -1,3 +1,7 @@
+import { resolveSupersedingInvoices } from '../corrective-invoice/jp-corrective-invoice';
+vi.mock('../corrective-invoice/jp-corrective-invoice', () => ({
+  resolveSupersedingInvoices: vi.fn().mockResolvedValue(new Map()),
+}));
 import { vi, type Mock } from 'vitest';
 
 import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
@@ -47,7 +51,14 @@ function invoiceData(grossTotal: number, currency = 'EUR', dueDate?: string): Re
 }
 
 describe('filterUnsettledInvoices', () => {
+  it('excludes a replaced original from amounts while preserving the correction reference', async () => {
+    const supersededBy = { invoiceId: 'new', displayNumber: 'INV-2' };
+    vi.mocked(resolveSupersedingInvoices).mockResolvedValueOnce(new Map([['inv-1', supersededBy]]));
+    const old = invoice({ status: 'sent', data: invoiceData(100) });
+    expect(await filterUnsettledInvoices('company-1', INVOICE_DESCRIPTOR, [old])).toEqual([]);
+  });
   beforeEach(() => {
+    vi.mocked(resolveSupersedingInvoices).mockResolvedValue(new Map());
     sumPaidMinorByDocument.mockResolvedValue(new Map());
     listCreditNotes.mockResolvedValue([]);
   });

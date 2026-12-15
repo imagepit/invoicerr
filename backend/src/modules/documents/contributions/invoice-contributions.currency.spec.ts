@@ -1,3 +1,6 @@
+vi.mock('../corrective-invoice/jp-corrective-invoice', () => ({
+  resolveSupersedingInvoices: vi.fn().mockResolvedValue(new Map()),
+}));
 import { vi, type Mock } from 'vitest';
 
 import * as currencyRatesStore from '../../company/currency-rates/currency-rates.store';

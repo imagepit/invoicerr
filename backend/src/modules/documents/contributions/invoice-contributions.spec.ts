@@ -1,3 +1,7 @@
+import { resolveSupersedingInvoices } from '../corrective-invoice/jp-corrective-invoice';
+vi.mock('../corrective-invoice/jp-corrective-invoice', () => ({
+  resolveSupersedingInvoices: vi.fn().mockResolvedValue(new Map()),
+}));
 import { vi, type Mock } from 'vitest';
 
 import {
@@ -77,6 +81,23 @@ function invoice(
 }
 
 describe('buildInvoiceDashboardWidgets', () => {
+  it('excludes a replaced original from amounts while preserving the correction reference', async () => {
+    const supersededBy = { invoiceId: 'new', displayNumber: 'INV-2' };
+    vi.mocked(resolveSupersedingInvoices).mockResolvedValueOnce(new Map([['inv-1', supersededBy]]));
+    const data = { currency: 'EUR', issueDate: '2026-08-05', lines: [{ quantity: 1, unitPrice: 50 }] };
+    seedDocuments([
+      invoice({ status: 'sent', data }),
+      invoice({ id: 'new', status: 'sent', data: { ...data, correctsInvoiceId: 'inv-1' } }),
+    ]);
+    const widgets = await buildInvoiceDashboardWidgets({ companyId: 'c1' });
+    expect(widgets.find((w) => w.id === 'invoice:issued-this-month:EUR')).toMatchObject({ value: 50 });
+    vi.mocked(resolveSupersedingInvoices).mockResolvedValueOnce(new Map([['inv-1', supersededBy]]));
+    const period = await buildInvoiceDashboardWidgets({
+      companyId: 'c1',
+      period: { dateFrom: '2026-08-01', dateTo: '2026-08-20' },
+    });
+    expect(period.find((w) => w.id === 'invoice:issued-in-period:EUR')).toMatchObject({ value: 50 });
+  });
   beforeEach(() => {
     vi.useFakeTimers().setSystemTime(new Date('2026-08-30'));
     listAllDocuments.mockReset();

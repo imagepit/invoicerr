@@ -1,6 +1,13 @@
 import { documentLabel, lineColumnHeader, pdfChromeStrings } from './pdf-chrome-strings';
 
 describe('pdfChromeStrings', () => {
+  it('labels a full replacement with its original date and number in Japanese', () => {
+    const ja = pdfChromeStrings('ja');
+    expect(ja.correctedDocumentTitle('請求書')).toBe('請求書《修正》');
+    expect(ja.correctionOfInvoice('INV-0001', '2026年12月1日')).toBe(
+      '2026年12月1日付 請求書（INV-0001）を修正したもの',
+    );
+  });
   // Locks in the pre-existing English literals `rendering/render-html.ts` hardcoded before this
   // feature existed — a regression here would silently change the DEFAULT (unlanguaged) PDF output
   // every existing render-html.spec.ts assertion already depends on.

@@ -25,6 +25,7 @@ vi.mock('@/prisma/prisma.service', async () => {
     default: {
       documentInstance: module.fakeDocumentInstanceDelegate,
       company: {
+        ...module.fakePrismaClient.company,
         findMany: vi.fn().mockResolvedValue([{ id: 'company-1', name: 'Repro SARL', language: 'en' }]),
       },
       client: {

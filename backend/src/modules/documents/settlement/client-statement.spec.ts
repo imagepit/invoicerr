@@ -1,3 +1,7 @@
+import { resolveSupersedingInvoices } from '../corrective-invoice/jp-corrective-invoice';
+vi.mock('../corrective-invoice/jp-corrective-invoice', () => ({
+  resolveSupersedingInvoices: vi.fn().mockResolvedValue(new Map()),
+}));
 import { vi, type Mock } from 'vitest';
 
 import { DocumentInstanceResult } from '../actions/action-registry';
@@ -138,6 +142,22 @@ describe('resolveAgingBucket', () => {
 });
 
 describe('resolveClientStatement', () => {
+  it('keeps a replaced validated original on the staff statement only', async () => {
+    seedDocuments([invoice({ status: 'validated', data: invoiceData() })]);
+    const supersededBy = { invoiceId: 'new', displayNumber: 'INV-2' };
+    vi.mocked(resolveSupersedingInvoices).mockResolvedValueOnce(new Map([['inv-1', supersededBy]]));
+    expect((await resolveClientStatement('company-1', 'client-1', ASOF, 'staff')).documents[0]).toMatchObject(
+      { supersededBy },
+    );
+    expect((await resolveClientStatement('company-1', 'client-1', ASOF)).documents).toEqual([]);
+  });
+  it('excludes a replaced original from amounts while preserving the correction reference', async () => {
+    const supersededBy = { invoiceId: 'new', displayNumber: 'INV-2' };
+    vi.mocked(resolveSupersedingInvoices).mockResolvedValueOnce(new Map([['inv-1', supersededBy]]));
+    seedDocuments([invoice({ data: invoiceData() })]);
+    const result = await resolveClientStatement('company-1', 'client-1', ASOF);
+    expect(result.documents[0]).toMatchObject({ supersededBy, settled: true, outstandingMinor: 0 });
+  });
   const ASOF = new Date('2026-06-01T00:00:00Z');
 
   it("a partially paid, partially credited invoice's outstanding balance = amount - payments - credits", async () => {

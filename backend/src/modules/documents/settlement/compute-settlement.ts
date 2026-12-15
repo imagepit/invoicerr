@@ -51,7 +51,15 @@ export interface SettlementCreditInput {
   amountMinor: number;
 }
 
+export function supersededSettlement(
+  settlement: DocumentSettlement,
+  supersededBy: NonNullable<DocumentSettlement['supersededBy']>,
+): DocumentSettlement {
+  return { ...settlement, outstandingMinor: 0, settled: true, supersededBy };
+}
+
 export interface DocumentSettlement {
+  supersededBy?: { invoiceId: string; displayNumber: string | null };
   totalGrossMinor: number;
   paidMinor: number;
   /** The sum of every CREDIT counted (see `SettlementCreditInput`) — kept apart from `paidMinor`,

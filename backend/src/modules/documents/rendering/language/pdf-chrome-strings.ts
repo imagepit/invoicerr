@@ -96,6 +96,8 @@ export interface PdfChromeStrings {
   /** Issue #507 - "Corrects invoice {number} of {date}", the header line of a LINKED credit note
    *  (`render-html.ts`'s own `correctedInvoice` input). A full phrase for the same word-order reason
    *  as `vatOn`; callers pass already-escaped values. */
+  correctedDocumentTitle(title: string): string;
+  correctionOfInvoice(number: string, date: string): string;
   correctsInvoice(number: string, date: string): string;
   /** Issue #517: "VAT in EUR" (a LABEL, no amount, same "label span / amount span" split
    *  `vatOn` above already uses), the row heading for the converted VAT figure printed under the
@@ -208,6 +210,8 @@ const EN: PdfChromeStrings = {
   acceptedOptionBadge: 'Accepted',
   commonToAllOptionsHeading: 'Common to all options',
   totalIncludingCommonLines: 'Total (including common lines)',
+  correctedDocumentTitle: (title) => `Corrected ${title}`,
+  correctionOfInvoice: (number, date) => `This replaces invoice ${number} dated ${date}`,
   correctsInvoice: (number, date) => `Corrects invoice ${number} of ${date}`,
   vatInNationalCurrency: (currency) => `VAT in ${currency}`,
   taxableInNationalCurrency: (currency) => `Taxable amount in ${currency}`,
@@ -263,6 +267,8 @@ const FR: PdfChromeStrings = {
   acceptedOptionBadge: 'Accepté',
   commonToAllOptionsHeading: 'Commun à toutes les options',
   totalIncludingCommonLines: 'Total (lignes communes incluses)',
+  correctedDocumentTitle: (title) => `${title} rectificative`,
+  correctionOfInvoice: (number, date) => `Remplace la facture ${number} du ${date}`,
   correctsInvoice: (number, date) => `Rectifie la facture ${number} du ${date}`,
   vatInNationalCurrency: (currency) => `TVA en ${currency}`,
   taxableInNationalCurrency: (currency) => `Base imposable en ${currency}`,
@@ -318,6 +324,8 @@ const IT: PdfChromeStrings = {
   acceptedOptionBadge: 'Accettata',
   commonToAllOptionsHeading: 'Comune a tutte le opzioni',
   totalIncludingCommonLines: 'Totale (righe comuni incluse)',
+  correctedDocumentTitle: (title) => `${title} rettificata`,
+  correctionOfInvoice: (number, date) => `Sostituisce la fattura ${number} del ${date}`,
   correctsInvoice: (number, date) => `Rettifica la fattura ${number} del ${date}`,
   vatInNationalCurrency: (currency) => `IVA in ${currency}`,
   taxableInNationalCurrency: (currency) => `Imponibile in ${currency}`,
@@ -373,6 +381,8 @@ const PL: PdfChromeStrings = {
   acceptedOptionBadge: 'Zaakceptowano',
   commonToAllOptionsHeading: 'Wspólne dla wszystkich opcji',
   totalIncludingCommonLines: 'Razem (z pozycjami wspólnymi)',
+  correctedDocumentTitle: (title) => `${title} korygująca`,
+  correctionOfInvoice: (number, date) => `Zastępuje fakturę ${number} z dnia ${date}`,
   correctsInvoice: (number, date) => `Koryguje fakturę ${number} z dnia ${date}`,
   vatInNationalCurrency: (currency) => `VAT w ${currency}`,
   taxableInNationalCurrency: (currency) => `Podstawa opodatkowania w ${currency}`,
@@ -428,6 +438,8 @@ const DE: PdfChromeStrings = {
   acceptedOptionBadge: 'Akzeptiert',
   commonToAllOptionsHeading: 'Gemeinsam für alle Optionen',
   totalIncludingCommonLines: 'Gesamt (inkl. gemeinsamer Positionen)',
+  correctedDocumentTitle: (title) => `${title} (Korrektur)`,
+  correctionOfInvoice: (number, date) => `Ersetzt die Rechnung ${number} vom ${date}`,
   correctsInvoice: (number, date) => `Berichtigt die Rechnung ${number} vom ${date}`,
   vatInNationalCurrency: (currency) => `USt. in ${currency}`,
   taxableInNationalCurrency: (currency) => `Bemessungsgrundlage in ${currency}`,
@@ -483,6 +495,8 @@ const PT: PdfChromeStrings = {
   acceptedOptionBadge: 'Aceite',
   commonToAllOptionsHeading: 'Comum a todas as opções',
   totalIncludingCommonLines: 'Total (incluindo linhas comuns)',
+  correctedDocumentTitle: (title) => `${title} retificada`,
+  correctionOfInvoice: (number, date) => `Substitui a fatura ${number} de ${date}`,
   correctsInvoice: (number, date) => `Retifica a fatura ${number} de ${date}`,
   vatInNationalCurrency: (currency) => `IVA em ${currency}`,
   taxableInNationalCurrency: (currency) => `Valor tributável em ${currency}`,
@@ -542,6 +556,8 @@ const JA: PdfChromeStrings = {
   acceptedOptionBadge: '承認済み',
   commonToAllOptionsHeading: 'すべてのオプションに共通',
   totalIncludingCommonLines: '合計（共通の明細を含む）',
+  correctedDocumentTitle: (title) => `${title}《修正》`,
+  correctionOfInvoice: (number, date) => `${date}付 請求書（${number}）を修正したもの`,
   correctsInvoice: (number, date) => `${date}付の請求書 ${number} を訂正`,
   vatInNationalCurrency: (currency) => `消費税額（${currency}）`,
   taxableInNationalCurrency: (currency) => `課税標準額（${currency}）`,

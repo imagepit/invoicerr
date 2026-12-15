@@ -57,7 +57,11 @@ const mockedResolvePresentations = resolveEnabledPaymentMethodPresentations as M
 // synchronous helpers, per this file's own header).
 vi.mock('@/prisma/prisma.service', () => ({
   __esModule: true,
-  default: { company: { findUnique: vi.fn() }, client: { findFirst: vi.fn() } },
+  default: {
+    documentInstance: { findFirst: vi.fn() },
+    company: { findUnique: vi.fn() },
+    client: { findFirst: vi.fn() },
+  },
 }));
 vi.mock('../company-custom-fields/persistence');
 const mockedResolveCustomFields = resolveDocumentCustomFieldDescriptors as MockedFunction<
@@ -753,5 +757,46 @@ describe('renderDocumentInstance - a draft for a client with no address, city or
       '<div>8 Market Street</div><div>Building B</div><div>1000 Sampletown</div>',
     );
     expect(html.split('Globex')).toHaveLength(2);
+  });
+});
+
+describe('full Japanese invoice replacements', () => {
+  it.each(['JP', 'PL', 'missing'])('renders the original only for JP (%s)', async (mode) => {
+    mockedResolveCustomFields.mockResolvedValue([]);
+    mockedRenderPdf.mockResolvedValue(Buffer.from('pdf'));
+    (prisma.company.findUnique as Mock).mockResolvedValue({
+      name: 'Example',
+      country: mode === 'PL' ? 'Poland' : 'Japan',
+      countryCode: mode === 'PL' ? 'PL' : 'JP',
+      language: 'ja',
+    });
+    (prisma.documentInstance.findFirst as Mock).mockResolvedValue(
+      mode === 'missing' ? null : { displayNumber: 'INV-1', data: { issueDate: '2026-12-01' } },
+    );
+    await renderDocumentInstance(
+      { referenceRegistry: new EntityReferenceRegistry() },
+      'company-1',
+      invoiceDescriptor,
+      {
+        id: 'doc-2',
+        status: 'sent',
+        data: { issueDate: '2026-12-01', currency: 'JPY', lines: [], correctsInvoiceId: 'doc-1' },
+        createdAt: new Date(),
+        displayNumber: 'INV-2',
+        atcud: null,
+      },
+      'on-demand',
+    );
+    const html = mockedRenderPdf.mock.calls.at(-1)![0];
+    if (mode === 'PL') {
+      expect(prisma.documentInstance.findFirst).not.toHaveBeenCalled();
+      expect(html).not.toContain('《修正》');
+      expect(html).toContain('<title>請求書</title>');
+    } else {
+      expect(html).toContain('請求書《修正》');
+      expect(html).toContain(
+        mode === 'missing' ? '-付 請求書（番号なしで発行）' : '2026年12月1日付 請求書（INV-1）',
+      );
+    }
   });
 });

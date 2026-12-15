@@ -6,6 +6,9 @@ import { appendDocumentChange, DocumentChange, HISTORY_TYPES } from './history/d
 import { DocumentInstanceResult } from './actions/action-registry';
 import { dateValueInRange, dayMs } from './date-params';
 
+/** A domain check that must hold its locks until the write commits. */
+export type BeforeDocumentWrite = (tx: Prisma.TransactionClient) => Promise<void>;
+
 /**
  * Shared, tenant-safe persistence for document instances — used by action handlers (e.g.
  * quote-actions.ts) and by DocumentsService's read endpoints, so every one of them scopes by
@@ -83,14 +86,20 @@ export async function upsertDocument(
   status: string,
   data: Record<string, unknown>,
   fromStatuses?: string[],
-  options: { startNewDelivery?: boolean; referencedDocumentIds?: string[]; change?: DocumentChange } = {},
+  options: {
+    beforeWrite?: BeforeDocumentWrite;
+    startNewDelivery?: boolean;
+    referencedDocumentIds?: string[];
+    change?: DocumentChange;
+  } = {},
 ): Promise<DocumentInstanceResult> {
   const referenced = options.referencedDocumentIds ?? [];
   const change = documentId && HISTORY_TYPES.includes(typeId) ? options.change : undefined;
-  if (referenced.length === 0 && !change) {
+  if (referenced.length === 0 && !change && !options.beforeWrite) {
     return writeDocument(prisma, companyId, typeId, documentId, status, data, fromStatuses, options);
   }
   return prisma.$transaction(async (tx) => {
+    await options.beforeWrite?.(tx);
     await lockReferencedDocuments(tx, companyId, referenced);
     const before = change && documentId ? await lockDocument(tx, companyId, typeId, documentId) : undefined;
     const after = await writeDocument(

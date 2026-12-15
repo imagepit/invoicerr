@@ -31,6 +31,28 @@ function balance(inv: DocumentInstanceResult, outstandingMinor: number): Overvie
 }
 
 describe('buildInvoiceOverview', () => {
+  it('counts only replacements this month and last month', () => {
+    const invoices = ['09', '10'].flatMap((month) =>
+      ['old', 'new'].map((id) =>
+        invoice(id + month, {
+          currency: 'EUR',
+          issueDate: `2026-${month}-04`,
+          ...line(id === 'old' ? 10 : 20),
+        }),
+      ),
+    );
+    expect(
+      buildInvoiceOverview({
+        invoices,
+        supersededIds: new Set(['old09', 'old10']),
+        currency: 'EUR',
+        today: TODAY,
+        payments: [],
+        unsettled: [],
+        clientLabels: new Map(),
+      }),
+    ).toMatchObject({ invoicedThisMonth: 20, invoicedLastMonth: 20 });
+  });
   it('totals what was invoiced this month and last month, net, in the company currency only', () => {
     const invoices = [
       invoice('a', { ...line(1000), currency: 'EUR', issueDate: '2026-10-05', client: 'c1' }),

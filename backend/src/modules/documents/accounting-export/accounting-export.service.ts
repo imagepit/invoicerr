@@ -134,6 +134,7 @@ export async function buildAccountingExport(
 
   // === Invoice rows: the INVOICE's own issueDate must fall in the period. ===
   for (const resolved of resolvedInvoices.values()) {
+    if (resolved.settlement.supersededBy) continue;
     if (!dateValueInRange(resolved.data.issueDate, fromMs, toMs)) continue;
     const currency = typeof resolved.data.currency === 'string' ? resolved.data.currency : '';
     rows.push({

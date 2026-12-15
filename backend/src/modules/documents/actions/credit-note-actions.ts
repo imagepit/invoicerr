@@ -4,6 +4,10 @@ import { logger } from '@/logger/logger.service';
 import { EnsureIssuedSnapshot } from '../archive/issued-snapshot';
 
 import { resolveCompanyCountryCode } from '../country-policy/country-policy';
+import {
+  assertInvoiceNotSuperseded,
+  invoiceReplacementGuard,
+} from '../corrective-invoice/jp-corrective-invoice';
 import { resolveCorrectionRoutesForCountry } from '../correction-routes/correction-routes';
 import { buildCreditNoteDescriptor } from '../descriptors/credit-note.descriptor';
 import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
@@ -231,6 +235,8 @@ async function assertCreditNoteAllowedForCountry(
   const countryCode = await resolveCompanyCountryCode(companyId);
   if (!countryCode) return;
 
+  if (typeof data.invoice === 'string')
+    await assertInvoiceNotSuperseded(companyId, data.invoice, countryCode);
   const decision = resolveCorrectionRoutesForCountry(countryCode);
   const creditNoteRoute = decision?.routes.find((route) => route.routeId === 'CREDIT_NOTE');
   if (!creditNoteRoute) return;
@@ -545,6 +551,10 @@ export function registerCreditNoteActions(registry: ActionRegistry, deps: Credit
   registerDeleteAction(registry, 'credit-note', deps.webhooks);
 
   registry.register('credit-note', 'send', async ({ companyId, documentId, data, params }) => {
+    const guard =
+      typeof data.invoice === 'string' && (await resolveCompanyCountryCode(companyId)) === 'JP'
+        ? invoiceReplacementGuard(companyId, data.invoice)
+        : undefined;
     const result = await runAsyncSendAction({
       companyId,
       typeId: 'credit-note',
@@ -560,6 +570,7 @@ export function registerCreditNoteActions(registry: ActionRegistry, deps: Credit
       // from "send_failed" while still unnumbered (issued before this feature existed). See that
       // field's own header (descriptors/types.ts) for the full "why".
       ...asyncSendDescriptorFlags(CREDIT_NOTE_DESCRIPTOR),
+      beforeWrite: guard,
       // "send" (unlike every OTHER action) persists whatever `data` THIS
       // call submits as the record's new "sending" state (async-send.ts's own phase-1 `upsertDocument`
       // call, right after `preflight` runs) — a SEPARATE write path from "save-draft", which
