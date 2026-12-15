@@ -554,6 +554,47 @@
             "receivedInvoiceUpload": {
                 "ocrPending": "Document wordt gelezen… velden worden ingevuld zodra dit klaar is. U kunt alvast beginnen met typen."
             }
+        },
+        "history": {
+            "title": "Correction and deletion history",
+            "update": "Correction",
+            "delete": "Deletion",
+            "changeReason": "Reason for change (optional)",
+            "deletionReason": "Deletion reason",
+            "required": "Enter a reason for deletion.",
+            "status": "Status",
+            "apiKey": "API key",
+            "before": "Before",
+            "after": "After",
+            "field": "Field",
+            "reason": "Reason",
+            "empty": "Not set"
+        },
+        "descriptors": {
+            "expense": {
+                "actions": {
+                    "delete": {
+                        "params": {
+                            "reason": {
+                                "label": "Deletion reason",
+                                "helpText": "Explain why this document is being deleted."
+                            }
+                        }
+                    }
+                }
+            },
+            "received-invoice": {
+                "actions": {
+                    "delete": {
+                        "params": {
+                            "reason": {
+                                "label": "Deletion reason",
+                                "helpText": "Explain why this document is being deleted."
+                            }
+                        }
+                    }
+                }
+            }
         }
     },
     "auth": {
@@ -562,5 +603,8 @@
             "oidcLink": "OIDC Registratie"
         }
     },
-    "noOptions": "Geen opties beschikbaar. Maak een nieuwe klant aan."
+    "noOptions": "Geen opties beschikbaar. Maak een nieuwe klant aan.",
+    "settings": {
+        "retentionBlocked": "Deletion is blocked by document retention. Protected records: {{count}}. Latest retention deadline: {{date}}."
+    }
 }

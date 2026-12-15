@@ -3648,7 +3648,8 @@
                 "violations": "Le modèle que vous avez saisi ne respecte pas les règles de ce pays, c'est donc le format du pays qui s'applique : {{reasons}}",
                 "atcudSeries": "Enregistrez la série « {{series}} » auprès de l'administration fiscale avant votre premier document de ce type."
             }
-        }
+        },
+        "retentionBlocked": "Deletion is blocked by document retention. Protected records: {{count}}. Latest retention deadline: {{date}}."
     },
     "sidebar": {
         "navigation": {
@@ -5020,7 +5021,13 @@
                         "label": "Enregistrer"
                     },
                     "delete": {
-                        "label": "Supprimer"
+                        "label": "Supprimer",
+                        "params": {
+                            "reason": {
+                                "label": "Deletion reason",
+                                "helpText": "Explain why this document is being deleted."
+                            }
+                        }
                     }
                 },
                 "statuses": {
@@ -5143,7 +5150,13 @@
                         }
                     },
                     "delete": {
-                        "label": "Supprimer"
+                        "label": "Supprimer",
+                        "params": {
+                            "reason": {
+                                "label": "Deletion reason",
+                                "helpText": "Explain why this document is being deleted."
+                            }
+                        }
                     },
                     "record-payment": {
                         "label": "Enregistrer un paiement",
@@ -5919,6 +5932,21 @@
             "tax": {
                 "exemptCountryUnsupported": "Cette société relève de la franchise en base de TVA, mais aucun régime de TVA/GST n'est connu pour son pays ({{country}}) dans ce catalogue ; cette facture a donc été laissée au taux choisi par l'utilisateur, car ce catalogue ne peut pas appliquer sans risque une franchise en base de TVA à un pays dont le régime fiscal est inconnu ou non fondé sur la TVA, quel que soit le choix retenu."
             }
+        },
+        "history": {
+            "title": "Correction and deletion history",
+            "update": "Correction",
+            "delete": "Deletion",
+            "changeReason": "Reason for change (optional)",
+            "deletionReason": "Deletion reason",
+            "required": "Enter a reason for deletion.",
+            "status": "Status",
+            "apiKey": "API key",
+            "before": "Before",
+            "after": "After",
+            "field": "Field",
+            "reason": "Reason",
+            "empty": "Not set"
         }
     },
     "widgets": {

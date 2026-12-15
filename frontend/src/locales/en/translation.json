@@ -3536,7 +3536,8 @@
         "violations": "The pattern you typed does not satisfy this country's own rules, so the country format applies instead: {{reasons}}",
         "atcudSeries": "Register series \"{{series}}\" with the tax authority before your first document of this type."
       }
-    }
+    },
+    "retentionBlocked": "Deletion is blocked by document retention. Protected records: {{count}}. Latest retention deadline: {{date}}."
   },
   "account": {
     "pageTitle": "My account",
@@ -5170,7 +5171,13 @@
             "label": "Save"
           },
           "delete": {
-            "label": "Delete"
+            "label": "Delete",
+            "params": {
+              "reason": {
+                "label": "Deletion reason",
+                "helpText": "Explain why this document is being deleted."
+              }
+            }
           }
         },
         "statuses": {
@@ -5293,7 +5300,13 @@
             }
           },
           "delete": {
-            "label": "Delete"
+            "label": "Delete",
+            "params": {
+              "reason": {
+                "label": "Deletion reason",
+                "helpText": "Explain why this document is being deleted."
+              }
+            }
           },
           "record-payment": {
             "label": "Record payment",
@@ -6156,6 +6169,21 @@
         "none": "No retention rule declared for this country, so no duration is invented.",
         "noneForCountry": "No retention rule declared for {{country}}, so no duration is invented."
       }
+    },
+    "history": {
+      "title": "Correction and deletion history",
+      "update": "Correction",
+      "delete": "Deletion",
+      "changeReason": "Reason for change (optional)",
+      "deletionReason": "Deletion reason",
+      "required": "Enter a reason for deletion.",
+      "status": "Status",
+      "apiKey": "API key",
+      "before": "Before",
+      "after": "After",
+      "field": "Field",
+      "reason": "Reason",
+      "empty": "Not set"
     }
   },
   "declarations": {

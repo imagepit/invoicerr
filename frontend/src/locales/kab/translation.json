@@ -1307,7 +1307,8 @@
             "billingEmail": {
                 "save": "Kles"
             }
-        }
+        },
+        "retentionBlocked": "Deletion is blocked by document retention. Protected records: {{count}}. Latest retention deadline: {{date}}."
     },
     "account": {
         "pageTitle": "Amiḍan-iw",
@@ -2037,7 +2038,13 @@
                         "label": "Sekles"
                     },
                     "delete": {
-                        "label": "Kkes"
+                        "label": "Kkes",
+                        "params": {
+                            "reason": {
+                                "label": "Deletion reason",
+                                "helpText": "Explain why this document is being deleted."
+                            }
+                        }
                     }
                 },
                 "statuses": {
@@ -2072,7 +2079,13 @@
                         "label": "Ggami"
                     },
                     "delete": {
-                        "label": "Kkes"
+                        "label": "Kkes",
+                        "params": {
+                            "reason": {
+                                "label": "Deletion reason",
+                                "helpText": "Explain why this document is being deleted."
+                            }
+                        }
                     }
                 },
                 "statuses": {
@@ -2302,6 +2315,21 @@
             "actions": "Tigawin",
             "unsavedChanges": "Ibeddilen ur nettwasekles ara",
             "discard": "Agi"
+        },
+        "history": {
+            "title": "Correction and deletion history",
+            "update": "Correction",
+            "delete": "Deletion",
+            "changeReason": "Reason for change (optional)",
+            "deletionReason": "Deletion reason",
+            "required": "Enter a reason for deletion.",
+            "status": "Status",
+            "apiKey": "API key",
+            "before": "Before",
+            "after": "After",
+            "field": "Field",
+            "reason": "Reason",
+            "empty": "Not set"
         }
     },
     "declarations": {
