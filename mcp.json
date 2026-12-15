@@ -1,0 +1,66 @@
+{
+  "mcpHistory": {
+    "path": "documents/cmxopo4rr00ar0jpe240hwd00/history?typeId=expense",
+    "status": 200,
+    "body": [
+      {
+        "id": "cmxopo4to00at0jpecon4ma20",
+        "companyId": "cmxopo4po00ad0jpe9ye6xph9",
+        "documentId": "cmxopo4rr00ar0jpe240hwd00",
+        "typeId": "expense",
+        "action": "update",
+        "before": {
+          "data": {
+            "date": "2026-01-03",
+            "amount": 100,
+            "category": "other",
+            "claimant": "xSBiXJAacrdJ0w91KGznaDXDgeA2fgVo",
+            "currency": "JPY",
+            "description": "サンプル交通費"
+          },
+          "status": "draft"
+        },
+        "after": {
+          "data": {
+            "date": "2026-01-03",
+            "amount": 150,
+            "category": "other",
+            "claimant": "xSBiXJAacrdJ0w91KGznaDXDgeA2fgVo",
+            "currency": "JPY",
+            "description": "サンプル交通費"
+          },
+          "status": "draft"
+        },
+        "reason": "MCP edit",
+        "actorType": "apiKey",
+        "actorId": "cmxopo4s200as0jpe7ptb65de",
+        "actorName": "Test MCP import",
+        "actorEmail": null,
+        "createdAt": "2026-12-15T13:02:11.820Z"
+      }
+    ]
+  },
+  "companyDataReset": {
+    "before": {
+      "Company": 4,
+      "DocumentInstance": 3,
+      "DocumentArchive": 0,
+      "DocumentChangeLog": 8,
+      "PendingStorageErasure": 2
+    },
+    "result": {
+      "path": "danger/reset/company-data",
+      "status": 201,
+      "body": {
+        "message": "Company data reset successfully"
+      }
+    },
+    "after": {
+      "Company": 4,
+      "DocumentInstance": 2,
+      "DocumentArchive": 0,
+      "DocumentChangeLog": 7,
+      "PendingStorageErasure": 3
+    }
+  }
+}

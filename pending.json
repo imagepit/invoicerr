@@ -1,0 +1,29 @@
+{
+  "instanceReset": {
+    "before": {
+      "Company": 2,
+      "DocumentInstance": 1,
+      "DocumentArchive": 0,
+      "DocumentChangeLog": 6,
+      "PendingStorageErasure": 2
+    },
+    "result": {
+      "path": "instance/danger/reset",
+      "status": 409,
+      "body": {
+        "message": "Documents are still under retention until 2099-02-01T00:00:00.000Z. Nothing was deleted.",
+        "code": "RETENTION_BLOCKED",
+        "retainedDocuments": 1,
+        "retentionUntil": "2099-02-01T00:00:00.000Z"
+      }
+    },
+    "after": {
+      "Company": 2,
+      "DocumentInstance": 1,
+      "DocumentArchive": 0,
+      "DocumentChangeLog": 6,
+      "PendingStorageErasure": 2
+    },
+    "additionalMail": 0
+  }
+}
