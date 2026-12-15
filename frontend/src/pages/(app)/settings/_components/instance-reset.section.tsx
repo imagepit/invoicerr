@@ -6,6 +6,8 @@ import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router"
 import { toast } from "sonner"
 
+import { formatDate } from "@/lib/format"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import {
   Dialog,
@@ -117,6 +119,7 @@ export default function InstanceResetSection() {
             variant="outline"
             className="w-full border-destructive/30 text-destructive hover:bg-destructive-soft"
             onClick={openModal}
+            disabled={!!preflight?.retainedDocuments}
             loading={requestOtp.isPending}
             data-cy="instance-reset-button"
           >
@@ -133,6 +136,16 @@ export default function InstanceResetSection() {
             })}
         </p>
         <p className="mt-2 text-sm text-muted-foreground text-pretty">{t("settings.instanceReset.detail")}</p>
+        {!!preflight?.retainedDocuments && (
+          <Alert variant="destructive" data-cy="instance-reset-retention-blocked">
+            <AlertDescription>
+              {t("settings.retentionBlocked", {
+                count: preflight.retainedDocuments,
+                date: preflight.retentionUntil && formatDate(preflight.retentionUntil),
+              })}
+            </AlertDescription>
+          </Alert>
+        )}
       </SettingsSection>
 
       <Dialog open={otpModalOpen} onOpenChange={setOtpModalOpen}>

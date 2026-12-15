@@ -5,6 +5,8 @@ export interface InstancePreflightView {
   companies: number
   users: number
   documents: number
+  retainedDocuments: number
+  retentionUntil: string | null
 }
 
 /**
@@ -22,7 +24,7 @@ export function useInstancePreflight() {
     "/api/instance/danger/preflight",
     {
       retry: false,
-      staleTime: 60_000,
+      staleTime: 0,
     },
   )
 }

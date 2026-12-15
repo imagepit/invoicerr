@@ -19,7 +19,7 @@ import * as receivedExtraction from './received-invoices/extraction';
 import * as receivedStorage from './received-invoices/storage';
 import { SuperPdpReceptionStatusPusher } from './transports/superpdp/superpdp-reception';
 import { TransportRegistry } from './transports/transport-registry';
-import { formatServerMessage, formatServerMessages } from './messages/server-message';
+import { formatServerMessage } from './messages/server-message';
 
 vi.mock('./persistence');
 // See documents.service.credit-note.spec.ts's own header for why this module is mocked here: the
@@ -150,6 +150,7 @@ describe('DocumentsService — "received-invoice", the FIFTH descriptor-only typ
         lineTotalWarnings: [],
       },
       ['received'],
+      { change: undefined },
     );
   });
 
@@ -223,6 +224,31 @@ describe('DocumentsService — "received-invoice", the FIFTH descriptor-only typ
     });
 
     expect(result.document).toMatchObject({ status: 'received' });
+  });
+
+  it('refuses an approved invoice edit before writing the invoice or its history', async () => {
+    (countryPolicy.evaluateCountryPolicy as Mock).mockResolvedValue({
+      allowed: true,
+      restrictedToStatuses: ['received'],
+    });
+    (persistence.findOwnedDocument as Mock).mockResolvedValue(fakeRecord({ status: 'approved' }));
+    const { service } = buildService();
+    await expect(
+      service.runAction(
+        'company-1',
+        'received-invoice',
+        'receive',
+        {
+          documentId: 'ri-1',
+          data: { supplier: 'New supplier' },
+          params: { reason: 'correction' },
+        },
+        undefined,
+        false,
+        { type: 'user', id: 'u1', name: 'Test', email: 'test@example.invalid' },
+      ),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(persistence.upsertDocument).not.toHaveBeenCalled();
   });
 
   it('a "receive" edit racing a concurrent "approve" on the same record: the loser 409s instead of resetting the record back to "received"', async () => {
@@ -614,10 +640,25 @@ describe('DocumentsService — "received-invoice", the FIFTH descriptor-only typ
     (persistence.findOwnedDocument as Mock).mockResolvedValue(fakeRecord({ status: 'received' }));
     (persistence.deleteDocument as Mock).mockResolvedValue(fakeRecord());
 
-    const result = await buildService().service.runAction('company-1', 'received-invoice', 'delete', {
-      documentId: 'ri-1',
-      data: {},
-    });
+    const actor = { type: 'user' as const, id: 'operator', name: 'Test User', email: 'test@example.invalid' };
+    const { service } = buildService();
+    const input = { documentId: 'ri-1', data: {} };
+    await expect(
+      service.runAction('company-1', 'received-invoice', 'delete', input, undefined, false, actor),
+    ).rejects.toMatchObject({ status: 400 });
+    expect(persistence.deleteDocument).not.toHaveBeenCalled();
+    const result = await service.runAction(
+      'company-1',
+      'received-invoice',
+      'delete',
+      {
+        ...input,
+        params: { reason: ' duplicate ' },
+      },
+      undefined,
+      false,
+      actor,
+    );
 
     expect(result.changed).toBe(true);
     expect(persistence.deleteDocument).toHaveBeenCalledWith(
@@ -625,6 +666,7 @@ describe('DocumentsService — "received-invoice", the FIFTH descriptor-only typ
       'received-invoice',
       'ri-1',
       'received',
+      { actor, reason: 'duplicate' },
     );
   });
 

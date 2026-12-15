@@ -368,6 +368,15 @@ export function buildReceivedInvoiceDescriptor(): DocumentTypeDescriptor {
       },
       {
         id: 'delete',
+        params: [
+          {
+            key: 'reason',
+            kind: 'text',
+            label: 'Deletion reason',
+            required: true,
+            helpText: 'Explain why this document is being deleted.',
+          },
+        ],
         label: 'Delete',
         // Not 'always' (see generic-actions.ts's registerDeleteAction — a never-saved record has no
         // documentId to act on) and not ['received', 'approved', 'rejected'] either — see this file's

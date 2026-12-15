@@ -161,6 +161,8 @@ let prismaMock: {
   company: { findUnique: Mock };
   documentArchive: ReturnType<typeof fakeScopedTable> & { findMany: Mock };
   documentPayment: { count: Mock };
+  $queryRaw: Mock;
+  documentChangeLog: ReturnType<typeof fakeScopedTable>;
   pendingStorageErasure: ReturnType<typeof fakePendingStorageErasureTable>;
   documentInstance: ReturnType<typeof fakeScopedTable>;
   documentSchedule: ReturnType<typeof fakeScopedTable>;
@@ -215,6 +217,8 @@ function build() {
   prismaMock = {
     dangerOtp: fakeTable,
     company: { findUnique: vi.fn().mockResolvedValue({ name: 'Acme Corp' }) },
+    $queryRaw: vi.fn(),
+    documentChangeLog: fakeScopedTable(deleteCalls, 'documentChangeLog'),
     documentArchive: { ...fakeScopedTable(deleteCalls, 'documentArchive'), findMany: vi.fn() },
     pendingStorageErasure: fakePendingStorageErasureTable(),
     documentPayment: { count: vi.fn().mockResolvedValue(0) },
@@ -504,6 +508,7 @@ describe('DangerService#resetCompanyData — scoped deletion, config kept', () =
         'bankStatement',
         'client',
         'documentArchive',
+        'documentChangeLog',
         'documentInstance',
         'documentNumberSequence',
         'documentSchedule',
@@ -606,9 +611,26 @@ describe('DangerService#resetCompanyData — scoped deletion, config kept', () =
 });
 
 describe('DangerService#deleteCompany — reuses the SaaS export + deletion path', () => {
+  it('blocks retained documents before ZIP, export mail or permanent deletion', async () => {
+    const { service, mailService, exportService } = build();
+    const otp = await requestAndExtractOtp(service, mailService, 'co-1');
+    mailService.sendForCompany.mockClear();
+    prismaMock.documentArchive.findMany.mockResolvedValueOnce([
+      { documentId: 'd', retentionUntil: new Date('2099-01-01') },
+    ]);
+    await expect(service.deleteCompany(USER, 'co-1', otp, 'Acme Corp')).rejects.toMatchObject({
+      status: 409,
+      response: { code: RETENTION_BLOCKED, retainedDocuments: 1, retentionUntil: '2099-01-01T00:00:00.000Z' },
+    });
+    expect(exportService.buildCompanyZip).not.toHaveBeenCalled();
+    expect(mailService.sendForCompany).not.toHaveBeenCalled();
+    expect(deleteCompanyPermanentlyNow).not.toHaveBeenCalled();
+  });
+
   it('builds the export, e-mails it to the ACTING user, then deletes the company — in that order', async () => {
     const { service, mailService, exportService } = build();
     const otp = await requestAndExtractOtp(service, mailService, 'co-1');
+    prismaMock.documentPayment.count.mockResolvedValue(3);
     const order: string[] = [];
     exportService.buildCompanyZip.mockImplementation(async () => {
       order.push('export');

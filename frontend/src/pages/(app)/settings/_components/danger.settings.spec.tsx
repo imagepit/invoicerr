@@ -192,6 +192,8 @@ describe("<DangerZoneSettings> — company-data reset preflight", () => {
     const button = await screen.findByTestId("danger-reset-company-data-button")
     await waitFor(() => expect(button).toBeDisabled())
     expect(await screen.findByTestId("danger-retention-blocked-alert")).toHaveTextContent("2")
+    expect(screen.getByTestId("danger-delete-company-button")).toBeDisabled()
+    expect(screen.getByTestId("company-delete-retention-blocked")).toHaveTextContent("2030")
     expect(screen.queryByTestId("danger-payment-ledger-blocked-alert")).not.toBeInTheDocument()
   })
 
@@ -205,6 +207,7 @@ describe("<DangerZoneSettings> — company-data reset preflight", () => {
     const button = await screen.findByTestId("danger-reset-company-data-button")
     await waitFor(() => expect(button).toBeDisabled())
     expect(await screen.findByTestId("danger-payment-ledger-blocked-alert")).toHaveTextContent("4")
+    expect(screen.getByTestId("danger-delete-company-button")).toBeEnabled()
     expect(screen.queryByTestId("danger-retention-blocked-alert")).not.toBeInTheDocument()
   })
 })
@@ -305,7 +308,8 @@ describe("<DangerZoneSettings> — delete company: OTP + company name transport"
     })
 
     renderScreen()
-    fireEvent.click(await screen.findByTestId("danger-delete-company-button"))
+    await waitFor(() => expect(screen.getByTestId("danger-delete-company-button")).toBeEnabled())
+    fireEvent.click(screen.getByTestId("danger-delete-company-button"))
     await screen.findByTestId("danger-otp-input", {}, { timeout: DIALOG_MOUNT_TIMEOUT_MS })
     fireEvent.change(screen.getByTestId("danger-otp-input"), { target: { value: "87654321" } })
     // The company's own name (from the session, "Acme Corp") is the confirmation keyword here —
@@ -324,7 +328,8 @@ describe("<DangerZoneSettings> — delete company: OTP + company name transport"
     })
 
     renderScreen()
-    fireEvent.click(await screen.findByTestId("danger-delete-company-button"))
+    await waitFor(() => expect(screen.getByTestId("danger-delete-company-button")).toBeEnabled())
+    fireEvent.click(screen.getByTestId("danger-delete-company-button"))
     await screen.findByTestId("danger-otp-input", {}, { timeout: DIALOG_MOUNT_TIMEOUT_MS })
     fireEvent.change(screen.getByTestId("danger-otp-input"), { target: { value: "87654321" } })
     fireEvent.change(screen.getByTestId("danger-confirm-input"), { target: { value: "not the name" } })
@@ -342,7 +347,8 @@ describe("<DangerZoneSettings> — delete company: OTP + company name transport"
     })
 
     renderScreen()
-    fireEvent.click(await screen.findByTestId("danger-delete-company-button"))
+    await waitFor(() => expect(screen.getByTestId("danger-delete-company-button")).toBeEnabled())
+    fireEvent.click(screen.getByTestId("danger-delete-company-button"))
     await screen.findByTestId("danger-otp-input", {}, { timeout: DIALOG_MOUNT_TIMEOUT_MS })
     fireEvent.change(screen.getByTestId("danger-otp-input"), { target: { value: "87654321" } })
     fireEvent.change(screen.getByTestId("danger-confirm-input"), { target: { value: "Acme Corp" } })
@@ -363,7 +369,8 @@ describe("<DangerZoneSettings> — delete company: OTP + company name transport"
     })
 
     renderScreen()
-    fireEvent.click(await screen.findByTestId("danger-delete-company-button"))
+    await waitFor(() => expect(screen.getByTestId("danger-delete-company-button")).toBeEnabled())
+    fireEvent.click(screen.getByTestId("danger-delete-company-button"))
     await screen.findByTestId("danger-otp-input", {}, { timeout: DIALOG_MOUNT_TIMEOUT_MS })
     fireEvent.change(screen.getByTestId("danger-otp-input"), { target: { value: "87654321" } })
     fireEvent.change(screen.getByTestId("danger-confirm-input"), { target: { value: "Acme Corp" } })

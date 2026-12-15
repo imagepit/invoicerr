@@ -13,6 +13,7 @@ import {
   Post,
   Put,
   Query,
+  Req,
   Res,
   Sse,
   UploadedFile,
@@ -38,6 +39,7 @@ import { ActiveCompany } from '@/decorators/active-company.decorator';
 import { ActiveRole } from '@/decorators/active-role.decorator';
 import { Roles } from '@/decorators/roles.decorator';
 import { User } from '@/decorators/user.decorator';
+import { authenticatedActor } from './actions/action-registry';
 import { RequestWithUser } from '@/types/request';
 import { CurrentUser } from '@/types/user';
 import {
@@ -128,6 +130,22 @@ const CallerScopes = createParamDecorator(
 
 const archiveDateOnly = z.iso.date();
 const archiveTimestamp = z.iso.datetime({ offset: true });
+
+function parseHistoryFilters(typeId?: string, from?: string, to?: string, limit?: string, offset?: string) {
+  if (typeId !== undefined && (typeof typeId !== 'string' || !typeId.trim())) {
+    throw new BadRequestException('"typeId" must be a document type.');
+  }
+  const start = archiveDate(from, 'from');
+  const end = archiveDate(to, 'to');
+  if (start && end && start > end) throw new BadRequestException('"from" must be on or before "to".');
+  return {
+    typeId,
+    from: start,
+    to: end,
+    limit: archivePageNumber(limit, 'limit'),
+    offset: archivePageNumber(offset, 'offset'),
+  };
+}
 
 function archiveDate(value: unknown, name: 'from' | 'to'): Date | undefined {
   if (value === undefined) return undefined;
@@ -978,6 +996,7 @@ export class DocumentsController {
     // `null` for a session, the key's scopes for an API key — `runAction` refuses a send/validate to a
     // key without "documents:send" (issue imagepit/invoicerr#5, see its own `scopes` parameter).
     @CallerScopes() scopes: string[] | null,
+    @Req() request?: RequestWithUser,
   ) {
     return this.documentsService.runAction(
       companyId,
@@ -986,11 +1005,7 @@ export class DocumentsController {
       body,
       role,
       false,
-      {
-        id: user.id,
-        name: `${user.firstname} ${user.lastname}`.trim(),
-        email: user.email,
-      },
+      authenticatedActor(user, request?.apiKey),
       scopes,
     );
   }
@@ -1077,6 +1092,25 @@ export class DocumentsController {
     );
   }
 
+  @Get('history')
+  @RequiresDocumentTypeScope('read', 'every-type')
+  @ApiOperation({ summary: 'List corrections and deletions, including deleted documents' })
+  listCompanyHistory(
+    @ActiveCompany() companyId: string,
+    @CallerScopes() scopes: string[] | null,
+    @Query('typeId') typeId?: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+    @Query('limit') limit?: string,
+    @Query('offset') offset?: string,
+  ) {
+    return this.documentsService.listCompanyHistory(
+      companyId,
+      parseHistoryFilters(typeId, from, to, limit, offset),
+      scopes,
+    );
+  }
+
   @Get('archives')
   @RequiresDocumentTypeScope('read', 'every-type')
   @ApiOperation({ summary: 'List archives for the active company, including deleted documents' })
@@ -1096,24 +1130,14 @@ export class DocumentsController {
     @Query('limit') limit?: string,
     @Query('offset') offset?: string,
   ) {
-    if (typeId !== undefined && (typeof typeId !== 'string' || !typeId.trim())) {
-      throw new BadRequestException('"typeId" must be a document type.');
-    }
     if (includeDeleted !== undefined && includeDeleted !== 'true' && includeDeleted !== 'false') {
       throw new BadRequestException('"includeDeleted" must be true or false.');
     }
-    const start = archiveDate(from, 'from');
-    const end = archiveDate(to, 'to');
-    if (start && end && start > end) throw new BadRequestException('"from" must be on or before "to".');
     return this.documentsService.listCompanyArchives(
       companyId,
       {
-        typeId,
-        from: start,
-        to: end,
+        ...parseHistoryFilters(typeId, from, to, limit, offset),
         includeDeleted: includeDeleted !== 'false',
-        limit: archivePageNumber(limit, 'limit'),
-        offset: archivePageNumber(offset, 'offset'),
       },
       scopes,
     );
@@ -1391,6 +1415,17 @@ export class DocumentsController {
     res.setHeader('Content-Type', mime);
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     res.send(Buffer.from(bytes));
+  }
+
+  @Get(':id/history')
+  @RequiresDocumentTypeScope('read')
+  @ApiOperation({ summary: 'List changes to a current document' })
+  listDocumentHistory(
+    @ActiveCompany() companyId: string,
+    @Param('id') id: string,
+    @Query('typeId') typeId: string,
+  ) {
+    return this.documentsService.listDocumentHistory(companyId, typeId, id);
   }
 
   @Get(':id/archives')

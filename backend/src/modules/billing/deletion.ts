@@ -53,6 +53,10 @@ import { companyMemberIds } from '@/modules/company/company-member-ids';
 
 import {
   drainStorageErasureJournal,
+  companyRetention,
+  lockedCompanyRetention,
+  assertRetentionExpired,
+  RetentionSummary,
   journalCompanyStorageObjects,
 } from '@/modules/documents/archive/company-storage-erasure';
 
@@ -82,19 +86,32 @@ async function deleteCompanyRowsInTx(tx: Prisma.TransactionClient, companyId: st
   await tx.webhook.deleteMany({ where: { companyId } });
   const memberIds = await companyMemberIds(tx, companyId);
   await tx.company.delete({ where: { id: companyId } });
+  await tx.documentChangeLog.deleteMany({ where: { companyId } });
   return memberIds;
 }
 
 /**
  * Returns `false` when the row is no longer due: the caller's snapshot can be a whole sweep pass old.
  */
-export async function deleteCompanyPermanently(companyId: string, now: Date = new Date()): Promise<boolean> {
+export async function deleteCompanyPermanently(
+  companyId: string,
+  now: Date = new Date(),
+  logger: Pick<Console, 'warn'> = console,
+): Promise<boolean> {
+  function blocked(summary: RetentionSummary) {
+    if (!summary.retainedDocuments) return false;
+    logger.warn(
+      `Company ${companyId} deletion deferred until ${summary.retentionUntil} due to archive retention`,
+    );
+    return true;
+  }
   const sub = await prisma.companySubscription.findUnique({
     where: { companyId },
     select: { status: true, deletionDueAt: true },
   });
 
   if (!isStillDueForDeletion(sub, now)) return false;
+  if (blocked(await companyRetention(companyId, prisma, now))) return false;
 
   // A ZIPPED company has usually stopped paying long ago, but a subscription left `unpaid` or
   // `paused` is still live on Stripe's side. Throws on failure: the sweep retries next tick.
@@ -110,6 +127,7 @@ export async function deleteCompanyPermanently(companyId: string, now: Date = ne
       select: { status: true, deletionDueAt: true },
     });
     if (!isStillDueForDeletion(fresh, now)) return null;
+    if (blocked(await lockedCompanyRetention(tx, companyId, now))) return null;
 
     // Journal only after the guard, or the drain could erase a live company's archives.
     return deleteCompanyRowsInTx(tx, companyId);
@@ -137,11 +155,15 @@ export async function deleteCompanyPermanently(companyId: string, now: Date = ne
  * behind on disk.
  */
 export async function deleteCompanyPermanentlyNow(companyId: string): Promise<void> {
+  assertRetentionExpired(await companyRetention(companyId));
   // A paying company deleting itself must stop being charged. Throws on failure, before any row is
   // touched, so "nothing was deleted" stays true for the caller.
   await cancelCompanyStripeSubscriptions(companyId);
 
-  const members = await prisma.$transaction((tx) => deleteCompanyRowsInTx(tx, companyId));
+  const members = await prisma.$transaction(async (tx) => {
+    assertRetentionExpired(await lockedCompanyRetention(tx, companyId));
+    return deleteCompanyRowsInTx(tx, companyId);
+  });
 
   await sessionCache.invalidateUsers(members);
   // Must not throw: callers report "nothing was deleted" on error, which would be false by now.

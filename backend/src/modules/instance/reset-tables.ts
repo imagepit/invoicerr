@@ -60,6 +60,7 @@ export const INSTANCE_RESET_TABLES: readonly string[] = [
   'BankStatementLine',
   'DocumentReminder',
   'DocumentArchive',
+  'DocumentChangeLog',
   'PendingDocumentArchive',
   'DocumentAuthorityEvent',
   'PeriodDeclaration',

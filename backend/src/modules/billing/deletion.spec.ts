@@ -12,6 +12,8 @@ vi.mock('@/prisma/prisma.service', () => ({
   __esModule: true,
   default: {
     webhook: { deleteMany: vi.fn() },
+    $queryRaw: vi.fn(),
+    documentChangeLog: { deleteMany: vi.fn() },
     company: { delete: vi.fn() },
     companySubscription: { findUnique: vi.fn() },
     userCompany: { findMany: vi.fn() },
@@ -69,6 +71,31 @@ describe('deleteCompanyPermanently', () => {
   });
   afterEach(() => vi.resetAllMocks());
 
+  it('defers auto deletion and refuses manual deletion before Stripe, including the latest date', async () => {
+    findSub.mockResolvedValue(dueRow());
+    const warn = vi.fn();
+    (prisma.documentArchive.findMany as Mock).mockResolvedValue([
+      { documentId: 'd', retentionUntil: new Date('2099-01-01') },
+    ]);
+    expect(await deleteCompanyPermanently('c1', NOW, { warn })).toBe(false);
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/c1.*2099-01-01/));
+    await expect(deleteCompanyPermanentlyNow('c1')).rejects.toMatchObject({ status: 409 });
+    expect(cancelStripe).not.toHaveBeenCalled();
+    expect(transaction).not.toHaveBeenCalled();
+  });
+  it('rechecks retention inside both deletion transactions', async () => {
+    findSub.mockResolvedValue(dueRow());
+    const retained = [{ documentId: 'd', retentionUntil: new Date('2099-01-01') }];
+    (prisma.documentArchive.findMany as Mock)
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce(retained)
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce(retained);
+    expect(await deleteCompanyPermanently('c1', NOW, { warn: vi.fn() })).toBe(false);
+    await expect(deleteCompanyPermanentlyNow('c1')).rejects.toMatchObject({ status: 409 });
+    expect(prisma.company.delete).not.toHaveBeenCalled();
+    expect(prisma.documentChangeLog.deleteMany).not.toHaveBeenCalled();
+  });
   it("deletes the company's Webhook rows and the Company row in one transaction, webhooks first", async () => {
     findSub.mockResolvedValue(dueRow());
     const calls: string[] = [];
@@ -84,6 +111,7 @@ describe('deleteCompanyPermanently', () => {
     const deleted = await deleteCompanyPermanently('company-1', NOW);
 
     expect(deleted).toBe(true);
+    expect(prisma.documentChangeLog.deleteMany).toHaveBeenCalledWith({ where: { companyId: 'company-1' } });
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
     expect(prisma.webhook.deleteMany).toHaveBeenCalledWith({ where: { companyId: 'company-1' } });
     expect(prisma.company.delete).toHaveBeenCalledWith({ where: { id: 'company-1' } });

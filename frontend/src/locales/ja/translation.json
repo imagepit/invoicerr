@@ -722,7 +722,8 @@
                 "violations": "入力したパターンはこの国の規則を満たさないため、国の既定の形式を適用します: {{reasons}}",
                 "atcudSeries": "この種類の最初の文書を発行する前に、シリーズ「{{series}}」を税務当局に登録してください。"
             }
-        }
+        },
+        "retentionBlocked": "保存期間内の文書があるため削除できません。対象は {{count}} 件で、最も遅い保存期限は {{date}} です。"
     },
     "documents": {
         "custom": {
@@ -1237,7 +1238,13 @@
                         "label": "保存"
                     },
                     "delete": {
-                        "label": "削除"
+                        "label": "削除",
+                        "params": {
+                            "reason": {
+                                "label": "削除理由",
+                                "helpText": "この文書を削除する理由を入力してください。"
+                            }
+                        }
                     }
                 },
                 "statuses": {
@@ -1250,6 +1257,16 @@
                     "received": "受領",
                     "approved": "承認済み",
                     "rejected": "却下"
+                },
+                "actions": {
+                    "delete": {
+                        "params": {
+                            "reason": {
+                                "label": "削除理由",
+                                "helpText": "この文書を削除する理由を入力してください。"
+                            }
+                        }
+                    }
                 }
             },
             "purchase-order": {
@@ -1578,6 +1595,21 @@
                 "none": "この国には保存期間の規則が定められていないため、期間を推測しません。",
                 "noneForCountry": "{{country}} には保存期間の規則が定められていないため、期間を推測しません。"
             }
+        },
+        "history": {
+            "title": "訂正・削除の履歴",
+            "update": "訂正",
+            "delete": "削除",
+            "changeReason": "変更理由（任意）",
+            "deletionReason": "削除理由",
+            "required": "削除理由を入力してください。",
+            "status": "ステータス",
+            "apiKey": "APIキー",
+            "before": "変更前",
+            "after": "変更後",
+            "field": "項目",
+            "reason": "理由",
+            "empty": "未設定"
         }
     },
     "sidebar": {

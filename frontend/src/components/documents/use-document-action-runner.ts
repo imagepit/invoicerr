@@ -85,6 +85,7 @@ interface UseDocumentActionRunnerOptions {
   validate?: () => Promise<boolean> | boolean
   /** Fired only for a result that both changed something AND carries a document — same contract as
    *  the backend's ActionResult. */
+  changeReason?: string
   onActionSuccess?: (result: DocumentInstance, actionId: string) => void
   /** Fired whenever the run produced/updated THIS SAME document type's own record — lets a caller
    *  that has its own idea of "which id/status/number is this document" (document-form.tsx, for a
@@ -119,6 +120,7 @@ export function useDocumentActionRunner({
   status,
   getData,
   validate,
+  changeReason,
   onActionSuccess,
   onDocumentUpdate,
   onDeleted,
@@ -244,7 +246,8 @@ export function useDocumentActionRunner({
   // second time on a form that has not changed since the first check.
   const runOrCollectParams = async (action: DocumentActionDescriptor) => {
     if (!action.params || action.params.length === 0) {
-      await executeAction(action.id, {})
+      const reason = (action.id === "receive" || action.id === "save-draft") && changeReason?.trim()
+      await executeAction(action.id, reason ? { reason } : {})
       return
     }
 
@@ -297,10 +300,10 @@ export function useDocumentActionRunner({
     await runOrCollectParams(action)
   }
 
-  const confirmPendingDelete = async () => {
+  const confirmPendingDelete = async (reason?: string) => {
     const action = pendingDeleteConfirm
     if (!action) return
-    await executeAction(action.id, {})
+    await executeAction(action.id, reason ? { reason } : {})
     setPendingDeleteConfirm(undefined)
   }
 

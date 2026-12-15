@@ -7,9 +7,15 @@
   "modified": [
     {
       "path": "backend/prisma/schema.prisma",
-      "feature": "消費税の端数処理 / 原本アーカイブ",
+      "feature": "消費税の端数処理 / 原本アーカイブ / 受領請求書・経費の履歴と保存期間中の削除制限",
       "category": "挙動の変更",
-      "reason": "会社ごとの消費税端数処理方式を保存するnullable列を追加する（PR #12）。 原本と確定版PDFのアーカイブ種別、削除後に残す元文書情報と索引を追加する。旧版でもアーカイブを作成できるよう元文書の列をnull可にする（PR #46）。"
+      "reason": "会社ごとの消費税端数処理方式を保存するnullable列を追加する（PR #12）。 原本と確定版PDFのアーカイブ種別、削除後に残す元文書情報と索引を追加する。旧版でもアーカイブを作成できるよう元文書の列をnull可にする（PR #46）。 文書の削除後にも残る変更履歴と、会社別の検索用インデックスを定義する（PR #47）。"
+    },
+    {
+      "path": "backend/src/guards/auth.guard.ts",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "認証に使ったAPIキーのIDと表示名をリクエストに載せる（PR #47）。"
     },
     {
       "path": "backend/src/guards/route-authorization.spec.ts",
@@ -28,6 +34,30 @@
       "feature": "APIキーの送信制限",
       "category": "挙動の変更",
       "reason": "文書の確定・送信を下書き操作から分離するdocuments:sendスコープを宣言する（PR #16）。"
+    },
+    {
+      "path": "backend/src/modules/billing/billing-lifecycle-sweep-runner.spec.ts",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "自動削除に警告用のロガーを渡すことを確認する（PR #47）。"
+    },
+    {
+      "path": "backend/src/modules/billing/billing-lifecycle-sweep-runner.ts",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "自動削除の延期時に会社と保存期限を記録するロガーを渡す（PR #47）。"
+    },
+    {
+      "path": "backend/src/modules/billing/deletion.spec.ts",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "保存期間内の解約防止、削除直前の再確認、期限後の履歴消去を検証する（PR #47）。"
+    },
+    {
+      "path": "backend/src/modules/billing/deletion.ts",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "手動・自動の会社削除で解約前と削除直前に保存期間を確認し、削除可能な会社の履歴も消す（PR #47）。"
     },
     {
       "path": "backend/src/modules/company-lookup/data/coverage.json",
@@ -60,16 +90,22 @@
       "reason": "会社設定DTOで端数処理方式を受け付ける（PR #12）。"
     },
     {
-      "path": "backend/src/modules/danger/danger.service.spec.ts",
-      "feature": "原本アーカイブ",
+      "path": "backend/src/modules/danger/danger-otp-lockout.spec.ts",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
       "category": "挙動の変更",
-      "reason": "元文書を削除した保存期限内のアーカイブがリセットを拒否し、期限後に消えることを検証する（PR #46）。"
+      "reason": "OTPの待機期間明けのリセット試験に会社ロックと履歴削除を含める（PR #47）。"
+    },
+    {
+      "path": "backend/src/modules/danger/danger.service.spec.ts",
+      "feature": "原本アーカイブ / 受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "元文書を削除した保存期限内のアーカイブがリセットを拒否し、期限後に消えることを検証する（PR #46）。 保存期間中のエクスポート・メール送信の抑止と、支払記録だけでは会社削除を拒まないことを検証する（PR #47）。"
     },
     {
       "path": "backend/src/modules/danger/danger.service.ts",
-      "feature": "原本アーカイブ",
+      "feature": "原本アーカイブ / 受領請求書・経費の履歴と保存期間中の削除制限",
       "category": "挙動の変更",
-      "reason": "元文書がなくても保存期限内のアーカイブを数え、リセット時は消去待ちを記録してから行を削除する（PR #46）。"
+      "reason": "元文書がなくても保存期限内のアーカイブを数え、リセット時は消去待ちを記録してから行を削除する（PR #46）。 会社削除のエクスポートを保存期間中は拒否し、会社データのリセットでは履歴も消す（PR #47）。"
     },
     {
       "path": "backend/src/modules/demo/generators/party-identifiers.spec.ts",
@@ -82,6 +118,12 @@
       "feature": "日本の姓名順",
       "category": "挙動の変更",
       "reason": "会計出力の個人顧客名を日本では姓 名にする（PR #26）。"
+    },
+    {
+      "path": "backend/src/modules/documents/actions/action-registry.ts",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "文書操作の実施者を本人とAPIキーに区別し、キー所有者の情報も保持する（PR #47）。"
     },
     {
       "path": "backend/src/modules/documents/actions/async-send.spec.ts",
@@ -127,9 +169,15 @@
     },
     {
       "path": "backend/src/modules/documents/actions/expense-actions.ts",
-      "feature": "原本アーカイブ",
+      "feature": "原本アーカイブ / 受領請求書・経費の履歴と保存期間中の削除制限",
       "category": "挙動の変更",
-      "reason": "経費の下書き保存に添付ファイルの原本アーカイブを追加する（PR #46）。"
+      "reason": "経費の下書き保存に添付ファイルの原本アーカイブを追加する（PR #46）。 経費の保存時に認証済みの実施者と任意の理由を渡す（PR #47）。"
+    },
+    {
+      "path": "backend/src/modules/documents/actions/generic-actions.ts",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "履歴対象だけ削除理由を必須にし、保存と削除の実施者と理由を永続化処理に渡す（PR #47）。"
     },
     {
       "path": "backend/src/modules/documents/actions/invoice-actions.ts",
@@ -139,9 +187,9 @@
     },
     {
       "path": "backend/src/modules/documents/actions/received-invoice-actions.ts",
-      "feature": "原本アーカイブ",
+      "feature": "原本アーカイブ / 受領請求書・経費の履歴と保存期間中の削除制限",
       "category": "挙動の変更",
-      "reason": "受領請求書を保存した時点の原本と索引をアーカイブする（PR #46）。"
+      "reason": "受領請求書を保存した時点の原本と索引をアーカイブする（PR #46）。 受領請求書の再保存時に実施者と任意の理由を渡す（PR #47）。"
     },
     {
       "path": "backend/src/modules/documents/actions/send-document-email.ts",
@@ -151,15 +199,15 @@
     },
     {
       "path": "backend/src/modules/documents/archive/company-storage-erasure.spec.ts",
-      "feature": "原本アーカイブ",
+      "feature": "原本アーカイブ / 受領請求書・経費の履歴と保存期間中の削除制限",
       "category": "挙動の変更",
-      "reason": "文書が削除された場合と旧版が書いた場合に消去待ちの対象を記録できることを検証する（PR #46）。"
+      "reason": "文書が削除された場合と旧版が書いた場合に消去待ちの対象を記録できることを検証する（PR #46）。 保存期間中の会社削除拒否と旧版の未消去ファイルの保護を分けて検証する（PR #47）。"
     },
     {
       "path": "backend/src/modules/documents/archive/company-storage-erasure.ts",
-      "feature": "原本アーカイブ",
+      "feature": "原本アーカイブ / 受領請求書・経費の履歴と保存期間中の削除制限",
       "category": "挙動の変更",
-      "reason": "アーカイブの元文書IDを保存し、旧版の行では文書の外部キーを使って消去待ちを記録する（PR #46）。"
+      "reason": "アーカイブの元文書IDを保存し、旧版の行では文書の外部キーを使って消去待ちを記録する（PR #46）。 上流と異なり保存期間中の会社削除を拒否するため、対象文書数と最終期限を共通判定する（PR #47）。"
     },
     {
       "path": "backend/src/modules/documents/archive/import-original.ts",
@@ -295,9 +343,15 @@
     },
     {
       "path": "backend/src/modules/documents/descriptors/expense.descriptor.ts",
-      "feature": "経費・交通費・申請者",
+      "feature": "経費・交通費・申請者 / 受領請求書・経費の履歴と保存期間中の削除制限",
       "category": "挙動の変更",
-      "reason": "交通費の区間・経路・片道往復と申請者の任意フィールドを宣言する（PR #30）。"
+      "reason": "交通費の区間・経路・片道往復と申請者の任意フィールドを宣言する（PR #30）。 経費の削除操作に必須の理由欄を宣言する（PR #47）。"
+    },
+    {
+      "path": "backend/src/modules/documents/descriptors/received-invoice.descriptor.ts",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "受領請求書の削除操作に必須の理由欄を宣言する（PR #47）。"
     },
     {
       "path": "backend/src/modules/documents/descriptors/standard-email-translations.ts",
@@ -313,9 +367,9 @@
     },
     {
       "path": "backend/src/modules/documents/documents.controller.ts",
-      "feature": "APIキーの送信制限 / 原本アーカイブ",
+      "feature": "APIキーの送信制限 / 原本アーカイブ / 受領請求書・経費の履歴と保存期間中の削除制限",
       "category": "挙動の変更",
-      "reason": "RESTの送信・公開・定期実行にAPIキースコープ検査を適用し、精算書の固定ルートを文書IDより先に扱う（PR #16）。 会社単位でアーカイブを一覧し、原本の取得と整合性検査を行うルートを公開する（PR #46）。"
+      "reason": "RESTの送信・公開・定期実行にAPIキースコープ検査を適用し、精算書の固定ルートを文書IDより先に扱う（PR #16）。 会社単位でアーカイブを一覧し、原本の取得と整合性検査を行うルートを公開する（PR #46）。 利用者とキーを区別し、文書別・会社別の読み取り権限を履歴APIに適用する（PR #47）。"
     },
     {
       "path": "backend/src/modules/documents/documents.module.ts",
@@ -330,6 +384,12 @@
       "reason": "日本が対応国になったため未対応国の訂正拒否例をBRへ置き換える（PR #11）。"
     },
     {
+      "path": "backend/src/modules/documents/documents.service.received-invoice.spec.ts",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "承認後の編集拒否と削除理由の検証を確認する（PR #47）。"
+    },
+    {
       "path": "backend/src/modules/documents/documents.service.spec.ts",
       "feature": "消費税の端数処理",
       "category": "挙動の変更",
@@ -337,9 +397,9 @@
     },
     {
       "path": "backend/src/modules/documents/documents.service.ts",
-      "feature": "消費税の端数処理 / APIキーの送信制限 / 経費・交通費・申請者 / 原本アーカイブ",
+      "feature": "消費税の端数処理 / APIキーの送信制限 / 経費・交通費・申請者 / 原本アーカイブ / 受領請求書・経費の履歴と保存期間中の削除制限",
       "category": "挙動の変更",
-      "reason": "文書に丸め方式を記録・固定し、APIキーの送信権限と認証済み経費申請者を反映する（PR #12・PR #16・PR #30）。 確定版PDFの取得、削除済み原本の取得と検査、元文書種別によるAPIキー権限の検査を追加する（PR #46）。"
+      "reason": "文書に丸め方式を記録・固定し、APIキーの送信権限と認証済み経費申請者を反映する（PR #12・PR #16・PR #30）。 確定版PDFの取得、削除済み原本の取得と検査、元文書種別によるAPIキー権限の検査を追加する（PR #46）。 削除理由を検証し、履歴を会社と読取可能な文書種別で絞り込む（PR #47）。"
     },
     {
       "path": "backend/src/modules/documents/formats/__snapshots__/country-data-equivalence.spec.ts.snap",
@@ -382,6 +442,18 @@
       "feature": "日本の国データ / 日本語表示・ソース公開",
       "category": "挙動の変更",
       "reason": "日本の軽減税率凡例をXML共通の注記として追加しないことを検証する（PR #11・PR #13）。"
+    },
+    {
+      "path": "backend/src/modules/documents/persistence.spec.ts",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "競合時に履歴が増えず、文書の削除後も履歴が残ることを検証する（PR #47）。"
+    },
+    {
+      "path": "backend/src/modules/documents/persistence.ts",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "行ロック下の変更前後の値を文書の更新・削除と同じトランザクションで記録する（PR #47）。"
     },
     {
       "path": "backend/src/modules/documents/references/client-reference.provider.ts",
@@ -522,10 +594,40 @@
       "reason": "税率カタログに日本の標準・軽減・免税・非課税を含める（PR #11）。"
     },
     {
-      "path": "backend/src/modules/mcp/mcp.controller.ts",
-      "feature": "経費・交通費・申請者",
+      "path": "backend/src/modules/instance/instance-preflight.service.spec.ts",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
       "category": "挙動の変更",
-      "reason": "MCPのツールコンテキストへ認証済みユーザーを渡す（PR #30）。"
+      "reason": "未消去分を含む件数と最も遅い期限を確認する（PR #47）。"
+    },
+    {
+      "path": "backend/src/modules/instance/instance-preflight.service.ts",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "全社の保存中のアーカイブと未消去分の合計と最終期限を表示用に返す（PR #47）。"
+    },
+    {
+      "path": "backend/src/modules/instance/instance-reset.service.spec.ts",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "消去待ちの記録が保存期間中ならテーブルを空にしないことを確認する（PR #47）。"
+    },
+    {
+      "path": "backend/src/modules/instance/instance-reset.service.ts",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "アーカイブと消去待ちの記録をロックし、保存期間中は初期化を拒否する（PR #47）。"
+    },
+    {
+      "path": "backend/src/modules/instance/reset-tables.ts",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "インスタンス初期化の対象に履歴を含める（PR #47）。"
+    },
+    {
+      "path": "backend/src/modules/mcp/mcp.controller.ts",
+      "feature": "経費・交通費・申請者 / 受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "MCPのツールコンテキストへ認証済みユーザーを渡す（PR #30）。 MCP経由の訂正・削除も認証済みの実施者に結び付ける（PR #47）。"
     },
     {
       "path": "backend/src/modules/mcp/tools/create-client.tool.spec.ts",
@@ -600,6 +702,12 @@
       "reason": "Webhook通知の顧客名を日本では姓 名にする（PR #26）。"
     },
     {
+      "path": "backend/src/types/request.ts",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "認証済みAPIキーのIDと表示名を型に含める（PR #47）。"
+    },
+    {
       "path": "backend/src/utils/scope-check.spec.ts",
       "feature": "APIキーの送信制限",
       "category": "挙動の変更",
@@ -648,6 +756,30 @@
       "reason": "経費精算書の出力UIを文書の拡張機能へ登録する（PR #31）。"
     },
     {
+      "path": "frontend/src/components/documents/document-delete-confirm-dialog.tsx",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "対象文書の削除時に理由を求め、空白だけの入力を拒否する（PR #47）。"
+    },
+    {
+      "path": "frontend/src/components/documents/document-detail.tsx",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "受領請求書・経費の詳細に履歴を表示する（PR #47）。"
+    },
+    {
+      "path": "frontend/src/components/documents/document-form.tsx",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "編集時の任意の理由と削除時の必須の理由を入力できるようにする（PR #47）。"
+    },
+    {
+      "path": "frontend/src/components/documents/document-list.tsx",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "一覧からの削除でも必須の理由欄を使う（PR #47）。"
+    },
+    {
       "path": "frontend/src/components/documents/document-totals.tsx",
       "feature": "消費税の端数処理",
       "category": "挙動の変更",
@@ -666,10 +798,46 @@
       "reason": "画面の税率別税額を記録済み方式・会社設定・HALF_UPの順で計算する（PR #12）。"
     },
     {
+      "path": "frontend/src/components/documents/types.ts",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "履歴対象の文書種別と変更前後のデータの型を定義する（PR #47）。"
+    },
+    {
+      "path": "frontend/src/components/documents/use-document-action-runner.ts",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "変更理由と削除理由を文書データから分離して送る（PR #47）。"
+    },
+    {
+      "path": "frontend/src/components/documents/use-document-form.spec.tsx",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "理由だけの入力と保存後のクリアを検証する（PR #47）。"
+    },
+    {
+      "path": "frontend/src/components/documents/use-document-form.ts",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "変更理由を未保存判定から外し、保存成功時にクリアする（PR #47）。"
+    },
+    {
       "path": "frontend/src/components/sidebar.tsx",
       "feature": "日本語表示・ソース公開",
       "category": "挙動の変更",
       "reason": "サイドバーにフォークの対応ソースへのリンクを追加する（PR #13）。"
+    },
+    {
+      "path": "frontend/src/hooks/queries/use-document-types.ts",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "文書のキャッシュ更新時に履歴も取得し直す（PR #47）。"
+    },
+    {
+      "path": "frontend/src/hooks/queries/use-instance.ts",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "初期化前に保存中の件数と期限を取得し直す（PR #47）。"
     },
     {
       "path": "frontend/src/hooks/queries/use-version.ts",
@@ -702,16 +870,118 @@
       "reason": "文書の言語選択肢へjaを追加してバックエンドの対応言語に合わせる（PR #13）。"
     },
     {
-      "path": "frontend/src/locales/en/translation.json",
-      "feature": "日本の国データ / 消費税の端数処理 / 日本語表示・ソース公開 / 経費・交通費・申請者 / 経費精算書PDF",
+      "path": "frontend/src/locales/ar/translation.json",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
       "category": "挙動の変更",
-      "reason": "日本の識別子ヘルプ、端数処理設定、経費精算書の英語キーを追加する（PR #11・PR #12・PR #13・PR #30・PR #31）。"
+      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。"
+    },
+    {
+      "path": "frontend/src/locales/cs/translation.json",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。"
+    },
+    {
+      "path": "frontend/src/locales/da/translation.json",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。"
+    },
+    {
+      "path": "frontend/src/locales/de/translation.json",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。"
+    },
+    {
+      "path": "frontend/src/locales/en/translation.json",
+      "feature": "日本の国データ / 消費税の端数処理 / 日本語表示・ソース公開 / 経費・交通費・申請者 / 経費精算書PDF / 受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "日本の識別子ヘルプ、端数処理設定、経費精算書の英語キーを追加する（PR #11・PR #12・PR #13・PR #30・PR #31）。 訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。"
+    },
+    {
+      "path": "frontend/src/locales/es/translation.json",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。"
+    },
+    {
+      "path": "frontend/src/locales/fr/translation.json",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。"
+    },
+    {
+      "path": "frontend/src/locales/he/translation.json",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。"
+    },
+    {
+      "path": "frontend/src/locales/it/translation.json",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。"
     },
     {
       "path": "frontend/src/locales/ja/translation.json",
-      "feature": "消費税の端数処理 / 日本語表示・ソース公開 / 経費・交通費・申請者 / 経費精算書PDF",
+      "feature": "消費税の端数処理 / 日本語表示・ソース公開 / 経費・交通費・申請者 / 経費精算書PDF / 受領請求書・経費の履歴と保存期間中の削除制限",
       "category": "挙動の変更",
-      "reason": "日本語の見積・請求画面、識別子、丸め設定、経費・精算書の翻訳を整える（PR #12・PR #13・PR #30・PR #31）。"
+      "reason": "日本語の見積・請求画面、識別子、丸め設定、経費・精算書の翻訳を整える（PR #12・PR #13・PR #30・PR #31）。 訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。"
+    },
+    {
+      "path": "frontend/src/locales/kab/translation.json",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。"
+    },
+    {
+      "path": "frontend/src/locales/ko/translation.json",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。"
+    },
+    {
+      "path": "frontend/src/locales/nl/translation.json",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。"
+    },
+    {
+      "path": "frontend/src/locales/pl/translation.json",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。"
+    },
+    {
+      "path": "frontend/src/locales/pt-BR/translation.json",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。"
+    },
+    {
+      "path": "frontend/src/locales/ru/translation.json",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。"
+    },
+    {
+      "path": "frontend/src/locales/sv/translation.json",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。"
+    },
+    {
+      "path": "frontend/src/locales/uk/translation.json",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。"
+    },
+    {
+      "path": "frontend/src/locales/zh-Hans/translation.json",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。"
     },
     {
       "path": "frontend/src/pages/(app)/clients/_components/client-display.ts",
@@ -750,6 +1020,30 @@
       "reason": "会社設定画面で日本の識別子を検証し、消費税の丸め方式を選択できるようにする（PR #11・PR #12）。"
     },
     {
+      "path": "frontend/src/pages/(app)/settings/_components/danger.settings.spec.tsx",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "保存期間と支払記録で会社削除の可否が異なることを確認する（PR #47）。"
+    },
+    {
+      "path": "frontend/src/pages/(app)/settings/_components/danger.settings.tsx",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "保存期間中の会社削除を無効にして理由と期限を示す（PR #47）。"
+    },
+    {
+      "path": "frontend/src/pages/(app)/settings/_components/instance-reset.section.spec.tsx",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "保存対象があれば初期化が無効になり期限が出ることを検証する（PR #47）。"
+    },
+    {
+      "path": "frontend/src/pages/(app)/settings/_components/instance-reset.section.tsx",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "category": "挙動の変更",
+      "reason": "保存期間中は初期化を無効にし、件数と期限を示す（PR #47）。"
+    },
+    {
       "path": "frontend/src/types/company.ts",
       "feature": "消費税の端数処理",
       "category": "挙動の変更",
@@ -780,6 +1074,10 @@
     {
       "path": "backend/prisma/migrations/20261215000000_archive_inbound_and_issued/migration.sql",
       "feature": "原本アーカイブ"
+    },
+    {
+      "path": "backend/prisma/migrations/20261216000000_document_change_log/migration.sql",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限"
     },
     {
       "path": "backend/src/mail/locales/ja/mails.json",
@@ -834,12 +1132,20 @@
       "feature": "原本アーカイブ"
     },
     {
+      "path": "backend/src/modules/documents/documents.controller.history.spec.ts",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限"
+    },
+    {
       "path": "backend/src/modules/documents/documents.service.archives.spec.ts",
       "feature": "原本アーカイブ"
     },
     {
       "path": "backend/src/modules/documents/documents.service.expense-claimant.spec.ts",
       "feature": "経費・交通費・申請者"
+    },
+    {
+      "path": "backend/src/modules/documents/documents.service.history.spec.ts",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限"
     },
     {
       "path": "backend/src/modules/documents/documents.service.send-scope.spec.ts",
@@ -876,6 +1182,14 @@
     {
       "path": "backend/src/modules/documents/formats/japan-tax-registration.spec.ts",
       "feature": "日本の税登録XML"
+    },
+    {
+      "path": "backend/src/modules/documents/history/document-change-log.spec.ts",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限"
+    },
+    {
+      "path": "backend/src/modules/documents/history/document-change-log.ts",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限"
     },
     {
       "path": "backend/src/modules/documents/references/client-reference.provider.spec.ts",
@@ -930,6 +1244,10 @@
       "feature": "原本アーカイブ"
     },
     {
+      "path": "e2e/cypress/e2e/134-document-history.cy.ts",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限"
+    },
+    {
       "path": "frontend/src/components/documents/custom/expense-report-button.tsx",
       "feature": "経費精算書PDF"
     },
@@ -940,6 +1258,18 @@
     {
       "path": "frontend/src/components/documents/custom/expense-report-dialog.tsx",
       "feature": "経費精算書PDF / 精算書の姓名・出力日"
+    },
+    {
+      "path": "frontend/src/components/documents/document-delete-confirm-dialog.spec.tsx",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限"
+    },
+    {
+      "path": "frontend/src/components/documents/document-history-section.spec.tsx",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限"
+    },
+    {
+      "path": "frontend/src/components/documents/document-history-section.tsx",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限"
     },
     {
       "path": "frontend/src/lib/identifier-rows.japan.spec.ts",

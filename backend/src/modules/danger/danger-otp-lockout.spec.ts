@@ -160,6 +160,8 @@ function build() {
     documentPayment: { count: vi.fn().mockResolvedValue(0) },
     pendingStorageErasure: emptyScopedTable(),
     documentInstance: emptyScopedTable(),
+    $queryRaw: vi.fn(),
+    documentChangeLog: emptyScopedTable(),
     documentSchedule: emptyScopedTable(),
     documentNumberSequence: emptyScopedTable(),
     client: emptyScopedTable(),

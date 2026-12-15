@@ -5,6 +5,31 @@
 
 import type { ServerMessage } from "@/lib/server-message"
 
+export function tracksChanges(typeId: string) {
+  return typeId === "received-invoice" || typeId === "expense"
+}
+
+export interface DocumentSnapshot {
+  status: string
+  data: Record<string, unknown>
+}
+
+export interface DocumentChangeLog {
+  id: string
+  companyId: string
+  documentId: string
+  typeId: string
+  action: "update" | "delete"
+  before: DocumentSnapshot
+  after: DocumentSnapshot | null
+  reason: string | null
+  actorType: "user" | "apiKey"
+  actorId: string
+  actorName: string
+  actorEmail: string | null
+  createdAt: string
+}
+
 export interface DocumentFieldOption {
   value: string
   label: string

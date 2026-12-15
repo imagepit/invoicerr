@@ -10,6 +10,7 @@ interface RequestCompany {
 
 interface RequestWithUser extends Request {
   user: CurrentUser;
+  apiKey?: { id: string; name: string };
   session: { id: string };
   // Populated by AuthGuard: the tenant the request is scoped to, the
   // caller's role within it, and (for session-based auth) every company

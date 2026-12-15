@@ -88,6 +88,7 @@ function fakeOtpTable() {
 }
 
 let fakeTable: ReturnType<typeof fakeOtpTable>;
+let protectedJournal = false;
 let executedSql: string[] = [];
 let documentArchiveRows: { uri: string }[] = [];
 /** Archive uris whose own `DocumentArchive` row is already gone — left by an earlier COMPANY deletion
@@ -102,10 +103,20 @@ vi.mock('@/prisma/prisma.service', () => ({
       instanceResetOtp: fakeTable,
       documentArchive: { findMany: async () => documentArchiveRows },
       pendingStorageErasure: { findMany: async () => pendingStorageErasureRows },
-      $transaction: async (
-        fn: (tx: { $executeRawUnsafe: (sql: string) => Promise<void> }) => Promise<void>,
-      ) =>
+      $transaction: async (fn: (tx: unknown) => Promise<unknown>) =>
         fn({
+          $executeRaw: vi.fn(),
+          documentArchive: {
+            findMany: async () => documentArchiveRows,
+            aggregate: async () => ({ _count: 0, _max: { retentionUntil: null } }),
+          },
+          pendingStorageErasure: {
+            findMany: async () => pendingStorageErasureRows,
+            aggregate: async () => ({
+              _count: protectedJournal ? 1 : 0,
+              _max: { retentionUntil: protectedJournal ? new Date('2099-01-01') : null },
+            }),
+          },
           $executeRawUnsafe: async (sql: string) => {
             executedSql.push(sql);
           },
@@ -160,6 +171,7 @@ afterEach(() => {
 function build() {
   fakeTable = fakeOtpTable();
   executedSql = [];
+  protectedJournal = false;
   documentArchiveRows = [];
   pendingStorageErasureRows = [];
   const mailService = { sendMail: vi.fn().mockResolvedValue(undefined) };
@@ -268,6 +280,16 @@ describe('InstanceResetService — the confirmation word', () => {
 });
 
 describe('InstanceResetService — the actual wipe', () => {
+  it('refuses a retained pending erasure before truncating tables', async () => {
+    const { service, mailService } = build();
+    const code = await requestAndExtractOtp(service, mailService);
+    protectedJournal = true;
+    await expect(service.reset(USER, code, RESET_INSTANCE_CONFIRMATION_WORD)).rejects.toMatchObject({
+      status: 409,
+      response: { code: 'RETENTION_BLOCKED', retainedDocuments: 1 },
+    });
+    expect(executedSql).toEqual([]);
+  });
   it('truncates every table INSTANCE_RESET_TABLES names, and never _prisma_migrations', async () => {
     const { service, mailService } = build();
     const code = await requestAndExtractOtp(service, mailService);
