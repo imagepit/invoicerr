@@ -78,9 +78,21 @@ export interface StorageErasureTx {
   documentArchive: {
     findMany(args: {
       where: { companyId: string };
-      select: { sourceDocumentId: true; uri: true; retentionUntil: true; retentionBasis: true };
+      select: {
+        sourceDocumentId: true;
+        documentId: true;
+        uri: true;
+        retentionUntil: true;
+        retentionBasis: true;
+      };
     }): Promise<
-      { sourceDocumentId: string; uri: string; retentionUntil: Date | null; retentionBasis: string | null }[]
+      {
+        sourceDocumentId: string | null;
+        documentId: string | null;
+        uri: string;
+        retentionUntil: Date | null;
+        retentionBasis: string | null;
+      }[]
     >;
   };
   pendingStorageErasure: {
@@ -89,7 +101,7 @@ export interface StorageErasureTx {
         companyId: string;
         kind: 'ARCHIVE' | 'INBOUND_PREFIX';
         target: string;
-        documentId?: string;
+        documentId?: string | null;
         retentionUntil?: Date | null;
         retentionBasis?: string | null;
       }[];
@@ -110,7 +122,13 @@ export interface StorageErasureTx {
 export async function journalCompanyStorageObjects(tx: StorageErasureTx, companyId: string): Promise<number> {
   const archives = await tx.documentArchive.findMany({
     where: { companyId },
-    select: { sourceDocumentId: true, uri: true, retentionUntil: true, retentionBasis: true },
+    select: {
+      sourceDocumentId: true,
+      documentId: true,
+      uri: true,
+      retentionUntil: true,
+      retentionBasis: true,
+    },
   });
 
   // Several archives legitimately share ONE uri — content-hash addressing makes re-archiving a
@@ -133,7 +151,7 @@ export async function journalCompanyStorageObjects(tx: StorageErasureTx, company
       companyId,
       kind: 'ARCHIVE' as const,
       target: archive.uri,
-      documentId: archive.sourceDocumentId,
+      documentId: archive.sourceDocumentId ?? archive.documentId,
       retentionUntil: archive.retentionUntil,
       retentionBasis: archive.retentionBasis,
     })),

@@ -2487,7 +2487,8 @@ export class DocumentsService implements OnModuleInit {
     if (!bytes) throw new NotFoundException(`Original for archive "${archiveId}" not found.`);
     const mime = safeOriginalMime(artifact.mime);
     const filename =
-      archive.indexSnapshot?.fileName ?? `${archive.sourceDocumentId}.${extensionForOriginalMime(mime)}`;
+      archive.indexSnapshot?.fileName ??
+      `${archive.sourceDocumentId ?? archive.id}.${extensionForOriginalMime(mime)}`;
     return { bytes, mime, filename };
   }
 
@@ -2497,12 +2498,13 @@ export class DocumentsService implements OnModuleInit {
     return verifyArchive(archive);
   }
 
-  private canReadArchiveType(scopes: string[] | null, typeId: string): boolean {
-    const required = scopeForDocumentType(typeId, 'read');
-    return scopes === null || (required !== undefined && scopes.includes(required));
+  private canReadArchiveType(scopes: string[] | null, typeId: string | null): boolean {
+    if (scopes === null) return true;
+    const required = typeId === null ? undefined : scopeForDocumentType(typeId, 'read');
+    return required !== undefined && scopes.includes(required);
   }
 
-  private assertArchiveReadScope(scopes: string[] | null, typeId: string): void {
+  private assertArchiveReadScope(scopes: string[] | null, typeId: string | null): void {
     if (!this.canReadArchiveType(scopes, typeId)) {
       throw new ForbiddenException('This API key is missing the scope required for this document type');
     }

@@ -155,10 +155,14 @@ export class DangerService {
   async getCompanyDataResetPreflight(companyId: string): Promise<CompanyDataResetPreflight> {
     const retainedArchives = await prisma.documentArchive.findMany({
       where: { companyId, retentionUntil: { gt: new Date() } },
-      select: { sourceDocumentId: true, retentionUntil: true },
+      select: { id: true, sourceDocumentId: true, documentId: true, retentionUntil: true },
       orderBy: { retentionUntil: 'desc' },
     });
-    const retainedDocumentIds = new Set(retainedArchives.map((archive) => archive.sourceDocumentId));
+    const retainedDocumentIds = new Set(
+      retainedArchives.map(
+        (archive) => archive.sourceDocumentId ?? archive.documentId ?? `archive:${archive.id}`,
+      ),
+    );
 
     const [documents, clients, articles, projects, timeEntries, bankStatements, archives, paymentRecords] =
       await Promise.all([

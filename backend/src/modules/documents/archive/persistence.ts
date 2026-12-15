@@ -35,8 +35,8 @@ export interface DocumentArchiveResult {
   id: string;
   companyId: string;
   documentId: string | null;
-  sourceDocumentId: string;
-  sourceTypeId: string;
+  sourceDocumentId: string | null;
+  sourceTypeId: string | null;
   indexSnapshot: ArchiveIndexSnapshot | null;
   /** See `DocumentArchive`'s own schema comment — `'DELIVERY'` for every archive written before this
    *  field existed, and for every ordinary "artifact actually sent" archive since; `'VERDICT'` only
@@ -122,12 +122,15 @@ function artifactsOf(row: { artifacts: Prisma.JsonValue | null }): StoredArtifac
   return (row.artifacts ?? []) as unknown as StoredArtifactMeta[];
 }
 
+const archiveDocumentType = { document: { select: { typeId: true } } } as const;
+
 export function toArchiveResult(row: {
   id: string;
   companyId: string;
   documentId: string | null;
-  sourceDocumentId: string;
-  sourceTypeId: string;
+  sourceDocumentId: string | null;
+  sourceTypeId: string | null;
+  document?: { typeId: string } | null;
   indexSnapshot?: Prisma.JsonValue;
   kind?: DocumentArchiveKind;
   parentArchiveId?: string | null;
@@ -147,8 +150,8 @@ export function toArchiveResult(row: {
     id: row.id,
     companyId: row.companyId,
     documentId: row.documentId,
-    sourceDocumentId: row.sourceDocumentId,
-    sourceTypeId: row.sourceTypeId,
+    sourceDocumentId: row.sourceDocumentId ?? row.documentId,
+    sourceTypeId: row.sourceTypeId ?? row.document?.typeId ?? null,
     indexSnapshot: (row.indexSnapshot ?? null) as unknown as ArchiveIndexSnapshot | null,
     // `?? 'DELIVERY'` covers only offline test mocks that construct a row by hand without the
     // column (real Prisma rows always carry it, `@default(DELIVERY)` — see the schema comment).
@@ -267,6 +270,7 @@ export async function createAuthorityVerdictArchive(
   if (!parent) {
     return { archived: false, reason: 'no-deposit-archive' };
   }
+  const sourceTypeId = parent.sourceTypeId ?? (await resolveArchiveSource(companyId, documentId)).typeId;
 
   const receivedAt = new Date();
   const deposit: AttestedDeposit = { documentId, archiveId: parent.id, contentHash: parent.contentHash };
@@ -296,7 +300,7 @@ export async function createAuthorityVerdictArchive(
         companyId,
         documentId,
         sourceDocumentId: documentId,
-        sourceTypeId: parent.sourceTypeId,
+        sourceTypeId,
         kind: DocumentArchiveKind.VERDICT,
         parentArchiveId: parent.id,
         verdictKey,
@@ -509,9 +513,10 @@ async function createAcceptanceArchive(input: {
     orderBy: { archivedAt: 'desc' },
   });
 
-  const source = parent
-    ? { typeId: parent.sourceTypeId, issueDate: undefined }
-    : await resolveArchiveSource(companyId, documentId);
+  const source =
+    parent?.sourceTypeId != null
+      ? { typeId: parent.sourceTypeId, issueDate: undefined }
+      : await resolveArchiveSource(companyId, documentId);
   const { uri, contentHash } = await persistArtifacts(documentId, artifacts);
   const archivedAt = new Date();
   let retentionUntil: Date | null;
@@ -637,6 +642,7 @@ export async function listDocumentArchives(
 ): Promise<DocumentArchiveResult[]> {
   const rows = await prisma.documentArchive.findMany({
     where: { companyId, documentId },
+    include: archiveDocumentType,
     orderBy: { archivedAt: 'desc' },
   });
   return rows.map(toArchiveResult);
@@ -654,13 +660,18 @@ export interface CompanyArchiveFilters {
 
 export async function listCompanyArchives(companyId: string, filters: CompanyArchiveFilters = {}) {
   const { typeId, allowedTypeIds, from, to, includeDeleted = true, limit = 100, offset = 0 } = filters;
+  const sourceTypeId = typeId ?? (allowedTypeIds ? { in: allowedTypeIds } : undefined);
   const rows = await prisma.documentArchive.findMany({
     where: {
       companyId,
-      sourceTypeId: typeId ?? (allowedTypeIds ? { in: allowedTypeIds } : undefined),
+      OR:
+        sourceTypeId === undefined
+          ? undefined
+          : [{ sourceTypeId }, { sourceTypeId: null, document: { is: { typeId: sourceTypeId } } }],
       archivedAt: { gte: from, lte: to },
       documentId: includeDeleted ? undefined : { not: null },
     },
+    include: archiveDocumentType,
     orderBy: [{ archivedAt: 'desc' }, { id: 'desc' }],
     take: Math.min(limit, 500),
     skip: offset,
@@ -742,6 +753,7 @@ export async function findOwnedArchive(
 ): Promise<DocumentArchiveResult> {
   const row = await prisma.documentArchive.findFirst({
     where: { id: archiveId, companyId, documentId },
+    include: archiveDocumentType,
   });
   if (!row) {
     throw new NotFoundException(`Archive "${archiveId}" not found for document "${documentId}".`);
@@ -753,7 +765,10 @@ export async function findCompanyArchive(
   companyId: string,
   archiveId: string,
 ): Promise<DocumentArchiveResult> {
-  const row = await prisma.documentArchive.findFirst({ where: { id: archiveId, companyId } });
+  const row = await prisma.documentArchive.findFirst({
+    where: { id: archiveId, companyId },
+    include: archiveDocumentType,
+  });
   if (!row) throw new NotFoundException(`Archive "${archiveId}" not found.`);
   return toArchiveResult(row);
 }

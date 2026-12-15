@@ -8,7 +8,13 @@ import { registerExpenseActions } from '../actions/expense-actions';
 import { persistInboundFile } from '../received-invoices/storage';
 import { computeArtifactHash } from './hashing';
 import { createInboundOriginalArchive } from './inbound-original';
-import { findCompanyArchive, verifyArchive } from './persistence';
+import {
+  findCompanyArchive,
+  listCompanyArchives,
+  listDocumentArchives,
+  storeArchiveArtifacts,
+  verifyArchive,
+} from './persistence';
 import { computeRetention } from './retention/compute-retention';
 import { defaultRetentionCatalog } from './retention/registry';
 
@@ -49,6 +55,35 @@ describe('createInboundOriginalArchive', () => {
     await persistInboundFile(companyId, fileRef, 'application/pdf', bytes);
     return fileRef;
   }
+
+  it('reads archives written without source columns during a rolling deployment', async () => {
+    const document = await prisma.documentInstance.create({
+      data: { companyId, typeId: 'invoice', data: {} },
+    });
+    const artifacts = await storeArchiveArtifacts(document.id, [
+      { role: 'pdf', mime: 'application/pdf', bytes: Buffer.from('legacy PDF') },
+    ]);
+    const record = await prisma.documentArchive.create({
+      data: { companyId, documentId: document.id, ...artifacts },
+    });
+    expect(record).toMatchObject({ sourceDocumentId: null, sourceTypeId: null });
+    const resolved = { id: record.id, sourceDocumentId: document.id, sourceTypeId: 'invoice' };
+    expect(await listCompanyArchives(companyId, { typeId: 'invoice' })).toMatchObject([resolved]);
+    expect(await listCompanyArchives(companyId, { allowedTypeIds: ['invoice'] })).toMatchObject([resolved]);
+    expect(await listCompanyArchives(companyId, { allowedTypeIds: ['expense'] })).toEqual([]);
+    expect(await listDocumentArchives(companyId, document.id)).toMatchObject([resolved]);
+    const archive = await findCompanyArchive(companyId, record.id);
+    expect(archive).toMatchObject(resolved);
+    await expect(verifyArchive(archive)).resolves.toEqual({ status: 'intact' });
+
+    await prisma.documentInstance.delete({ where: { id: document.id } });
+    expect(await listCompanyArchives(companyId, { allowedTypeIds: ['invoice'] })).toEqual([]);
+    expect(await findCompanyArchive(companyId, record.id)).toMatchObject({
+      documentId: null,
+      sourceDocumentId: null,
+      sourceTypeId: null,
+    });
+  });
 
   it('deduplicates concurrent saves and keeps prior files and indexes after replacement and amount edits', async () => {
     const data = {

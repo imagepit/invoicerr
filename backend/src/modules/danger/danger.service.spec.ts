@@ -437,7 +437,7 @@ describe('DangerService#resetCompanyData — retention block', () => {
     expect(prismaMock.$transaction).not.toHaveBeenCalled();
   });
 
-  it('counts DISTINCT documents, not archive rows — a re-sent document with two retained archives counts once', async () => {
+  it('deduplicates retained documents even when one archive was written without source columns', async () => {
     const { service, mailService } = build();
     const otp = await requestAndExtractOtp(service, mailService, 'co-1');
     const future = new Date(Date.now() + 1000 * 60 * 60);
@@ -445,8 +445,8 @@ describe('DangerService#resetCompanyData — retention block', () => {
       Promise.resolve(
         args.where.retentionUntil
           ? [
-              { documentId: null, sourceDocumentId: 'expense-deleted', retentionUntil: future },
-              { documentId: null, sourceDocumentId: 'expense-deleted', retentionUntil: future },
+              { documentId: 'legacy-invoice', sourceDocumentId: null, retentionUntil: future },
+              { documentId: 'legacy-invoice', sourceDocumentId: 'legacy-invoice', retentionUntil: future },
             ]
           : [],
       ),
@@ -454,6 +454,20 @@ describe('DangerService#resetCompanyData — retention block', () => {
 
     const err = await service.resetCompanyData(USER, 'co-1', otp).catch((e) => e);
     expect(err.getResponse()).toMatchObject({ retainedDocuments: 1 });
+  });
+
+  it('still blocks reset when retained legacy archive records have lost their document relation', async () => {
+    const { service } = build();
+    const future = new Date(Date.now() + 1000 * 60 * 60);
+    prismaMock.documentArchive.findMany.mockResolvedValueOnce([
+      { id: 'archive-a', documentId: null, sourceDocumentId: null, retentionUntil: future },
+      { id: 'archive-b', documentId: null, sourceDocumentId: null, retentionUntil: future },
+    ]);
+
+    await expect(service.getCompanyDataResetPreflight('co-1')).resolves.toMatchObject({
+      blocked: true,
+      retainedDocuments: 2,
+    });
   });
 });
 

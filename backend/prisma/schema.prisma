@@ -2342,9 +2342,9 @@ model DocumentArchive {
   document   DocumentInstance? @relation(fields: [documentId], references: [id], onDelete: SetNull)
   documentId String?
 
-  // These fields identify the source even after the document itself is deleted.
-  sourceDocumentId String
-  sourceTypeId     String
+  // These fields survive document deletion. Nullable while older releases can still write archives.
+  sourceDocumentId String?
+  sourceTypeId     String?
   indexSnapshot    Json?
   inboundKey       String? @unique
 

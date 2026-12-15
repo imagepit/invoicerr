@@ -371,10 +371,12 @@ describe('archive/persistence', () => {
       createArchive.mockImplementation(({ data }) => Promise.resolve({ id: 'archive-acc-2', ...data }));
       findFirstArchive.mockResolvedValueOnce({
         id: 'delivery-1',
+        sourceTypeId: null,
         retentionUntil: new Date('2036-01-01T00:00:00Z'),
         retentionBasis: 'fiscale 6y (LPF art. L102 B).',
         retentionCalcVersion: CURRENT_RETENTION_CALC_VERSION,
       });
+      findDocumentInstance.mockResolvedValueOnce({ typeId: 'quote', data: {} });
 
       await createManualAcceptanceArchive({
         companyId: 'company-1',
@@ -384,6 +386,7 @@ describe('archive/persistence', () => {
 
       const createCall = createArchive.mock.calls[0][0].data;
       expect(createCall.parentArchiveId).toBe('delivery-1');
+      expect(createCall.sourceTypeId).toBe('quote');
       expect(createCall.retentionUntil).toEqual(new Date('2036-01-01T00:00:00Z'));
       expect(createCall.retentionBasis).toBe('fiscale 6y (LPF art. L102 B).');
     });
@@ -506,6 +509,7 @@ describe('archive/persistence', () => {
       id: 'delivery-archive-1',
       companyId: 'company-1',
       documentId: 'doc-1',
+      sourceTypeId: 'invoice',
       kind: DocumentArchiveKind.DELIVERY,
       parentArchiveId: null,
       contentHash: 'parent-content-hash',
@@ -562,12 +566,14 @@ describe('archive/persistence', () => {
       // A deposit archived before `retentionCalcVersion` existed at all (the exact shape a real
       // pre-migration row, or `persistence.spec.ts`'s own `toResult` default, produces) must not be
       // "repaired" into looking current just because a verdict happens to arrive on it today.
-      findFirstArchive.mockResolvedValue({ ...PARENT, retentionCalcVersion: null });
+      findFirstArchive.mockResolvedValue({ ...PARENT, retentionCalcVersion: null, sourceTypeId: null });
+      findDocumentInstance.mockResolvedValueOnce({ typeId: 'credit-note', data: {} });
       createManyArchives.mockResolvedValue({ count: 1 });
 
       await createAuthorityVerdictArchive(EVENT);
 
       const written = createManyArchives.mock.calls[0][0].data[0];
+      expect(written.sourceTypeId).toBe('credit-note');
       expect(written.retentionCalcVersion).toBeNull();
     });
 
@@ -660,10 +666,11 @@ describe('archive/persistence', () => {
     expect(findManyArchives).toHaveBeenCalledWith({
       where: {
         companyId: 'c',
-        sourceTypeId: 'expense',
+        OR: [{ sourceTypeId: 'expense' }, { sourceTypeId: null, document: { is: { typeId: 'expense' } } }],
         archivedAt: { gte: from, lte: to },
         documentId: { not: null },
       },
+      include: { document: { select: { typeId: true } } },
       orderBy: [{ archivedAt: 'desc' }, { id: 'desc' }],
       take: 500,
       skip: 10,
@@ -718,6 +725,7 @@ describe('archive/persistence', () => {
       const rows = await listDocumentArchives('c', 'd');
       expect(findManyArchives).toHaveBeenCalledWith({
         where: { companyId: 'c', documentId: 'd' },
+        include: { document: { select: { typeId: true } } },
         orderBy: { archivedAt: 'desc' },
       });
       expect(rows).toHaveLength(1);

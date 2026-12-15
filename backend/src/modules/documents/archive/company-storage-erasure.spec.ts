@@ -30,7 +30,7 @@ interface ArchiveRow {
   id: string;
   companyId: string;
   documentId: string | null;
-  sourceDocumentId: string;
+  sourceDocumentId: string | null;
   uri: string;
   retentionUntil: Date | null;
   retentionBasis: string | null;
@@ -284,6 +284,16 @@ describe('deleting a company erases the bytes it owns, not only the rows', () =>
       },
     ]);
     expect(existsSync(artifact.file)).toBe(true);
+  });
+
+  it('uses the document relation for an archive written without source columns', async () => {
+    const artifact = await archiveOne('legacy-invoice', 'legacy PDF');
+    archiveRows[0].sourceDocumentId = null;
+
+    await deleteCompanyPermanentlyNow(COMPANY);
+
+    expect(journalRows.find((row) => row.target === artifact.uri)?.documentId).toBe('legacy-invoice');
+    expect(existsSync(artifact.file)).toBe(false);
   });
 
   it('refuses to journal — and so never erases — a company the stale-read guard declined to delete', async () => {

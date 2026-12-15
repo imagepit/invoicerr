@@ -13,8 +13,6 @@ FROM "DocumentInstance" AS document
 WHERE document."id" = archive."documentId";
 
 ALTER TABLE "DocumentArchive"
-    ALTER COLUMN "sourceDocumentId" SET NOT NULL,
-    ALTER COLUMN "sourceTypeId" SET NOT NULL,
     ALTER COLUMN "documentId" DROP NOT NULL,
     DROP CONSTRAINT "DocumentArchive_documentId_fkey",
     ADD CONSTRAINT "DocumentArchive_documentId_fkey"

@@ -7,9 +7,15 @@
   "modified": [
     {
       "path": "backend/prisma/schema.prisma",
-      "feature": "消費税の端数処理",
+      "feature": "消費税の端数処理 / 原本アーカイブ",
       "category": "挙動の変更",
-      "reason": "会社ごとの消費税端数処理方式を保存するnullable列を追加する（PR #12）。"
+      "reason": "会社ごとの消費税端数処理方式を保存するnullable列を追加する（PR #12）。 原本と確定版PDFのアーカイブ種別、削除後に残す元文書情報と索引を追加する。旧版でもアーカイブを作成できるよう元文書の列をnull可にする（PR #46）。"
+    },
+    {
+      "path": "backend/src/guards/route-authorization.spec.ts",
+      "feature": "原本アーカイブ",
+      "category": "挙動の変更",
+      "reason": "状態を変更しない会社アーカイブの検査を読み取り権限で許可する（PR #46）。"
     },
     {
       "path": "backend/src/mail/i18n.spec.ts",
@@ -36,6 +42,12 @@
       "reason": "Noto Sans JPを含む6書体がブランディング設定で提供されることを検証する（PR #13）。"
     },
     {
+      "path": "backend/src/modules/company/company.identifier-pattern.spec.ts",
+      "feature": "原本アーカイブ",
+      "category": "本家の不具合修正",
+      "reason": "会社の作成拒否の検査を対象の会社名で絞り、並行実行するテストのデータと区別する（PR #46）。"
+    },
+    {
       "path": "backend/src/modules/company/company.service.ts",
       "feature": "消費税の端数処理",
       "category": "挙動の変更",
@@ -46,6 +58,18 @@
       "feature": "消費税の端数処理",
       "category": "挙動の変更",
       "reason": "会社設定DTOで端数処理方式を受け付ける（PR #12）。"
+    },
+    {
+      "path": "backend/src/modules/danger/danger.service.spec.ts",
+      "feature": "原本アーカイブ",
+      "category": "挙動の変更",
+      "reason": "元文書を削除した保存期限内のアーカイブがリセットを拒否し、期限後に消えることを検証する（PR #46）。"
+    },
+    {
+      "path": "backend/src/modules/danger/danger.service.ts",
+      "feature": "原本アーカイブ",
+      "category": "挙動の変更",
+      "reason": "元文書がなくても保存期限内のアーカイブを数え、リセット時は消去待ちを記録してから行を削除する（PR #46）。"
     },
     {
       "path": "backend/src/modules/demo/generators/party-identifiers.spec.ts",
@@ -60,6 +84,18 @@
       "reason": "会計出力の個人顧客名を日本では姓 名にする（PR #26）。"
     },
     {
+      "path": "backend/src/modules/documents/actions/async-send.spec.ts",
+      "feature": "原本アーカイブ",
+      "category": "挙動の変更",
+      "reason": "番号確定後から送信前までのPDF保存と、保存に失敗したときの送信継続を検証する（PR #46）。"
+    },
+    {
+      "path": "backend/src/modules/documents/actions/async-send.ts",
+      "feature": "原本アーカイブ",
+      "category": "挙動の変更",
+      "reason": "送信のキュー投入前と番号取得の回復時にPDFをアーカイブする（PR #46）。"
+    },
+    {
       "path": "backend/src/modules/documents/actions/client-identifier-requirements.spec.ts",
       "feature": "日本の国データ",
       "category": "挙動の変更",
@@ -70,6 +106,12 @@
       "feature": "日本の姓名順",
       "category": "挙動の変更",
       "reason": "発行準備の案内に使う顧客名を日本の姓名順にする（PR #26）。"
+    },
+    {
+      "path": "backend/src/modules/documents/actions/credit-note-actions.ts",
+      "feature": "原本アーカイブ",
+      "category": "挙動の変更",
+      "reason": "クレジットノートの送信時に確定版PDFをアーカイブする（PR #46）。"
     },
     {
       "path": "backend/src/modules/documents/actions/email-template.spec.ts",
@@ -84,10 +126,58 @@
       "reason": "日本語メールの敬称、姓 名、桁区切りと円表記を組み立てる（PR #13・PR #25）。"
     },
     {
+      "path": "backend/src/modules/documents/actions/expense-actions.ts",
+      "feature": "原本アーカイブ",
+      "category": "挙動の変更",
+      "reason": "経費の下書き保存に添付ファイルの原本アーカイブを追加する（PR #46）。"
+    },
+    {
+      "path": "backend/src/modules/documents/actions/invoice-actions.ts",
+      "feature": "原本アーカイブ",
+      "category": "挙動の変更",
+      "reason": "請求書の確定と送信時の番号取得にPDFアーカイブを追加する（PR #46）。"
+    },
+    {
+      "path": "backend/src/modules/documents/actions/received-invoice-actions.ts",
+      "feature": "原本アーカイブ",
+      "category": "挙動の変更",
+      "reason": "受領請求書を保存した時点の原本と索引をアーカイブする（PR #46）。"
+    },
+    {
       "path": "backend/src/modules/documents/actions/send-document-email.ts",
       "feature": "日本語表示・ソース公開",
       "category": "挙動の変更",
       "reason": "日本語メールの敬称判断に必要な顧客種別をテンプレートへ渡す（PR #13）。"
+    },
+    {
+      "path": "backend/src/modules/documents/archive/company-storage-erasure.spec.ts",
+      "feature": "原本アーカイブ",
+      "category": "挙動の変更",
+      "reason": "文書が削除された場合と旧版が書いた場合に消去待ちの対象を記録できることを検証する（PR #46）。"
+    },
+    {
+      "path": "backend/src/modules/documents/archive/company-storage-erasure.ts",
+      "feature": "原本アーカイブ",
+      "category": "挙動の変更",
+      "reason": "アーカイブの元文書IDを保存し、旧版の行では文書の外部キーを使って消去待ちを記録する（PR #46）。"
+    },
+    {
+      "path": "backend/src/modules/documents/archive/import-original.ts",
+      "feature": "原本アーカイブ",
+      "category": "挙動の変更",
+      "reason": "取込原本のアーカイブに元文書IDと種別を記録する（PR #46）。"
+    },
+    {
+      "path": "backend/src/modules/documents/archive/persistence.spec.ts",
+      "feature": "原本アーカイブ",
+      "category": "挙動の変更",
+      "reason": "会社単位の取得、確定版PDFの優先順位と旧版の行からの元文書情報の補完を検証する（PR #46）。"
+    },
+    {
+      "path": "backend/src/modules/documents/archive/persistence.ts",
+      "feature": "原本アーカイブ",
+      "category": "挙動の変更",
+      "reason": "元文書を削除したアーカイブの一覧と検査、確定版PDFの取得、旧版の行の読み取りに対応する（PR #46）。"
     },
     {
       "path": "backend/src/modules/documents/archive/retention/data/all.spec.ts",
@@ -216,10 +306,16 @@
       "reason": "標準の文書メールに日本語の件名と本文を追加する（PR #13）。"
     },
     {
-      "path": "backend/src/modules/documents/documents.controller.ts",
-      "feature": "APIキーの送信制限",
+      "path": "backend/src/modules/documents/documents-core.module.ts",
+      "feature": "原本アーカイブ",
       "category": "挙動の変更",
-      "reason": "RESTの送信・公開・定期実行にAPIキースコープ検査を適用し、精算書の固定ルートを文書IDより先に扱う（PR #16）。"
+      "reason": "請求書とクレジットノートの確定版PDFの描画と署名を共通のアーカイブ処理につなぐ（PR #46）。"
+    },
+    {
+      "path": "backend/src/modules/documents/documents.controller.ts",
+      "feature": "APIキーの送信制限 / 原本アーカイブ",
+      "category": "挙動の変更",
+      "reason": "RESTの送信・公開・定期実行にAPIキースコープ検査を適用し、精算書の固定ルートを文書IDより先に扱う（PR #16）。 会社単位でアーカイブを一覧し、原本の取得と整合性検査を行うルートを公開する（PR #46）。"
     },
     {
       "path": "backend/src/modules/documents/documents.module.ts",
@@ -241,9 +337,9 @@
     },
     {
       "path": "backend/src/modules/documents/documents.service.ts",
-      "feature": "消費税の端数処理 / APIキーの送信制限 / 経費・交通費・申請者",
+      "feature": "消費税の端数処理 / APIキーの送信制限 / 経費・交通費・申請者 / 原本アーカイブ",
       "category": "挙動の変更",
-      "reason": "文書に丸め方式を記録・固定し、APIキーの送信権限と認証済み経費申請者を反映する（PR #12・PR #16・PR #30）。"
+      "reason": "文書に丸め方式を記録・固定し、APIキーの送信権限と認証済み経費申請者を反映する（PR #12・PR #16・PR #30）。 確定版PDFの取得、削除済み原本の取得と検査、元文書種別によるAPIキー権限の検査を追加する（PR #46）。"
     },
     {
       "path": "backend/src/modules/documents/formats/__snapshots__/country-data-equivalence.spec.ts.snap",
@@ -268,6 +364,12 @@
       "feature": "日本の税登録XML",
       "category": "挙動の変更",
       "reason": "日本の売手登録番号をBT-32と必要時のBT-29へ写し、買手の登録番号と域外Oの税率を除く（PR #29）。"
+    },
+    {
+      "path": "backend/src/modules/documents/import/document-import.service.ts",
+      "feature": "原本アーカイブ",
+      "category": "挙動の変更",
+      "reason": "取込原本のアーカイブ作成時に、保存する元文書種別を渡す（PR #46）。"
     },
     {
       "path": "backend/src/modules/documents/mentions/data/all.spec.ts",
@@ -364,6 +466,12 @@
       "feature": "日本語表示・ソース公開",
       "category": "挙動の変更",
       "reason": "実Chromiumの日本語PDFにNoto Sans JPと抽出可能な日本語が含まれることを検証する（PR #13）。"
+    },
+    {
+      "path": "backend/src/modules/documents/signatures/quote-acceptance-race.spec.ts",
+      "feature": "原本アーカイブ",
+      "category": "挙動の変更",
+      "reason": "見積の承認競合を調べるテストデータに、元文書IDと種別を設定する（PR #46）。"
     },
     {
       "path": "backend/src/modules/documents/tax/tax-systems/data/all.spec.ts",
@@ -670,6 +778,10 @@
       "feature": "消費税の端数処理"
     },
     {
+      "path": "backend/prisma/migrations/20261215000000_archive_inbound_and_issued/migration.sql",
+      "feature": "原本アーカイブ"
+    },
+    {
       "path": "backend/src/mail/locales/ja/mails.json",
       "feature": "日本語表示・ソース公開"
     },
@@ -682,6 +794,30 @@
       "feature": "日本の姓名順"
     },
     {
+      "path": "backend/src/modules/documents/actions/expense-actions.spec.ts",
+      "feature": "原本アーカイブ"
+    },
+    {
+      "path": "backend/src/modules/documents/actions/received-invoice-actions.spec.ts",
+      "feature": "原本アーカイブ"
+    },
+    {
+      "path": "backend/src/modules/documents/archive/inbound-original.spec.ts",
+      "feature": "原本アーカイブ"
+    },
+    {
+      "path": "backend/src/modules/documents/archive/inbound-original.ts",
+      "feature": "原本アーカイブ"
+    },
+    {
+      "path": "backend/src/modules/documents/archive/issued-snapshot.spec.ts",
+      "feature": "原本アーカイブ"
+    },
+    {
+      "path": "backend/src/modules/documents/archive/issued-snapshot.ts",
+      "feature": "原本アーカイブ"
+    },
+    {
       "path": "backend/src/modules/documents/countries/data/jp.json",
       "feature": "日本の国データ / 消費税の端数処理 / 日本語表示・ソース公開 / 日本の税登録XML / 経費・交通費・申請者"
     },
@@ -692,6 +828,14 @@
     {
       "path": "backend/src/modules/documents/descriptors/expense.descriptor.travel.spec.ts",
       "feature": "経費・交通費・申請者"
+    },
+    {
+      "path": "backend/src/modules/documents/documents.controller.archives.spec.ts",
+      "feature": "原本アーカイブ"
+    },
+    {
+      "path": "backend/src/modules/documents/documents.service.archives.spec.ts",
+      "feature": "原本アーカイブ"
     },
     {
       "path": "backend/src/modules/documents/documents.service.expense-claimant.spec.ts",
@@ -762,6 +906,10 @@
       "feature": "日本の姓名順"
     },
     {
+      "path": "documentation/docs/user-guide/archive-of-originals.md",
+      "feature": "原本アーカイブ"
+    },
+    {
       "path": "documentation/docs/user-guide/expense-report.md",
       "feature": "経費精算書PDF / 精算書の姓名・出力日"
     },
@@ -776,6 +924,10 @@
     {
       "path": "e2e/cypress/e2e/132-expense-report.cy.ts",
       "feature": "経費精算書PDF"
+    },
+    {
+      "path": "e2e/cypress/e2e/133-archive-originals.cy.ts",
+      "feature": "原本アーカイブ"
     },
     {
       "path": "frontend/src/components/documents/custom/expense-report-button.tsx",

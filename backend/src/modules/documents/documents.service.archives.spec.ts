@@ -137,3 +137,30 @@ it('propagates a company-scoped 404 before exposing archive metadata or a type-s
   expect(readArchivedArtifact).not.toHaveBeenCalled();
   expect(verifyArchive).not.toHaveBeenCalled();
 });
+
+it('permits company sessions to read archives with no known type and refuses API keys for them', async () => {
+  vi.mocked(findCompanyArchive).mockResolvedValue({
+    ...archive,
+    sourceTypeId: null,
+    sourceDocumentId: null,
+    indexSnapshot: null,
+  });
+  const bytes = Buffer.from('a');
+  vi.mocked(readArchivedArtifact).mockResolvedValue(bytes);
+  vi.mocked(verifyArchive).mockResolvedValue({ status: 'intact' });
+
+  await expect(service.downloadCompanyArchiveOriginal('c', 'a', ['expenses:read'])).rejects.toBeInstanceOf(
+    ForbiddenException,
+  );
+  await expect(service.verifyCompanyArchive('c', 'a', ['expenses:read'])).rejects.toBeInstanceOf(
+    ForbiddenException,
+  );
+  await expect(service.downloadCompanyArchiveOriginal('c', 'a', null)).resolves.toEqual({
+    bytes,
+    filename: 'a.jpg',
+    mime: 'image/jpeg',
+  });
+  await expect(service.verifyCompanyArchive('c', 'a', null)).resolves.toEqual({ status: 'intact' });
+  expect(readArchivedArtifact).toHaveBeenCalledOnce();
+  expect(verifyArchive).toHaveBeenCalledOnce();
+});
