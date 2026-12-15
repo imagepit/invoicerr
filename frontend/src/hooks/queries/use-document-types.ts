@@ -13,6 +13,7 @@ import type {
   ArchiveVerificationResult,
   CorrectionRoutesDecision,
   DocumentArchive,
+  DocumentChangeLog,
   DocumentAuthorityEvent,
   DocumentInstance,
   DocumentSettlementResult,
@@ -265,6 +266,13 @@ export function useDocumentArchives(typeId: string | undefined, id: string | und
     queryKeys.documents.instanceSub(typeId, id, "archives"),
     `/api/documents/${id}/archives?typeId=${typeId}`,
     { enabled: !!typeId && !!id },
+  )
+}
+
+export function useDocumentHistory(typeId: string, id: string) {
+  return useApiQuery<DocumentChangeLog[]>(
+    queryKeys.documents.instanceSub(typeId, id, "history"),
+    `/api/documents/${id}/history?typeId=${typeId}`,
   )
 }
 

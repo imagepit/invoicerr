@@ -563,6 +563,7 @@ function DocumentRowActions({ descriptor, instance, onActionSuccess, children }:
 
       {pendingDeleteConfirm && (
         <DocumentDeleteConfirmDialog
+          requireReason={!!pendingDeleteConfirm.params?.some((p) => p.key === "reason" && p.required)}
           onCancel={cancelPendingDeleteConfirm}
           onConfirm={confirmPendingDelete}
           loading={isRunning}

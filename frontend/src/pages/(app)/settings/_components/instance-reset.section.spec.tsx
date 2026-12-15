@@ -94,6 +94,23 @@ describe("<InstanceResetSection>", () => {
     expect(container.querySelector('[data-cy="instance-reset-card"]')).toBeNull()
   })
 
+  it("disables reset until the last retention deadline", async () => {
+    installFetchMock({
+      "GET /api/instance/danger/preflight": () => ({
+        body: {
+          companies: 2,
+          users: 3,
+          documents: 4,
+          retainedDocuments: 3,
+          retentionUntil: "2035-04-02T00:00:00Z",
+        },
+      }),
+    })
+    renderSection()
+    expect(await screen.findByTestId("instance-reset-retention-blocked")).toHaveTextContent("2035")
+    expect(screen.getByTestId("instance-reset-button")).toBeDisabled()
+  })
+
   it("shows the counts from the preflight route once it resolves 200", async () => {
     installFetchMock({
       "GET /api/instance/danger/preflight": () => ({ body: { companies: 3, users: 7, documents: 120 } }),

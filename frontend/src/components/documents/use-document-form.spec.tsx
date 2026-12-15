@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from "@testing-library/react"
+import { render, screen, fireEvent, renderHook, act } from "@testing-library/react"
 import { MemoryRouter } from "react-router"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -61,6 +61,29 @@ function makeDescriptor(): DocumentTypeDescriptor {
     actions: [{ id: "save-draft", label: "Save draft", availableWhen: "always" }],
   }
 }
+
+it("sends correction reasons only in save params and clears them on success", async () => {
+  const descriptor = { ...makeDescriptor(), id: "expense", fields: [] }
+  mockedUseDocumentType.mockReturnValue({ data: undefined } as never)
+  const mutateAsync = vi
+    .fn()
+    .mockResolvedValue({
+      changed: true,
+      document: { id: "doc", typeId: "expense", status: "draft", data: {} },
+    })
+  vi.mocked(useRunDocumentAction).mockReturnValue({ mutateAsync, isPending: false } as never)
+  const { result } = renderHook(() => useDocumentForm({ descriptor, documentId: "doc", status: "draft" }), {
+    wrapper: MemoryRouter,
+  })
+  act(() => result.current.setChangeReason("  receipt  "))
+  expect(result.current.form.formState.isDirty).toBe(false)
+  expect(result.current.showChangeReason).toBe(true)
+  await act(async () => result.current.runner.handleAction(descriptor.actions[0]))
+  expect(mutateAsync).toHaveBeenCalledWith(
+    expect.objectContaining({ data: {}, params: { reason: "receipt" } }),
+  )
+  expect(result.current.changeReason).toBe("")
+})
 
 function Harness({ descriptor }: { descriptor: DocumentTypeDescriptor }) {
   const state = useDocumentForm({ descriptor })

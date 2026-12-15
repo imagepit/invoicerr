@@ -11,7 +11,7 @@ import {
   isRowOrDetailAction,
   RECORD_PAYMENT_ACTION_ID,
 } from "@/components/documents/action-presentation"
-import { findClientReferenceField, isActionAvailable } from "@/components/documents/types"
+import { findClientReferenceField, isActionAvailable, tracksChanges } from "@/components/documents/types"
 import { useDueDateDefault } from "@/components/documents/use-due-date-default"
 import { useDocumentActionRunner } from "@/components/documents/use-document-action-runner"
 import { useSelectAllRowsOfSource } from "@/components/documents/use-select-all-rows-of-source"
@@ -317,7 +317,19 @@ export function useDocumentForm({
     }
   }
 
+  // Keep a correction reason outside RHF. Typing it alone must never mark the record dirty.
+  const [changeReason, setChangeReason] = useState("")
+  const showChangeReason =
+    !!currentDocumentId &&
+    tracksChanges(descriptor.id) &&
+    effectiveDescriptor.actions.some(
+      (action) =>
+        (action.id === "save-draft" || action.id === "receive") &&
+        !action.policyBlockedReason &&
+        isActionAvailable(action, currentStatus),
+    )
   const runner = useDocumentActionRunner({
+    changeReason: showChangeReason ? changeReason : undefined,
     typeId: descriptor.id,
     documentId: currentDocumentId,
     actions: effectiveDescriptor.actions,
@@ -328,6 +340,7 @@ export function useDocumentForm({
       return form.trigger()
     },
     onActionSuccess: (result, actionId) => {
+      if (actionId === "receive" || actionId === "save-draft") setChangeReason("")
       // See extractLineTotalWarnings's own header — this is why the SAVE round-trip alone (never a
       // client-side recomputation) already reacts: `result.data` is this exact record's own,
       // freshly-persisted `data`, straight off the action's own response.
@@ -375,6 +388,9 @@ export function useDocumentForm({
     lineTotalWarnings,
     availableActions,
     showSettlement,
+    changeReason,
+    setChangeReason,
+    showChangeReason,
     runner,
     // Exposed (not just used internally by `runner.validate` above) for
     // document-create-dialog.tsx's own wizard: `SteppedDialog` validates the CURRENT step's own

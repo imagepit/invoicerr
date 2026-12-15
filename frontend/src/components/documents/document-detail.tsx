@@ -30,6 +30,8 @@ import {
 import { CreateRecurrenceDialog } from "@/components/documents/create-recurrence-dialog"
 import { getDocumentCustomComponents } from "@/components/documents/custom-slots"
 import { DocumentAcceptanceSection } from "@/components/documents/document-acceptance-section"
+import { tracksChanges } from "./types"
+import { DocumentHistorySection } from "./document-history-section"
 import { DocumentArchiveSection } from "@/components/documents/document-archive-section"
 import {
   DocumentConformityListIndicator,
@@ -383,6 +385,9 @@ function DocumentDetailBody({ descriptor, instance, state, baseline, onDiscard }
               archive (the component itself renders nothing otherwise, see its own header): never
               gated on "sent" here, since the component's own emptiness check already carries that
               fact (a draft has no archive yet, whatever its type). */}
+          {tracksChanges(descriptor.id) && (
+            <DocumentHistorySection descriptor={state.effectiveDescriptor} documentId={instance.id} />
+          )}
           <DocumentArchiveSection typeId={descriptor.id} documentId={instance.id} />
           {/* Issue #421 - which of the two ways this quote was accepted, worded so neither can be
               mistaken for the other. Renders nothing outside "signed"/"accepted" (that component's

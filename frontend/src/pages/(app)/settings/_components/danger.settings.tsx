@@ -264,7 +264,7 @@ export default function DangerZoneSettings() {
               className="w-full border-destructive/30 text-destructive hover:bg-destructive-soft"
               onClick={() => requestOtp("delete-company")}
               loading={isLoadingOtp}
-              disabled={demoMode}
+              disabled={demoMode || preflightLoading || !!preflight?.retainedDocuments}
               tooltip={demoDisabledTooltip(t, demoMode)}
               data-cy="danger-delete-company-button"
             >
@@ -275,6 +275,13 @@ export default function DangerZoneSettings() {
           <p className="text-sm text-muted-foreground text-pretty">
             {t("settings.dangerZone.deleteCompany.detail")}
           </p>
+          {!!preflight?.retainedDocuments && (
+            <Alert variant="destructive" data-cy="company-delete-retention-blocked">
+              <AlertDescription>
+                {t("settings.retentionBlocked", { count: preflight.retainedDocuments, date: retentionDate })}
+              </AlertDescription>
+            </Alert>
+          )}
         </SettingsSection>
       </div>
 

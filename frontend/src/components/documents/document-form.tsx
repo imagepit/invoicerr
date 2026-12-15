@@ -1,3 +1,5 @@
+import { FieldLabel } from "@/components/ui/field-help"
+import { Textarea } from "@/components/ui/textarea"
 import { useId } from "react"
 import { useTranslation } from "react-i18next"
 
@@ -49,6 +51,8 @@ interface DocumentFormFieldsProps {
  */
 export function DocumentFormFields({ descriptor, state, readOnly = false }: DocumentFormFieldsProps) {
   const { effectiveDescriptor, lineTotalWarnings } = state
+  const { t } = useTranslation()
+  const reasonId = useId()
 
   return (
     // Larger gap on mobile — owner feedback (2026-09-16): a flat list of fields with the desktop
@@ -68,6 +72,17 @@ export function DocumentFormFields({ descriptor, state, readOnly = false }: Docu
         {effectiveDescriptor.fields.map((field) => (
           <DocumentField key={field.key} field={field} name={field.key} documentTypeId={descriptor.id} />
         ))}
+        {!readOnly && state.showChangeReason && (
+          <div className="space-y-2">
+            <FieldLabel htmlFor={reasonId}>{t("documents.history.changeReason")}</FieldLabel>
+            <Textarea
+              id={reasonId}
+              data-cy="document-change-reason"
+              value={state.changeReason}
+              onChange={(e) => state.setChangeReason(e.target.value)}
+            />
+          </div>
+        )}
       </DocumentFormReadOnlyProvider>
 
       <LineTotalWarnings warnings={lineTotalWarnings} />
@@ -288,6 +303,7 @@ export function DocumentActionDeleteConfirmHost({ state }: Readonly<{ state: Doc
   if (!runner.pendingDeleteConfirm) return null
   return (
     <DocumentDeleteConfirmDialog
+      requireReason={!!runner.pendingDeleteConfirm.params?.some((p) => p.key === "reason" && p.required)}
       onCancel={runner.cancelPendingDeleteConfirm}
       onConfirm={runner.confirmPendingDelete}
       loading={runner.isRunning}
