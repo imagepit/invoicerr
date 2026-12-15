@@ -40,7 +40,7 @@ function action(type: string, name: string, data: Record<string, unknown>, docum
 	return cy.request<{ document: DocumentResult }>({
 		method: "POST",
 		url: `${api}/api/documents/types/${type}/actions/${name}`,
-		body: { data, documentId },
+		body: { data, documentId, params: name === "delete" ? { reason: "Duplicate entry" } : {} },
 	});
 }
 
