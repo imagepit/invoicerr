@@ -1,0 +1,44 @@
+{
+  "credit": {
+    "status": 409,
+    "message": "送付済みのクレジットノートがある請求書は修正できません。"
+  },
+  "csv": {
+    "rows": [
+      "type,reference,date,client,currency,net,vat,gross,paid,method,status",
+      "invoice,INVOICE-2026-0002,2026-12-01,見本商事株式会社,JPY,15000,1500,16500,,,outstanding"
+    ]
+  },
+  "dashboard": {
+    "month": "2026-12",
+    "invoicedThisMonth": 15000
+  },
+  "issued": {
+    "original": "INVOICE-2026-0001",
+    "replacement": "INVOICE-2026-0002",
+    "issueDate": "2026-12-01",
+    "dueDate": "2026-12-02",
+    "kind": "ISSUED_SNAPSHOT",
+    "contentHash": "417900f3aed20e0e48f51957bd1ae18504c408f32f506e28fe79a481f60f0206",
+    "unchanged": true
+  },
+  "payment": {
+    "status": 409,
+    "message": "入金記録のある請求書は修正できません。"
+  },
+  "settlement": {
+    "totalGrossMinor": 13200,
+    "paidMinor": 0,
+    "creditedMinor": 0,
+    "outstandingMinor": 0,
+    "excessMinor": 0,
+    "settled": true,
+    "supersededBy": {
+      "invoiceId": "cmxpbqjqy009rhszxek3s9t6k",
+      "displayNumber": "INVOICE-2026-0002"
+    }
+  },
+  "unsettled": [
+    "INVOICE-2026-0002"
+  ]
+}

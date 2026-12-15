@@ -1,0 +1,53 @@
+imagepit/invoicerr#37 80124f6e4
+
+backend npm test
+ Test Files  730 passed | 51 skipped (781)
+      Tests  8779 passed | 152 skipped (8931)
+   Duration  99.72s (import 64%, tests 33%, worker 1%, transform 1%)
+
+frontend npm test (base 5e6e372c0)
+ FAIL  src/components/date-picker.spec.tsx > <DatePicker> — "Today" hands back the same shape as clicking a day in the grid > hands back local midnight of today, not the current instant
+ FAIL  src/lib/i18n.spec.ts > detected browser language > lets a later supported language win over an unsupported one
+ FAIL  src/lib/i18n.spec.ts > detected browser language > keeps the dates in English for a stub catalog language such as ja
+ FAIL  src/lib/i18n.spec.ts > detected browser language > falls back to English when every detected language is unsupported
+ Test Files  2 failed | 147 passed (149)
+      Tests  4 failed | 1222 passed (1226)
+   Duration  23.61s (transform 11.78s, setup 251.59s, import 68.79s, tests 36.57s, environment 51.31s)
+
+frontend npm test
+ FAIL  src/components/date-picker.spec.tsx > <DatePicker> — "Today" hands back the same shape as clicking a day in the grid > hands back local midnight of today, not the current instant
+ FAIL  src/lib/i18n.spec.ts > detected browser language > lets a later supported language win over an unsupported one
+ FAIL  src/lib/i18n.spec.ts > detected browser language > keeps the dates in English for a stub catalog language such as ja
+ FAIL  src/lib/i18n.spec.ts > detected browser language > falls back to English when every detected language is unsupported
+ Test Files  2 failed | 147 passed (149)
+      Tests  4 failed | 1224 passed (1228)
+   Duration  27.32s (transform 14.36s, setup 285.45s, import 83.49s, tests 40.37s, environment 62.61s)
+
+frontend npm run i18n:check (base 5e6e372c0)
+i18n-check: 2092 static keys used, 50 dynamic patterns, 3955 keys defined in EN
+i18n-check passed: every statically used key is defined in EN.
+
+frontend npm run i18n:check
+i18n-check: 2093 static keys used, 50 dynamic patterns, 3958 keys defined in EN
+i18n-check passed: every statically used key is defined in EN.
+
+e2e npm run typecheck
+> tsc --noEmit
+
+e2e npm run check:ports
+> node scripts/check-literal-ports.mjs
+No literal localhost:<port> in 164 file(s) under cypress/e2e and cypress/support.
+
+e2e Cypress 43 / 130 / 133 / 135
+    ✓ issues a linked replacement from the screen while preserving the original PDF and snapshot (7573ms)
+    ✓ counts only the replacement after delivery in receivables, accounting and the dashboard (2170ms)
+    ✓ refuses a correction after a payment even if its draft already exists (3513ms)
+    ✓ refuses a correction after a credit even if its draft already exists (4846ms)
+  │ ✔  43-correction-routes.cy.ts               01:22       14       14        -        -        - │
+  │ ✔  130-japan-quote-invoice.cy.ts            00:11        3        3        -        -        - │
+  │ ✔  133-archive-originals.cy.ts              00:08        4        4        -        -        - │
+  │ ✔  135-japan-corrective-invoice.cy.ts       00:18        4        4        -        -        - │
+    ✔  All specs passed!                        02:00       25       25        -        -        -
+
+Docker Desktop
+Docker verification passed INVOICE-2026-0001 INVOICE-2026-0002 0 200
