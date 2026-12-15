@@ -22,7 +22,7 @@ import { vi } from 'vitest';
 import { BILLING_FLAG_NAME } from '@/modules/billing/billing-flag';
 import { deleteCompanyPermanently, deleteCompanyPermanentlyNow } from '@/modules/billing/deletion';
 
-import { drainStorageErasureJournal } from './company-storage-erasure';
+import { drainStorageErasureJournal, journalCompanyStorageObjects } from './company-storage-erasure';
 import { extFor, persistArtifacts } from './storage';
 import { persistInboundFile } from '../received-invoices/storage';
 
@@ -58,6 +58,8 @@ let stripeSubscriptionRows: { stripeSubscriptionId: string }[];
 let nextId: number;
 
 const prismaMock = {
+  $queryRaw: vi.fn(),
+  documentChangeLog: { deleteMany: vi.fn() },
   companySubscription: { findUnique: async () => subscriptionRow },
   subscription: { findMany: async () => stripeSubscriptionRows },
   userCompany: { findMany: async () => [] },
@@ -71,8 +73,14 @@ const prismaMock = {
     },
   },
   documentArchive: {
-    findMany: async ({ where }: { where: { companyId: string } }) =>
-      archiveRows.filter((row) => row.companyId === where.companyId).map((row) => ({ ...row })),
+    findMany: async ({ where }: { where: { companyId: string; retentionUntil?: { gt: Date } } }) =>
+      archiveRows
+        .filter(
+          (row) =>
+            row.companyId === where.companyId &&
+            (!where.retentionUntil || (row.retentionUntil && row.retentionUntil > where.retentionUntil.gt)),
+        )
+        .map((row) => ({ ...row })),
   },
   pendingStorageErasure: {
     createMany: async ({
@@ -166,6 +174,16 @@ async function uploadOne(body: string): Promise<string> {
   const sha256 = createHash('sha256').update(body).digest('hex');
   await persistInboundFile(COMPANY, sha256, 'application/pdf', Buffer.from(body));
   return join(inboundDir, COMPANY, `${sha256}.pdf`);
+}
+
+// Older versions allowed a company to leave retained objects in the erasure journal.
+async function simulateLegacyDeletion() {
+  await journalCompanyStorageObjects(
+    prismaMock as unknown as Parameters<typeof journalCompanyStorageObjects>[0],
+    COMPANY,
+  );
+  await prismaMock.company.delete({ where: { id: COMPANY } });
+  await drainStorageErasureJournal({ companyId: COMPANY });
 }
 
 beforeEach(() => {
@@ -273,7 +291,7 @@ describe('deleting a company erases the bytes it owns, not only the rows', () =>
       retentionUntil: later,
       retentionBasis: 'later',
     });
-    await deleteCompanyPermanentlyNow(COMPANY);
+    await simulateLegacyDeletion();
     expect(journalRows.filter((row) => row.kind === 'ARCHIVE')).toMatchObject([
       {
         target: artifact.uri,
@@ -385,7 +403,7 @@ describe('⚖ statutory retention versus an erasure request', () => {
       basis: BASIS,
     });
 
-    await deleteCompanyPermanentlyNow(COMPANY);
+    await simulateLegacyDeletion();
 
     expect(existsSync(retained.file)).toBe(true);
     expect(existsSync(expired.file)).toBe(false);
@@ -397,11 +415,12 @@ describe('⚖ statutory retention versus an erasure request', () => {
     expect(held.lastError).toBeNull(); // held on purpose — never reported as a failure
   });
 
-  it('never blocks the deletion itself: the company still goes, and the exit is not refused', async () => {
+  it('blocks company deletion without cascading, journaling or erasing retained records', async () => {
     await archiveOne('doc-retained', 'still retained', { until: RETAINED_UNTIL, basis: BASIS });
 
-    await expect(deleteCompanyPermanentlyNow(COMPANY)).resolves.toBeUndefined();
-    expect(archiveRows).toHaveLength(0);
+    await expect(deleteCompanyPermanentlyNow(COMPANY)).rejects.toMatchObject({ status: 409 });
+    expect(archiveRows).toHaveLength(1);
+    expect(journalRows).toHaveLength(0);
   });
 
   it('erases the held bytes once the retention period has actually elapsed', async () => {
@@ -410,7 +429,7 @@ describe('⚖ statutory retention versus an erasure request', () => {
       basis: BASIS,
     });
 
-    await deleteCompanyPermanentlyNow(COMPANY);
+    await simulateLegacyDeletion();
     expect(existsSync(retained.file)).toBe(true);
 
     await drainStorageErasureJournal({ now: new Date('2032-01-01T00:00:00.000Z') });
