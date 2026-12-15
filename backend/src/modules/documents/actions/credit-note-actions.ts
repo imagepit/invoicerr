@@ -1,6 +1,7 @@
 import { BadRequestException, NotImplementedException } from '@nestjs/common';
 
 import { logger } from '@/logger/logger.service';
+import { EnsureIssuedSnapshot } from '../archive/issued-snapshot';
 
 import { resolveCompanyCountryCode } from '../country-policy/country-policy';
 import { resolveCorrectionRoutesForCountry } from '../correction-routes/correction-routes';
@@ -48,6 +49,7 @@ const INVOICE_DESCRIPTOR = buildInvoiceDescriptor();
 const CREDIT_NOTE_DESCRIPTOR = buildCreditNoteDescriptor();
 
 export interface CreditNoteActionDeps {
+  ensureIssuedSnapshot?: EnsureIssuedSnapshot;
   queueDispatcher: DocumentActionQueueDispatcher;
   /** Issue #499 - the registry the invoice's own "send" resolves its channel from: a linked credit
    *  note travels on the channel its corrected invoice's client is reached through. */
@@ -592,6 +594,7 @@ export function registerCreditNoteActions(registry: ActionRegistry, deps: Credit
       },
       // Portugal's ATCUD, part two - frozen onto the credit note the moment it is numbered, exactly as
       // for the invoice. Never throws: see `attachAtcudToNumberedDocument`'s own header.
+      ensureIssuedSnapshot: deps.ensureIssuedSnapshot,
       onNumbered: async ({ companyId: c, documentId: id, numbered }) =>
         attachAtcudToNumberedDocument(c, 'credit-note', id, numbered),
       // Issue #499 - see `deliverCreditNote`'s own header.

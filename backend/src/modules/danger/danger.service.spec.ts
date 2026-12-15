@@ -425,7 +425,7 @@ describe('DangerService#resetCompanyData — retention block', () => {
     prismaMock.documentArchive.findMany.mockImplementation((args: { where: { retentionUntil?: unknown } }) =>
       Promise.resolve(
         args.where.retentionUntil
-          ? [{ documentId: 'doc-1', retentionUntil: future }]
+          ? [{ documentId: null, sourceDocumentId: 'expense-deleted', retentionUntil: future }]
           : [{ uri: 'file:///should-never-be-read' }],
       ),
     );
@@ -437,7 +437,7 @@ describe('DangerService#resetCompanyData — retention block', () => {
     expect(prismaMock.$transaction).not.toHaveBeenCalled();
   });
 
-  it('counts DISTINCT documents, not archive rows — a re-sent document with two retained archives counts once', async () => {
+  it('deduplicates retained documents even when one archive was written without source columns', async () => {
     const { service, mailService } = build();
     const otp = await requestAndExtractOtp(service, mailService, 'co-1');
     const future = new Date(Date.now() + 1000 * 60 * 60);
@@ -445,8 +445,8 @@ describe('DangerService#resetCompanyData — retention block', () => {
       Promise.resolve(
         args.where.retentionUntil
           ? [
-              { documentId: 'doc-1', retentionUntil: future },
-              { documentId: 'doc-1', retentionUntil: future },
+              { documentId: 'legacy-invoice', sourceDocumentId: null, retentionUntil: future },
+              { documentId: 'legacy-invoice', sourceDocumentId: 'legacy-invoice', retentionUntil: future },
             ]
           : [],
       ),
@@ -454,6 +454,20 @@ describe('DangerService#resetCompanyData — retention block', () => {
 
     const err = await service.resetCompanyData(USER, 'co-1', otp).catch((e) => e);
     expect(err.getResponse()).toMatchObject({ retainedDocuments: 1 });
+  });
+
+  it('still blocks reset when retained legacy archive records have lost their document relation', async () => {
+    const { service } = build();
+    const future = new Date(Date.now() + 1000 * 60 * 60);
+    prismaMock.documentArchive.findMany.mockResolvedValueOnce([
+      { id: 'archive-a', documentId: null, sourceDocumentId: null, retentionUntil: future },
+      { id: 'archive-b', documentId: null, sourceDocumentId: null, retentionUntil: future },
+    ]);
+
+    await expect(service.getCompanyDataResetPreflight('co-1')).resolves.toMatchObject({
+      blocked: true,
+      retainedDocuments: 2,
+    });
   });
 });
 
@@ -489,6 +503,7 @@ describe('DangerService#resetCompanyData — scoped deletion, config kept', () =
         'article',
         'bankStatement',
         'client',
+        'documentArchive',
         'documentInstance',
         'documentNumberSequence',
         'documentSchedule',
@@ -528,11 +543,24 @@ describe('DangerService#resetCompanyData — scoped deletion, config kept', () =
     const { service, mailService } = build();
     const otp = await requestAndExtractOtp(service, mailService, 'co-1');
     prismaMock.documentArchive.findMany.mockImplementation((args: { where: { retentionUntil?: unknown } }) =>
-      Promise.resolve(args.where.retentionUntil ? [] : [{ uri: 'file:///a' }, { uri: 'file:///b' }]),
+      Promise.resolve(
+        args.where.retentionUntil
+          ? []
+          : [
+              {
+                uri: 'file:///a',
+                documentId: null,
+                sourceDocumentId: 'expired-expense',
+                retentionUntil: new Date(0),
+              },
+              { uri: 'file:///b' },
+            ],
+      ),
     );
 
     await service.resetCompanyData(USER, 'co-1', otp);
 
+    expect(prismaMock.documentArchive.deleteMany).toHaveBeenCalledWith({ where: { companyId: 'co-1' } });
     expect(deleteArchivedArtifacts).toHaveBeenCalledWith('file:///a');
     expect(deleteArchivedArtifacts).toHaveBeenCalledWith('file:///b');
     expect(deleteInboundFilesForCompany).toHaveBeenCalledWith('co-1');
@@ -550,16 +578,14 @@ describe('DangerService#resetCompanyData — scoped deletion, config kept', () =
       order.push('journal');
       return journal(args);
     };
-    prismaMock.documentInstance.deleteMany.mockImplementation(() => {
-      order.push('delete-documents');
+    prismaMock.documentArchive.deleteMany.mockImplementation(() => {
+      order.push('delete-archives');
       return Promise.resolve({ count: 0 });
     });
 
     await service.resetCompanyData(USER, 'co-1', otp);
 
-    // `documentInstance.deleteMany` is what cascades `DocumentArchive` — and its `uri` column, the
-    // only pointer to the bytes — away. The inventory has to be committed before it, not after.
-    expect(order).toEqual(['journal', 'delete-documents']);
+    expect(order).toEqual(['journal', 'delete-archives']);
     expect(prismaMock.pendingStorageErasure.rows.map((row) => row.target).sort()).toEqual(
       ['co-1', 'file:///a'].sort(),
     );

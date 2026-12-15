@@ -24,16 +24,13 @@
  * imported document's archive is exactly as undeletable as a sent one's: no NEW guard was needed.
  */
 import prisma from '@/prisma/prisma.service';
-import { ServerMessage } from '../messages/server-message';
-import { DocumentArchiveKind, Prisma } from '../../../../prisma/generated/prisma/client';
-
-import { resolveCompanyCountryCode } from '../country-policy/country-policy';
-import { ArchivedArtifactInput, computeArtifactHash } from './hashing';
-import { persistArtifacts } from './storage';
-import { CURRENT_RETENTION_CALC_VERSION } from './retention/calc-version';
-import { computeRetention } from './retention/compute-retention';
-import { defaultRetentionCatalog } from './retention/registry';
-import { DocumentArchiveResult, StoredArtifactMeta } from './persistence';
+import { DocumentArchiveKind } from '../../../../prisma/generated/prisma/client';
+import {
+  archiveRetentionFields,
+  DocumentArchiveResult,
+  storeArchiveArtifacts,
+  toArchiveResult,
+} from './persistence';
 
 /** The one artifact role this archive ever carries: a single original file per import, never a
  *  format bridge's own multi-artifact set (a DELIVERY archive can carry a PDF *and* a structured
@@ -43,6 +40,7 @@ export const IMPORT_ORIGINAL_ROLE = 'import-original';
 export interface ImportOriginalArchiveInput {
   companyId: string;
   documentId: string;
+  typeId: string;
   /** The original file's own bytes, exactly as the previous tool produced them: never re-encoded,
    *  never converted from one format to another (BOI-CF-COM-10-10-30 §180, quoted in the research
    *  behind #340: a format conversion is fine for convenience, but the ORIGINAL must still be kept
@@ -66,56 +64,23 @@ export interface ImportOriginalArchiveInput {
 export async function createImportOriginalArchive(
   input: ImportOriginalArchiveInput,
 ): Promise<DocumentArchiveResult> {
-  const { companyId, documentId, bytes, mime, issueDate } = input;
-  const artifacts: ArchivedArtifactInput[] = [{ role: IMPORT_ORIGINAL_ROLE, mime, bytes }];
-  const { uri, contentHash } = await persistArtifacts(documentId, artifacts);
+  const { companyId, documentId, typeId, bytes, mime, issueDate } = input;
+  const stored = await storeArchiveArtifacts(documentId, [{ role: IMPORT_ORIGINAL_ROLE, mime, bytes }]);
   const archivedAt = new Date();
-
-  const countryCode = await resolveCompanyCountryCode(companyId);
-  const retentionFile = defaultRetentionCatalog.fileFor(countryCode);
-  const resolved = computeRetention(retentionFile, archivedAt, issueDate);
-
-  // Same per-artifact hashing `persistence.ts#toArtifactMetas` uses (the PLAIN, unframed SHA-256 of
-  // each artifact's own bytes) - distinct from `contentHash` above, which is the FRAMED hash of the
-  // whole, ordered artifact set (hashing.ts's own header). A single-artifact archive still keeps both
-  // numbers, computed the same two ways every other archive in this module already computes them.
-  const artifactMetas: StoredArtifactMeta[] = artifacts.map((a) => ({
-    role: a.role,
-    mime: a.mime,
-    byteLength: a.bytes.length,
-    sha256: computeArtifactHash(a.bytes),
-  }));
+  const retention = await archiveRetentionFields(companyId, archivedAt, issueDate);
 
   const created = await prisma.documentArchive.create({
     data: {
       companyId,
       documentId,
+      sourceDocumentId: documentId,
+      sourceTypeId: typeId,
       kind: DocumentArchiveKind.IMPORT_ORIGINAL,
-      contentHash,
-      uri,
-      artifacts: artifactMetas as unknown as Prisma.InputJsonValue,
+      ...stored,
+      ...retention,
       archivedAt,
-      retentionUntil: resolved.retentionUntil,
-      retentionBasis: resolved.retentionBasis,
-      retentionBasisMessage: resolved.retentionBasisMessage as unknown as Prisma.InputJsonValue,
-      retentionCalcVersion: CURRENT_RETENTION_CALC_VERSION,
     },
   });
 
-  const result: DocumentArchiveResult = {
-    id: created.id,
-    companyId: created.companyId,
-    documentId: created.documentId,
-    kind: created.kind,
-    parentArchiveId: created.parentArchiveId,
-    contentHash: created.contentHash,
-    uri: created.uri,
-    artifacts: artifactMetas,
-    archivedAt: created.archivedAt,
-    retentionUntil: created.retentionUntil,
-    retentionBasis: created.retentionBasis,
-    retentionBasisMessage: (created.retentionBasisMessage ?? null) as unknown as ServerMessage | null,
-    retentionCalcVersion: created.retentionCalcVersion,
-  };
-  return result;
+  return toArchiveResult(created);
 }

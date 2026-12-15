@@ -89,6 +89,89 @@ describe('runAsyncSendAction', () => {
     expect(deliver).not.toHaveBeenCalled();
   });
 
+  describe('issued PDF snapshots', () => {
+    it.each(['invoice', 'credit-note'])(
+      'archives %s after the numbering sidecars and before enqueue',
+      async (typeId) => {
+        mockFound({ typeId });
+        mockNumbered({ typeId, number: 7, displayNumber: 'NO-7' });
+        const order: string[] = [];
+        const onNumbered = vi.fn(async () => {
+          order.push('sidecars');
+        });
+        const ensureIssuedSnapshot = vi.fn(async () => {
+          order.push('snapshot');
+        });
+        const queueDispatcher = {
+          enqueueAction: vi.fn(async () => {
+            order.push('queue');
+          }),
+        };
+        await runAsyncSendAction({
+          ...baseInput,
+          typeId,
+          onNumbered,
+          ensureIssuedSnapshot,
+          queueDispatcher,
+          deliver: vi.fn(),
+        });
+        expect(order).toEqual(['sidecars', 'snapshot', 'queue']);
+        expect(ensureIssuedSnapshot).toHaveBeenCalledExactlyOnceWith('company-1', typeId, 'doc-1');
+      },
+    );
+
+    it('keeps the recovery snapshot when delivery fails', async () => {
+      mockFound({ status: 'sending', typeId: 'invoice', number: null });
+      mockNumbered({ typeId: 'invoice', number: 7, displayNumber: 'NO-7' });
+      const order: string[] = [];
+      const ensureIssuedSnapshot = vi.fn(async () => {
+        order.push('snapshot');
+      });
+      const deliver = vi.fn(async () => {
+        order.push('deliver');
+        throw new Error('mail delivery failed');
+      });
+      await expect(
+        runAsyncSendAction({
+          ...baseInput,
+          typeId: 'invoice',
+          queueDispatcher: { enqueueAction: vi.fn() },
+          ensureIssuedSnapshot,
+          deliver,
+        }),
+      ).rejects.toThrow('mail delivery failed');
+      expect(order).toEqual(['snapshot', 'deliver']);
+      expect(ensureIssuedSnapshot).toHaveBeenCalledOnce();
+    });
+
+    it('tries to archive an already numbered retry and still enqueues if archiving fails', async () => {
+      mockFound({ status: 'send_failed', typeId: 'invoice', number: 7 });
+      vi.mocked(persistence.upsertDocument).mockResolvedValue({
+        id: 'doc-1',
+        typeId: 'invoice',
+        status: 'sending',
+        number: 7,
+        data: baseInput.data,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+      const ensureIssuedSnapshot = vi.fn().mockRejectedValue(new Error('storage unavailable'));
+      const queueDispatcher = { enqueueAction: vi.fn() };
+      await expect(
+        runAsyncSendAction({
+          ...baseInput,
+          typeId: 'invoice',
+          queueDispatcher,
+          ensureIssuedSnapshot,
+          deliver: vi.fn(),
+        }),
+      ).resolves.toMatchObject({ changed: true });
+      expect(takeNumber.takeDocumentNumberForTransitionWithStatus).not.toHaveBeenCalled();
+      expect(ensureIssuedSnapshot).toHaveBeenCalledOnce();
+      expect(queueDispatcher.enqueueAction).toHaveBeenCalledOnce();
+    });
+  });
+
   describe('phase 1 — the record is "draft" or "send_failed": number (if declared), THEN enqueue, deliver NOTHING yet', () => {
     it.each(['draft', 'send_failed'])(
       'from "%s": takes the number ATOMICALLY with the "sending" write, BEFORE enqueueing, and never calls deliver',

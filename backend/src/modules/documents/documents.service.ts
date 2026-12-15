@@ -13,9 +13,7 @@ import { CompanyRole } from '../../../prisma/generated/prisma/client';
 import { logger } from '@/logger/logger.service';
 import { SigningCertificatesService } from '@/modules/company/signing-certificates/signing-certificates.service';
 import { extensionForOriginalMime, safeOriginalMime } from './attachments/content-disposition';
-import { signRenderedPdfIfConfigured } from './signing/sign-instance-pdf';
 import { isArchivedPdfServable } from './rendering/archived-pdf-policy';
-import { renderDocumentInstance } from './rendering/render-instance-pdf';
 import { computeDocumentTotals, descriptorHasLineTotals, DocumentTotals } from './totals/compute-totals';
 import {
   isTaxRoundingMode,
@@ -33,19 +31,29 @@ import {
   resolveApprovalThresholdMinor,
 } from './approval/approval-gate';
 import prisma from '@/prisma/prisma.service';
-import { canRunActionWithScopes, sendScopeRefusalMessage } from '@/utils/scope-check';
+import { canRunActionWithScopes, scopeForDocumentType, sendScopeRefusalMessage } from '@/utils/scope-check';
 
 import {
+  createIssuedSnapshotArchive,
+  isIssuedSnapshotType,
+  renderSignedInstancePdf,
+} from './archive/issued-snapshot';
+import {
   ArchiveVerificationResult,
+  CompanyArchiveFilters,
   DocumentArchiveResult,
   findArchivedPdfArtifact,
+  findCompanyArchive,
   findImportOriginalArtifact,
   findManualAcceptanceArchive,
   findManualAcceptanceAttachment,
+  listCompanyArchives,
   listDocumentArchives,
   ManualAcceptanceManifest,
+  verifyArchive,
   verifyDocumentArchive,
 } from './archive/persistence';
+import { readArchivedArtifact } from './archive/storage';
 import {
   clearCompanyDocumentEmailTemplate,
   getCompanyDocumentEmailTemplates,
@@ -2159,32 +2167,40 @@ export class DocumentsService implements OnModuleInit {
     }
 
     const descriptor = this.mergedDescriptor(typeId);
-    const archived = await findArchivedPdfArtifact(companyId, id, (archivedDataHash) =>
+    const isServable = (archivedDataHash: string | null) =>
       isArchivedPdfServable({
         descriptor,
         status: instance.status,
         currentData: instance.data,
         archivedDataHash,
-      }),
-    );
+      });
+    const archived = await findArchivedPdfArtifact(companyId, id, isServable);
     if (archived) return archived;
 
-    const { pdf } = await renderDocumentInstance(
-      { referenceRegistry: this.referenceRegistry },
-      companyId,
-      descriptor,
-      instance,
-      // Issue #494: a working copy prints its status, an issued document's stand-in for its archive
-      // does not (`rendering/status-line-policy.ts`).
-      'on-demand',
-    );
-    // Signs PAdES-BES when (and only when) this company has an active,
-    // applicable, non-expired certificate configured (`signing/sign-instance-pdf.ts`'s own header).
-    // No certificate → `pdf` returned untouched, byte-for-byte (the invariant every pre-existing
-    // `documents.service.*.spec.ts` and Cypress spec 19 already proves without knowing this call
-    // exists). A configured-but-failing signature THROWS here, same as a Puppeteer failure would —
-    // never a silently-unsigned document served to a company that turned signing on.
-    return signRenderedPdfIfConfigured(this.signingCertificates, companyId, pdf);
+    let rendered: Promise<Buffer> | undefined;
+    const render = () => {
+      rendered ??= renderSignedInstancePdf(
+        { referenceRegistry: this.referenceRegistry },
+        this.signingCertificates,
+        companyId,
+        descriptor,
+        instance,
+      );
+      return rendered;
+    };
+    if (instance.number != null && isIssuedSnapshotType(typeId)) {
+      const snapshot = await createIssuedSnapshotArchive({
+        companyId,
+        typeId,
+        documentId: id,
+        instance,
+        render,
+        isServable,
+        onlyWithoutDelivery: true,
+      });
+      if (snapshot) return snapshot;
+    }
+    return render();
   }
 
   /**
@@ -2447,16 +2463,54 @@ export class DocumentsService implements OnModuleInit {
     };
   }
 
-  /**
-   * "GET .../archives" — legal archiving ⚖. Every archive written for this
-   * document, most recent first — DELIVERY rows (`archive/archive-on-send.ts`, one per successful
-   * delivery that produced at least one artifact) AND, since 2026-09-06, VERDICT rows (the
-   * authority's own terminal verdict on one of those deposits, `archive/persistence.ts#
-   * createAuthorityVerdictArchive`) — see `DocumentArchive`'s own schema comment for both.
-   * `findOwnedDocument` first, the same tenant/existence check every other per-document read in this
-   * class already runs — an archive is never listed for a document belonging to another company, or
-   * that doesn't exist.
-   */
+  listCompanyArchives(
+    companyId: string,
+    filters: Omit<CompanyArchiveFilters, 'allowedTypeIds'>,
+    scopes: string[] | null,
+  ) {
+    if (filters.typeId) this.assertArchiveReadScope(scopes, filters.typeId);
+    const allowedTypeIds =
+      scopes === null
+        ? undefined
+        : this.typeRegistry
+            .list()
+            .map(({ id }) => id)
+            .filter((id) => this.canReadArchiveType(scopes, id));
+    return listCompanyArchives(companyId, { ...filters, allowedTypeIds });
+  }
+
+  async downloadCompanyArchiveOriginal(companyId: string, archiveId: string, scopes: string[] | null) {
+    const archive = await findCompanyArchive(companyId, archiveId);
+    this.assertArchiveReadScope(scopes, archive.sourceTypeId);
+    const artifact = archive.artifacts[0];
+    const bytes = artifact && (await readArchivedArtifact(archive.uri, artifact.role, artifact.mime));
+    if (!bytes) throw new NotFoundException(`Original for archive "${archiveId}" not found.`);
+    const mime = safeOriginalMime(artifact.mime);
+    const filename =
+      archive.indexSnapshot?.fileName ??
+      `${archive.sourceDocumentId ?? archive.id}.${extensionForOriginalMime(mime)}`;
+    return { bytes, mime, filename };
+  }
+
+  async verifyCompanyArchive(companyId: string, archiveId: string, scopes: string[] | null) {
+    const archive = await findCompanyArchive(companyId, archiveId);
+    this.assertArchiveReadScope(scopes, archive.sourceTypeId);
+    return verifyArchive(archive);
+  }
+
+  private canReadArchiveType(scopes: string[] | null, typeId: string | null): boolean {
+    if (scopes === null) return true;
+    const required = typeId === null ? undefined : scopeForDocumentType(typeId, 'read');
+    return required !== undefined && scopes.includes(required);
+  }
+
+  private assertArchiveReadScope(scopes: string[] | null, typeId: string | null): void {
+    if (!this.canReadArchiveType(scopes, typeId)) {
+      throw new ForbiddenException('This API key is missing the scope required for this document type');
+    }
+  }
+
+  /** Lists the archives attached to an existing document after checking company and type. */
   async listDocumentArchives(
     companyId: string,
     typeId: string,

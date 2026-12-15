@@ -1793,10 +1793,8 @@ model DocumentInstance {
   // one per crossed threshold that was actually delivered.
   reminders DocumentReminder[]
 
-  // See DocumentArchive below (archive/) — one row per successful delivery that produced at least
-  // one artifact, never a "current archive" singleton: a re-send after "send_failed" archives AGAIN
-  // (archive/archive-on-send.ts's own header — two archives for the same document are two dated
-  // facts, not a conflict).
+  // Dated records of deliveries, original files, issued PDFs and related events. Archive rows
+  // survive deletion of this document and keep its source ID and type.
   archives DocumentArchive[]
 
   // See PendingDocumentArchive below (archive/) — present ONLY while a delivery's artifacts are
@@ -2333,14 +2331,22 @@ enum DocumentArchiveKind {
   // (archive/retention/, keyed by country + the document's own issueDate) - see
   // archive/import-original.ts for the one dedicated writer, mirroring createAcceptanceArchive.
   IMPORT_ORIGINAL
+  INBOUND_ORIGINAL
+  ISSUED_SNAPSHOT
 }
 
 model DocumentArchive {
   id         String           @id @default(cuid())
   company    Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
   companyId  String
-  document   DocumentInstance @relation(fields: [documentId], references: [id], onDelete: Cascade)
-  documentId String
+  document   DocumentInstance? @relation(fields: [documentId], references: [id], onDelete: SetNull)
+  documentId String?
+
+  // These fields survive document deletion. Nullable while older releases can still write archives.
+  sourceDocumentId String?
+  sourceTypeId     String?
+  indexSnapshot    Json?
+  inboundKey       String? @unique
 
   // See this model's own header. Every row written before this field existed is DELIVERY (the
   // default) — the only kind that existed at the time.
@@ -2396,10 +2402,10 @@ model DocumentArchive {
 
   // Issue #490: SHA-256 over the document's `data` the archived PDF was rendered from, computed with
   // the SAME canonical hash an e-signature binds to (`archive/document-data-hash.ts`, issue #477).
-  // DELIVERY rows only. `documents.service.ts#renderInstancePdf` serves the archived PDF of a document
+  // DELIVERY and ISSUED_SNAPSHOT rows. `documents.service.ts#renderInstancePdf` serves the archived PDF of a document
   // that is not issued yet only while its current `data` still hashes to this value, so a quote
   // edited back to "draft" downloads its edited content instead of the last sent one. NULL for every
-  // row written before this column existed and for every non-DELIVERY row: nothing proves which data
+  // row written before this column existed and for kinds without rendered data: nothing proves which data
   // those bytes came from, so an unissued document with a NULL here is rendered fresh. No backfill.
   documentDataHash String?
 
@@ -2443,6 +2449,8 @@ model DocumentArchive {
   retentionCalcVersion Int?
 
   @@index([companyId, documentId])
+  @@index([companyId, sourceDocumentId])
+  @@index([companyId, sourceTypeId, archivedAt])
 }
 
 // THE RETRY JOURNAL OF THE LEGAL ARCHIVE — one row per DELIVERED document whose archiving attempt
@@ -2486,7 +2494,7 @@ model PendingDocumentArchive {
   // so its `Log` rows land on the company whose archive is missing.
   companyId String
 
-  // `onDelete: Cascade`, like `DocumentArchive.document` above: a deleted document has no archive to
+  // `onDelete: Cascade`: a deleted document has no pending delivery archive to
   // owe anyone, and bytes kept for a row nothing can name any more would be exactly the defect
   // `PendingStorageErasure` below exists to prevent.
   document   DocumentInstance @relation(fields: [documentId], references: [id], onDelete: Cascade)
@@ -2552,7 +2560,7 @@ enum PendingStorageErasureKind {
 //
 // `DocumentArchive.uri` was the ONLY pointer to an archived document's bytes, and the archive path
 // is `<root>/<documentId>/<contentHash>/` — `companyId` appears NOWHERE in it. Delete the company
-// and Postgres cascades `DocumentInstance` → `DocumentArchive` away, taking every uri with it: the
+// and Postgres cascades directly from `Company` to `DocumentArchive`, taking every uri with it. The
 // bytes stay on the volume (or in the bucket) and no scan can afterwards decide which of them
 // belonged to the deleted company. Still there for a subpoena or a breach, gone for the customer who
 // asked to be erased. A row here is what survives that cascade and keeps them nameable.

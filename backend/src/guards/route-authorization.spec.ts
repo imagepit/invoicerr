@@ -188,6 +188,8 @@ const NO_SCOPE_IS_CORRECT: Record<string, string> = {
  * holds when the verb is not actually describing a state change.
  */
 const WRITE_WITHOUT_WRITE_SCOPE_IS_CORRECT: Record<string, string> = {
+  'DocumentsController#verifyCompanyArchive':
+    'Re-reads archived bytes and compares their hashes. The operation returns a verdict without saving it.',
   'DocumentsController#resolveActionParamsDefaults':
     'A POST that writes nothing: it computes the pre-fill values for an action-parameters form and ' +
     'returns them. It is a POST only because the values are derived from a request BODY (the ' +

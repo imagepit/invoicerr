@@ -2,6 +2,7 @@ import { BadRequestException, NotImplementedException } from '@nestjs/common';
 
 import { WebhookEvent } from '../../../../prisma/generated/prisma/client';
 import { logger } from '@/logger/logger.service';
+import { EnsureIssuedSnapshot } from '../archive/issued-snapshot';
 import { decimalsFor, toMinor } from '@/utils/financial';
 
 import {
@@ -60,6 +61,7 @@ import {
 } from './generic-actions';
 
 export interface InvoiceActionDeps {
+  ensureIssuedSnapshot?: EnsureIssuedSnapshot;
   transportRegistry: TransportRegistry;
   queueDispatcher: DocumentActionQueueDispatcher;
   /** See `async-send.ts`'s own `RunAsyncSendInput.events` header. */
@@ -761,6 +763,7 @@ async function performInvoiceSend(ctx: ActionContext, deps: InvoiceActionDeps): 
     // stashed. See each function's own header for why NEITHER ever throws: the preflight step just
     // above is what can still refuse the whole issuance, these are defensive re-checks running
     // after a number has already been irreversibly spent.
+    ensureIssuedSnapshot: deps.ensureIssuedSnapshot,
     onNumbered: async ({ companyId: c, documentId, numbered, data: numberedData }) => {
       await attachAtcudToNumberedDocument(c, 'invoice', documentId, numbered);
       await attachVatNationalCurrencyToNumberedDocument(documentId, numberedData);
@@ -917,6 +920,7 @@ export function registerInvoiceActions(registry: ActionRegistry, deps: InvoiceAc
         // queue, no worker) for a validated-but-unsent invoice the way there is for "sending".
         await attachAtcudToNumberedDocument(companyId, 'invoice', documentId, numbered);
         await attachVatNationalCurrencyToNumberedDocument(documentId, resolvedData);
+        await deps.ensureIssuedSnapshot?.(companyId, 'invoice', documentId);
         if (INVOICE_DECREMENTS_STOCK) {
           await applyStockOnIssuance(companyId, document);
         }

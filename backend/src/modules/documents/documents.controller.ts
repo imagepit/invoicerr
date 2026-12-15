@@ -7,6 +7,7 @@ import {
   ExecutionContext,
   ForbiddenException,
   Get,
+  HttpCode,
   Param,
   Patch,
   Post,
@@ -28,6 +29,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Response } from 'express';
+import { z } from 'zod';
 import { memoryStorage } from 'multer';
 import { Observable } from 'rxjs';
 
@@ -123,6 +125,29 @@ const CallerScopes = createParamDecorator(
   (_data: unknown, ctx: ExecutionContext): string[] | null =>
     (ctx.switchToHttp().getRequest() as RequestWithUser).scopes,
 );
+
+const archiveDateOnly = z.iso.date();
+const archiveTimestamp = z.iso.datetime({ offset: true });
+
+function archiveDate(value: unknown, name: 'from' | 'to'): Date | undefined {
+  if (value === undefined) return undefined;
+  const day = archiveDateOnly.safeParse(value);
+  if (day.success) return new Date(`${day.data}T${name === 'to' ? '23:59:59.999' : '00:00:00.000'}Z`);
+  const time = archiveTimestamp.safeParse(value);
+  if (time.success) return new Date(time.data);
+  throw new BadRequestException(`"${name}" must be an ISO 8601 date or timestamp with a time zone.`);
+}
+
+function archivePageNumber(value: unknown, name: 'limit' | 'offset'): number | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value === 'string' && /^\d+$/.test(value)) {
+    const number = Number(value);
+    if (Number.isSafeInteger(number) && number >= (name === 'limit' ? 1 : 0)) return number;
+  }
+  throw new BadRequestException(
+    `"${name}" must be an integer ${name === 'limit' ? 'greater than zero' : 'of zero or more'}.`,
+  );
+}
 
 @ApiTags('documents')
 @Controller('documents')
@@ -1050,6 +1075,75 @@ export class DocumentsController {
       firstValue(typeId),
       parseListDocumentsQuery(listQuery),
     );
+  }
+
+  @Get('archives')
+  @RequiresDocumentTypeScope('read', 'every-type')
+  @ApiOperation({ summary: 'List archives for the active company, including deleted documents' })
+  @ApiQuery({ name: 'typeId', required: false, type: String })
+  @ApiQuery({ name: 'from', required: false, type: String })
+  @ApiQuery({ name: 'to', required: false, type: String })
+  @ApiQuery({ name: 'includeDeleted', required: false, type: Boolean })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'offset', required: false, type: Number })
+  listCompanyArchives(
+    @ActiveCompany() companyId: string,
+    @CallerScopes() scopes: string[] | null,
+    @Query('typeId') typeId?: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+    @Query('includeDeleted') includeDeleted?: string,
+    @Query('limit') limit?: string,
+    @Query('offset') offset?: string,
+  ) {
+    if (typeId !== undefined && (typeof typeId !== 'string' || !typeId.trim())) {
+      throw new BadRequestException('"typeId" must be a document type.');
+    }
+    if (includeDeleted !== undefined && includeDeleted !== 'true' && includeDeleted !== 'false') {
+      throw new BadRequestException('"includeDeleted" must be true or false.');
+    }
+    const start = archiveDate(from, 'from');
+    const end = archiveDate(to, 'to');
+    if (start && end && start > end) throw new BadRequestException('"from" must be on or before "to".');
+    return this.documentsService.listCompanyArchives(
+      companyId,
+      {
+        typeId,
+        from: start,
+        to: end,
+        includeDeleted: includeDeleted !== 'false',
+        limit: archivePageNumber(limit, 'limit'),
+        offset: archivePageNumber(offset, 'offset'),
+      },
+      scopes,
+    );
+  }
+
+  @Get('archives/:archiveId/original')
+  @RequiresDocumentTypeScope('read', 'every-type')
+  @ApiOperation({ summary: 'Download the first file from a company archive' })
+  async downloadCompanyArchiveOriginal(
+    @ActiveCompany() companyId: string,
+    @Param('archiveId') archiveId: string,
+    @CallerScopes() scopes: string[] | null,
+    @Res() res: Response,
+  ): Promise<void> {
+    sendInertFile(
+      res,
+      await this.documentsService.downloadCompanyArchiveOriginal(companyId, archiveId, scopes),
+    );
+  }
+
+  @Post('archives/:archiveId/verify')
+  @HttpCode(200)
+  @RequiresDocumentTypeScope('read', 'every-type')
+  @ApiOperation({ summary: 'Check the integrity of a company archive' })
+  verifyCompanyArchive(
+    @ActiveCompany() companyId: string,
+    @Param('archiveId') archiveId: string,
+    @CallerScopes() scopes: string[] | null,
+  ) {
+    return this.documentsService.verifyCompanyArchive(companyId, archiveId, scopes);
   }
 
   @Get(':id/totals')

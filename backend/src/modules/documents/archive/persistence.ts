@@ -34,7 +34,10 @@ export interface StoredArtifactMeta {
 export interface DocumentArchiveResult {
   id: string;
   companyId: string;
-  documentId: string;
+  documentId: string | null;
+  sourceDocumentId: string | null;
+  sourceTypeId: string | null;
+  indexSnapshot: ArchiveIndexSnapshot | null;
   /** See `DocumentArchive`'s own schema comment — `'DELIVERY'` for every archive written before this
    *  field existed, and for every ordinary "artifact actually sent" archive since; `'VERDICT'` only
    *  for the authority's own later verdict on one of those. */
@@ -56,6 +59,14 @@ export interface DocumentArchiveResult {
   retentionCalcVersion: number | null;
 }
 
+export interface ArchiveIndexSnapshot {
+  transactionDate: string | null;
+  amount: number | null;
+  currency: string | null;
+  counterparty: string | null;
+  fileName: string | null;
+}
+
 function toArtifactMetas(artifacts: ArchivedArtifactInput[]): StoredArtifactMeta[] {
   return artifacts.map((a) => ({
     role: a.role,
@@ -65,26 +76,45 @@ function toArtifactMetas(artifacts: ArchivedArtifactInput[]): StoredArtifactMeta
   }));
 }
 
-/**
- * The document's own `data.issueDate`, parsed — the SAME field name `formats/shared-build.ts` and
- * `rendering/render-instance-pdf.ts#legalMentionsFor` already read for this exact purpose (BT-2 /
- * the mentions freeze date). Never `archivedAt`: using the moment this archive happens to be written
- * as a stand-in for when the document was ISSUED is precisely the defect `compute-retention.ts`'s own
- * header exists to fix. Returns `undefined` — never "now", never a throw — for a document with no
- * parseable `issueDate` at all (a type with no such field, or a genuinely malformed one):
- * `computeRetention` already treats a missing issue date as "cannot resolve this rule" rather than a
- * license to guess, the same posture `calendar-day.ts#isOnOrAfterCalendarDay` holds for the
- * very same field.
- */
-async function resolveDocumentIssueDate(companyId: string, documentId: string): Promise<Date | undefined> {
+/** The source type and issue date for this company's document. */
+async function resolveArchiveSource(companyId: string, documentId: string) {
   const document = await prisma.documentInstance.findFirst({
     where: { id: documentId, companyId },
-    select: { data: true },
+    select: { data: true, typeId: true },
   });
-  const rawIssueDate = (document?.data as Record<string, unknown> | undefined)?.issueDate;
-  if (typeof rawIssueDate !== 'string' && typeof rawIssueDate !== 'number') return undefined;
-  const issueDate = new Date(rawIssueDate);
-  return Number.isNaN(issueDate.getTime()) ? undefined : issueDate;
+  if (!document) throw new NotFoundException(`Document "${documentId}" not found.`);
+  return {
+    typeId: document.typeId,
+    issueDate: parseArchiveDate((document.data as Record<string, unknown> | null)?.issueDate),
+  };
+}
+
+export function parseArchiveDate(value: unknown): Date | undefined {
+  if (typeof value !== 'string' && typeof value !== 'number') return undefined;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? undefined : date;
+}
+
+export async function storeArchiveArtifacts(documentId: string, artifacts: ArchivedArtifactInput[]) {
+  return {
+    ...(await persistArtifacts(documentId, artifacts)),
+    artifacts: toArtifactMetas(artifacts) as unknown as Prisma.InputJsonValue,
+  };
+}
+
+export async function archiveRetentionFields(
+  companyId: string,
+  archivedAt: Date,
+  issueDate: Date | undefined,
+  catalog: RetentionCatalog = defaultRetentionCatalog,
+) {
+  const countryCode = await resolveCompanyCountryCode(companyId);
+  const retention = computeRetention(catalog.fileFor(countryCode), archivedAt, issueDate);
+  return {
+    ...retention,
+    retentionBasisMessage: retention.retentionBasisMessage as unknown as Prisma.InputJsonValue,
+    retentionCalcVersion: CURRENT_RETENTION_CALC_VERSION,
+  };
 }
 
 /** The artifact metadata a `DocumentArchive` row stores as JSON. */
@@ -92,10 +122,16 @@ function artifactsOf(row: { artifacts: Prisma.JsonValue | null }): StoredArtifac
   return (row.artifacts ?? []) as unknown as StoredArtifactMeta[];
 }
 
-function toResult(row: {
+const archiveDocumentType = { document: { select: { typeId: true } } } as const;
+
+export function toArchiveResult(row: {
   id: string;
   companyId: string;
-  documentId: string;
+  documentId: string | null;
+  sourceDocumentId: string | null;
+  sourceTypeId: string | null;
+  document?: { typeId: string } | null;
+  indexSnapshot?: Prisma.JsonValue;
   kind?: DocumentArchiveKind;
   parentArchiveId?: string | null;
   contentHash: string;
@@ -114,6 +150,9 @@ function toResult(row: {
     id: row.id,
     companyId: row.companyId,
     documentId: row.documentId,
+    sourceDocumentId: row.sourceDocumentId ?? row.documentId,
+    sourceTypeId: row.sourceTypeId ?? row.document?.typeId ?? null,
+    indexSnapshot: (row.indexSnapshot ?? null) as unknown as ArchiveIndexSnapshot | null,
     // `?? 'DELIVERY'` covers only offline test mocks that construct a row by hand without the
     // column (real Prisma rows always carry it, `@default(DELIVERY)` — see the schema comment).
     kind: row.kind ?? DocumentArchiveKind.DELIVERY,
@@ -131,14 +170,13 @@ function toResult(row: {
 
 /**
  * Writes ONE archive for the artifacts actually delivered — called only by `archive-on-send.ts`,
- * never directly by a controller (no route creates an archive on demand: an archive exists ONLY
- * because a delivery actually took place).
+ * and the delivery archive retry sweep.
  *
  * Retention (⚖) is resolved HERE, at write time, for the ISSUING company's own country — never
  * recomputed later: an archive keeps the rule that applied at the moment it was made, the same
  * discipline `mentions/invoice-notes.ts` applies to mentions frozen at issue time. The duration
  * itself is counted from the document's own ISSUE date (`data.issueDate`, see
- * `resolveDocumentIssueDate` above) along the axis each rule declares
+ * `resolveArchiveSource` above) along the axis each rule declares
  * (`retention/schema.ts#RetentionOrigin`) — never from `archivedAt`, which is only the instant THIS
  * code happened to run and carries no legal weight of its own (see `retention/compute-retention.ts`).
  */
@@ -161,40 +199,25 @@ export async function createDocumentArchive(
     throw new Error(`Cannot archive document "${documentId}": no artifacts were actually delivered.`);
   }
 
-  const { uri, contentHash } = await persistArtifacts(documentId, artifacts);
-  const artifactMetas = toArtifactMetas(artifacts);
+  const { typeId, issueDate } = await resolveArchiveSource(companyId, documentId);
+  const stored = await storeArchiveArtifacts(documentId, artifacts);
   const archivedAt = new Date();
-
-  const countryCode = await resolveCompanyCountryCode(companyId);
-  const retentionFile = retentionCatalog.fileFor(countryCode);
-  const issueDate = await resolveDocumentIssueDate(companyId, documentId);
-  const { retentionUntil, retentionBasis, retentionBasisMessage } = computeRetention(
-    retentionFile,
-    archivedAt,
-    issueDate,
-  );
+  const retention = await archiveRetentionFields(companyId, archivedAt, issueDate, retentionCatalog);
 
   const created = await prisma.documentArchive.create({
     data: {
       companyId,
       documentId,
-      contentHash,
-      uri,
-      artifacts: artifactMetas as unknown as Prisma.InputJsonValue,
+      sourceDocumentId: documentId,
+      sourceTypeId: typeId,
+      ...stored,
+      ...retention,
       documentDataHash: input.documentDataHash ?? null,
       archivedAt,
-      retentionUntil,
-      retentionBasis,
-      retentionBasisMessage: retentionBasisMessage as unknown as Prisma.InputJsonValue,
-      // See `retention/calc-version.ts` — names WHICH version of the algorithm above produced the two
-      // fields just written, so a future fix to that algorithm (or today's UI reading rows from
-      // before this column existed) can tell a stale calculation from a current one without ever
-      // rewriting this row again.
-      retentionCalcVersion: CURRENT_RETENTION_CALC_VERSION,
     },
   });
 
-  return toResult(created);
+  return toArchiveResult(created);
 }
 
 /** What archiving a terminal authority verdict actually did — read by `archiveTerminalAuthorityVerdict`
@@ -247,6 +270,7 @@ export async function createAuthorityVerdictArchive(
   if (!parent) {
     return { archived: false, reason: 'no-deposit-archive' };
   }
+  const sourceTypeId = parent.sourceTypeId ?? (await resolveArchiveSource(companyId, documentId)).typeId;
 
   const receivedAt = new Date();
   const deposit: AttestedDeposit = { documentId, archiveId: parent.id, contentHash: parent.contentHash };
@@ -275,6 +299,8 @@ export async function createAuthorityVerdictArchive(
       {
         companyId,
         documentId,
+        sourceDocumentId: documentId,
+        sourceTypeId,
         kind: DocumentArchiveKind.VERDICT,
         parentArchiveId: parent.id,
         verdictKey,
@@ -480,9 +506,6 @@ async function createAcceptanceArchive(input: {
     { role, mime: 'application/json', bytes: manifest },
     ...(input.extraArtifacts ?? []),
   ];
-  const { uri, contentHash } = await persistArtifacts(documentId, artifacts);
-  const archivedAt = new Date();
-
   const parent = await prisma.documentArchive.findFirst({
     where: input.parentArchiveId
       ? { id: input.parentArchiveId, companyId, documentId, kind: DocumentArchiveKind.DELIVERY }
@@ -490,6 +513,12 @@ async function createAcceptanceArchive(input: {
     orderBy: { archivedAt: 'desc' },
   });
 
+  const source =
+    parent?.sourceTypeId != null
+      ? { typeId: parent.sourceTypeId, issueDate: undefined }
+      : await resolveArchiveSource(companyId, documentId);
+  const { uri, contentHash } = await persistArtifacts(documentId, artifacts);
+  const archivedAt = new Date();
   let retentionUntil: Date | null;
   let retentionBasis: string | null;
   let retentionBasisMessage: ServerMessage | null;
@@ -502,7 +531,7 @@ async function createAcceptanceArchive(input: {
   } else {
     const countryCode = await resolveCompanyCountryCode(companyId);
     const retentionFile = defaultRetentionCatalog.fileFor(countryCode);
-    const issueDate = await resolveDocumentIssueDate(companyId, documentId);
+    const issueDate = source.issueDate;
     const resolved = computeRetention(retentionFile, archivedAt, issueDate);
     retentionUntil = resolved.retentionUntil;
     retentionBasis = resolved.retentionBasis;
@@ -514,6 +543,8 @@ async function createAcceptanceArchive(input: {
     data: {
       companyId,
       documentId,
+      sourceDocumentId: documentId,
+      sourceTypeId: source.typeId,
       kind: DocumentArchiveKind.ACCEPTANCE,
       parentArchiveId: parent?.id ?? null,
       contentHash,
@@ -529,7 +560,7 @@ async function createAcceptanceArchive(input: {
     },
   });
 
-  return toResult(created);
+  return toArchiveResult(created);
 }
 
 /** The most recent ACCEPTANCE row holding a manual-acceptance manifest (see the #477 note below). */
@@ -611,46 +642,67 @@ export async function listDocumentArchives(
 ): Promise<DocumentArchiveResult[]> {
   const rows = await prisma.documentArchive.findMany({
     where: { companyId, documentId },
+    include: archiveDocumentType,
     orderBy: { archivedAt: 'desc' },
   });
-  return rows.map(toResult);
+  return rows.map(toArchiveResult);
+}
+
+export interface CompanyArchiveFilters {
+  typeId?: string;
+  allowedTypeIds?: string[];
+  from?: Date;
+  to?: Date;
+  includeDeleted?: boolean;
+  limit?: number;
+  offset?: number;
+}
+
+export async function listCompanyArchives(companyId: string, filters: CompanyArchiveFilters = {}) {
+  const { typeId, allowedTypeIds, from, to, includeDeleted = true, limit = 100, offset = 0 } = filters;
+  const sourceTypeId = typeId ?? (allowedTypeIds ? { in: allowedTypeIds } : undefined);
+  const rows = await prisma.documentArchive.findMany({
+    where: {
+      companyId,
+      OR:
+        sourceTypeId === undefined
+          ? undefined
+          : [{ sourceTypeId }, { sourceTypeId: null, document: { is: { typeId: sourceTypeId } } }],
+      archivedAt: { gte: from, lte: to },
+      documentId: includeDeleted ? undefined : { not: null },
+    },
+    include: archiveDocumentType,
+    orderBy: [{ archivedAt: 'desc' }, { id: 'desc' }],
+    take: Math.min(limit, 500),
+    skip: offset,
+  });
+  return rows.map((row) => {
+    const { uri: _uri, ...archive } = toArchiveResult(row);
+    return { ...archive, documentExists: row.documentId !== null };
+  });
 }
 
 /**
- * Looks for a human-readable, already-final PDF among the artifacts this document's most recent
- * DELIVERY archive actually preserved — used by `documents.service.ts#renderInstancePdf` to skip the
- * Chromium render entirely whenever one already exists, rather than re-rendering (and, if configured,
- * re-signing) bytes that were already produced and archived at send time.
- *
- * Matches ONLY `role: 'pdf'` (`send-document-email.ts`'s own archived artifact for the "email"
- * transport) — the SAME `rendering/render-instance-pdf.ts` composition `renderInstancePdf` itself
- * runs, PAdES-signed if that was configured AT SEND TIME (`renderInstancePdf`'s own header), so those
- * bytes are byte-for-byte what a fresh render would produce today for an unedited, already-sent
- * document. Deliberately does NOT match "pdp"/"chorus-pro"'s own `role: 'facturx'` artifact even
- * though ITS mime is also `application/pdf` (a Factur-X file is a real, renderable PDF/A-3): that
- * artifact is what was actually DEPOSITED at the authority, built by a pipeline that never applies
- * this company's PAdES signature — serving it here would silently change what "GET .../pdf" has
- * always meant for exactly the companies who configured signing. `null` for a document with no
- * DELIVERY archive at all (a draft, a document whose archiving attempt itself failed —
- * `lastArchiveError`), for one delivered through "ksef"/"sdi" (their own archived artifact is XML,
- * never a PDF), and for a credit note issued before issue #499 (its send archived nothing; since
- * then it always archives its own PDF, `credit-note-actions.ts`), the
- * caller falls back to rendering fresh in every one of those cases, exactly as it always has.
- *
- * Issue #490: `isServable`, when given, is asked with the archive's own recorded `documentDataHash`
- * BEFORE any byte is read from storage, and a `false` answers `null` like every case above - that is
- * how `renderInstancePdf` refuses an archive that no longer matches an unissued document's current
- * data (`rendering/archived-pdf-policy.ts`) without paying for a storage read it would then discard.
+ * Reads the plain PDF from the latest delivery archive, or the latest issued snapshot if there
+ * is no delivery archive. A delivery containing only a structured artifact such as Factur-X
+ * leaves the PDF endpoint to render a human-readable copy with the configured signing policy.
+ * The caller's data check runs before reading the stored bytes.
  */
 export async function findArchivedPdfArtifact(
   companyId: string,
   documentId: string,
   isServable?: (archivedDataHash: string | null) => boolean,
 ): Promise<Buffer | null> {
-  const archive = await prisma.documentArchive.findFirst({
+  const delivery = await prisma.documentArchive.findFirst({
     where: { companyId, documentId, kind: DocumentArchiveKind.DELIVERY },
     orderBy: { archivedAt: 'desc' },
   });
+  const archive =
+    delivery ??
+    (await prisma.documentArchive.findFirst({
+      where: { companyId, documentId, kind: DocumentArchiveKind.ISSUED_SNAPSHOT },
+      orderBy: { archivedAt: 'desc' },
+    }));
   if (!archive) return null;
   if (isServable && !isServable(archive.documentDataHash ?? null)) return null;
 
@@ -701,11 +753,24 @@ export async function findOwnedArchive(
 ): Promise<DocumentArchiveResult> {
   const row = await prisma.documentArchive.findFirst({
     where: { id: archiveId, companyId, documentId },
+    include: archiveDocumentType,
   });
   if (!row) {
     throw new NotFoundException(`Archive "${archiveId}" not found for document "${documentId}".`);
   }
-  return toResult(row);
+  return toArchiveResult(row);
+}
+
+export async function findCompanyArchive(
+  companyId: string,
+  archiveId: string,
+): Promise<DocumentArchiveResult> {
+  const row = await prisma.documentArchive.findFirst({
+    where: { id: archiveId, companyId },
+    include: archiveDocumentType,
+  });
+  if (!row) throw new NotFoundException(`Archive "${archiveId}" not found.`);
+  return toArchiveResult(row);
 }
 
 export interface ArchiveMismatch {
@@ -740,7 +805,10 @@ export async function verifyDocumentArchive(
   archiveId: string,
 ): Promise<ArchiveVerificationResult> {
   const archive = await findOwnedArchive(companyId, documentId, archiveId);
+  return verifyArchive(archive);
+}
 
+export async function verifyArchive(archive: DocumentArchiveResult): Promise<ArchiveVerificationResult> {
   const mismatches: ArchiveMismatch[] = [];
   const rehashed: ArchivedArtifactInput[] = [];
 

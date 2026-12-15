@@ -90,6 +90,8 @@ describe('quote acceptance race - manual acceptance vs. OTP signature (issue #37
       data: {
         companyId,
         documentId: quote.id,
+        sourceDocumentId: quote.id,
+        sourceTypeId: 'quote',
         kind: DocumentArchiveKind.DELIVERY,
         contentHash: `race-${quote.id}`,
         uri: `file:///nowhere/${quote.id}`,

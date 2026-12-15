@@ -322,6 +322,8 @@ export interface RunAsyncSendInput {
    * never sets `stockEffect`), matching what each descriptor already says.
    */
   decrementsStock?: boolean;
+  /** Runs after numbering and its sidecars, before the document can be delivered. */
+  ensureIssuedSnapshot?: (companyId: string, typeId: string, documentId: string) => Promise<void>;
   /**
    * Optional hook run immediately after THIS call actually WINS the numbering race just above (the
    * exact same `numbered` truthy condition the stock-effect call already gates on — never for the
@@ -366,6 +368,22 @@ export interface RunAsyncSendInput {
   additionalFromStatuses?: string[];
 }
 
+async function archiveIssuedPdf(
+  ensureIssuedSnapshot: RunAsyncSendInput['ensureIssuedSnapshot'],
+  companyId: string,
+  typeId: string,
+  documentId: string,
+): Promise<void> {
+  try {
+    await ensureIssuedSnapshot?.(companyId, typeId, documentId);
+  } catch (error) {
+    logger.warn('Failed to archive the issued PDF', {
+      category: 'documents',
+      details: { companyId, typeId, documentId, error },
+    });
+  }
+}
+
 /**
  * Every descriptor-derived flag `runAsyncSendAction` takes, read off the type's own descriptor in one
  * place instead of at every "send" call site: the numbering flags (`asyncSendNumbering`,
@@ -394,6 +412,7 @@ export async function runAsyncSendAction(input: RunAsyncSendInput): Promise<Acti
     numberingOnlyFrom,
     decrementsStock = false,
     onNumbered,
+    ensureIssuedSnapshot,
     events,
     webhooks,
     additionalFromStatuses = [],
@@ -457,6 +476,7 @@ export async function runAsyncSendAction(input: RunAsyncSendInput): Promise<Acti
         if (onNumbered) {
           await onNumbered({ companyId, typeId, documentId: record.id, numbered: recovery.numbered, data });
         }
+        await archiveIssuedPdf(ensureIssuedSnapshot, companyId, typeId, record.id);
       }
     }
 
@@ -742,6 +762,10 @@ export async function runAsyncSendAction(input: RunAsyncSendInput): Promise<Acti
     // are anchored to `numbered` being the atomic winner of the numbering race, never to
     // `numberOnEnqueue` alone.
     if (onNumbered) await onNumbered({ companyId, typeId, documentId: sending.id, numbered, data });
+  }
+
+  if (sending.number != null) {
+    await archiveIssuedPdf(ensureIssuedSnapshot, companyId, typeId, sending.id);
   }
 
   await queueDispatcher.enqueueAction({
