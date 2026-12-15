@@ -44,6 +44,7 @@ describe('createInboundOriginalArchive', () => {
   });
 
   afterAll(async () => {
+    if (companyId) await prisma.documentChangeLog.deleteMany({ where: { companyId } });
     if (companyId) await prisma.company.delete({ where: { id: companyId } });
     vi.unstubAllEnvs();
     rmSync(directory, { recursive: true, force: true });
@@ -205,7 +206,13 @@ describe('createInboundOriginalArchive', () => {
       description: 'Sample Rail',
       attachment: await buildAttachment('initial receipt', 'receipt.pdf'),
     };
-    const context = { companyId, typeId, params: {}, data };
+    const context = {
+      companyId,
+      typeId,
+      params: {},
+      data,
+      actor: { id: 'operator', name: 'Test', email: 'test@example.invalid' },
+    };
     const id = (await save(context)).document!.id;
     const where = { companyId, sourceDocumentId: id };
     await save({ ...context, documentId: id });
@@ -215,7 +222,16 @@ describe('createInboundOriginalArchive', () => {
       documentId: id,
       data: { ...data, attachment: await buildAttachment('corrected receipt', 'corrected.pdf') },
     });
-    await remove({ ...context, documentId: id, currentStatus: 'draft' });
+    await remove({ ...context, documentId: id, currentStatus: 'draft', params: { reason: 'duplicate' } });
+    const changes = await prisma.documentChangeLog.findMany({
+      where: { companyId, documentId: id },
+      orderBy: { createdAt: 'asc' },
+    });
+    expect(changes).toMatchObject([
+      { action: 'update', reason: null },
+      { action: 'delete', reason: 'duplicate', after: null },
+    ]);
+    expect(changes[0].after).toEqual(changes[1].before);
     const rows = await prisma.documentArchive.findMany({ where });
     expect(rows).toHaveLength(2);
     expect(rows.every((row) => row.documentId === null)).toBe(true);
