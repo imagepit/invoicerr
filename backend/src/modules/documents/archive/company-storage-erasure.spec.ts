@@ -29,7 +29,8 @@ import { persistInboundFile } from '../received-invoices/storage';
 interface ArchiveRow {
   id: string;
   companyId: string;
-  documentId: string;
+  documentId: string | null;
+  sourceDocumentId: string;
   uri: string;
   retentionUntil: Date | null;
   retentionBasis: string | null;
@@ -153,6 +154,7 @@ async function archiveOne(
     id: `archive-${nextId++}`,
     companyId: COMPANY,
     documentId,
+    sourceDocumentId: documentId,
     uri,
     retentionUntil: retention?.until ?? null,
     retentionBasis: retention?.basis ?? null,
@@ -247,6 +249,7 @@ describe('deleting a company erases the bytes it owns, not only the rows', () =>
       id: 'archive-other',
       companyId: 'some-other-company',
       documentId: 'doc-theirs',
+      sourceDocumentId: 'doc-theirs',
       uri: theirUri,
       retentionUntil: null,
       retentionBasis: null,
@@ -257,6 +260,30 @@ describe('deleting a company erases the bytes it owns, not only the rows', () =>
 
     expect(existsSync(mine.file)).toBe(false);
     expect(existsSync(theirFile)).toBe(true);
+  });
+
+  it('journals the deleted document source and keeps shared bytes until the latest deadline', async () => {
+    const earlier = new Date('2020-02-01');
+    const later = new Date('2099-03-01');
+    const artifact = await archiveOne('expense-deleted', 'receipt', { until: earlier, basis: 'earlier' });
+    archiveRows[0].documentId = null;
+    archiveRows.push({
+      ...archiveRows[0],
+      id: 'later-version',
+      retentionUntil: later,
+      retentionBasis: 'later',
+    });
+    await deleteCompanyPermanentlyNow(COMPANY);
+    expect(journalRows.filter((row) => row.kind === 'ARCHIVE')).toMatchObject([
+      {
+        target: artifact.uri,
+        documentId: 'expense-deleted',
+        retentionUntil: later,
+        retentionBasis: 'later',
+        erasedAt: null,
+      },
+    ]);
+    expect(existsSync(artifact.file)).toBe(true);
   });
 
   it('refuses to journal — and so never erases — a company the stale-read guard declined to delete', async () => {
@@ -319,6 +346,7 @@ describe('a crash between the commit and the erasure', () => {
       id: 'archive-s3',
       companyId: COMPANY,
       documentId: 'doc-2',
+      sourceDocumentId: 'doc-2',
       uri: 's3://some-bucket/doc-2/deadbeef',
       retentionUntil: null,
       retentionBasis: null,

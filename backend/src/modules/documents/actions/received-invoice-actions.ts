@@ -2,6 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 
 import { toMinor } from '@/utils/financial';
 
+import { createInboundOriginalArchive } from '../archive/inbound-original';
 import { findOwnedDocument, updateDocumentStatus, upsertDocument } from '../persistence';
 import { DocumentWebhookEmitter } from '../queue/document-webhooks';
 import { extractReceivedInvoiceFields } from '../received-invoices/extraction';
@@ -100,6 +101,7 @@ export function registerReceivedInvoiceActions(
       dataWithWarnings,
       ['received'],
     );
+    await createInboundOriginalArchive(companyId, document);
 
     const supplierClientId = typeof data.supplierClient === 'string' ? data.supplierClient : undefined;
     if (supplierClientId) {

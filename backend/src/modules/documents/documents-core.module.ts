@@ -1,4 +1,9 @@
 import { Logger, Module } from '@nestjs/common';
+import {
+  createIssuedSnapshotArchive,
+  EnsureIssuedSnapshot,
+  renderSignedInstancePdf,
+} from './archive/issued-snapshot';
 
 import { ArticlesModule } from '@/modules/articles/articles.module';
 import { ArticlesService } from '@/modules/articles/articles.service';
@@ -516,6 +521,21 @@ function buildActionRegistry(
   channelCredentials: ChannelCredentialsService,
 ): ActionRegistry {
   const registry = new ActionRegistry();
+  const ensureIssuedSnapshot: EnsureIssuedSnapshot = async (companyId, typeId, documentId) => {
+    await createIssuedSnapshotArchive({
+      companyId,
+      typeId,
+      documentId,
+      render: (instance) =>
+        renderSignedInstancePdf(
+          { referenceRegistry },
+          signingCertificates,
+          companyId,
+          typeRegistry.resolve(typeId),
+          instance,
+        ),
+    });
+  };
   registerQuoteActions(registry, {
     clientsService,
     mailService,
@@ -540,12 +560,14 @@ function buildActionRegistry(
   // registers exactly like "request-deposit"/"request-installments" above.
   registerAcceptManuallyAction(registry);
   registerInvoiceActions(registry, {
+    ensureIssuedSnapshot,
     transportRegistry,
     queueDispatcher,
     events: eventsPublisher,
     webhooks: webhookDispatcher,
   });
   registerCreditNoteActions(registry, {
+    ensureIssuedSnapshot,
     queueDispatcher,
     // Issue #499 - see credit-note-actions.ts's own header: a credit note is delivered on the channel
     // its corrected invoice's client is reached through, and its PDF is archived at issuance.

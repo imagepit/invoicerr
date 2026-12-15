@@ -12,10 +12,14 @@ import {
   createDocumentArchive,
   createManualAcceptanceArchive,
   findArchivedPdfArtifact,
+  findCompanyArchive,
   findManualAcceptanceArchive,
   findManualAcceptanceAttachment,
   findOwnedArchive,
+  listCompanyArchives,
   listDocumentArchives,
+  storeArchiveArtifacts,
+  verifyArchive,
   verifyDocumentArchive,
 } from './persistence';
 import { CURRENT_RETENTION_CALC_VERSION } from './retention/calc-version';
@@ -28,7 +32,7 @@ vi.mock('@/prisma/prisma.service', () => ({
     // Read by `resolveDocumentIssueDate` (persistence.ts) — not exercised by name in most tests below
     // (they use `origin: 'archivedAt'` synthetic rules precisely so this fixture never has to matter),
     // but still needs a callable mock or `createDocumentArchive` throws on the unconditional lookup.
-    documentInstance: { findFirst: vi.fn().mockResolvedValue(null) },
+    documentInstance: { findFirst: vi.fn() },
     documentArchive: {
       create: vi.fn(),
       createMany: vi.fn(),
@@ -65,7 +69,8 @@ describe('archive/persistence', () => {
   const originalEnv = process.env.DOCUMENTS_ARCHIVE_DIR;
 
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
+    findDocumentInstance.mockResolvedValue({ typeId: 'invoice', data: {} });
     dir = mkdtempSync(join(tmpdir(), 'documents-archive-persistence-test-'));
     process.env.DOCUMENTS_ARCHIVE_DIR = dir;
   });
@@ -129,7 +134,7 @@ describe('archive/persistence', () => {
         },
       ]);
       findCompany.mockResolvedValue({ country: 'Germany', countryCode: 'DE' });
-      findDocumentInstance.mockResolvedValue({ data: { issueDate: '2026-03-15' } });
+      findDocumentInstance.mockResolvedValue({ typeId: 'invoice', data: { issueDate: '2026-03-15' } });
       createArchive.mockImplementation(({ data }) => Promise.resolve({ id: 'archive-de', ...data }));
 
       const artifacts = [{ role: 'pdf', mime: 'application/pdf', bytes: new TextEncoder().encode('DE') }];
@@ -137,7 +142,7 @@ describe('archive/persistence', () => {
 
       expect(findDocumentInstance).toHaveBeenCalledWith({
         where: { id: 'doc-de', companyId: 'company-de' },
-        select: { data: true },
+        select: { data: true, typeId: true },
       });
       const written = createArchive.mock.calls[0][0].data;
       // 2026-12-31 23:59:59.999 (the LAST instant of the ISSUE year — "mit dem Schluss des
@@ -617,6 +622,82 @@ describe('archive/persistence', () => {
 
       expect(secondHash).not.toBe(firstHash);
     });
+  });
+
+  it('uses the issued snapshot only when there is no delivery row and applies the servability check', async () => {
+    const bytes = Buffer.from('first issued PDF');
+    const stored = await storeArchiveArtifacts('d', [{ role: 'pdf', mime: 'application/pdf', bytes }]);
+    const snapshot = { ...stored, documentDataHash: 'frozen-data' };
+    findFirstArchive.mockResolvedValueOnce(null).mockResolvedValueOnce(snapshot);
+    await expect(findArchivedPdfArtifact('c', 'd', (hash) => hash === 'frozen-data')).resolves.toEqual(bytes);
+    expect(findFirstArchive).toHaveBeenNthCalledWith(2, {
+      where: { companyId: 'c', documentId: 'd', kind: DocumentArchiveKind.ISSUED_SNAPSHOT },
+      orderBy: { archivedAt: 'desc' },
+    });
+
+    findFirstArchive
+      .mockClear()
+      .mockResolvedValueOnce({ artifacts: [{ role: 'facturx', mime: 'application/pdf' }] });
+    await expect(findArchivedPdfArtifact('c', 'd')).resolves.toBeNull();
+    expect(findFirstArchive).toHaveBeenCalledTimes(1);
+
+    findFirstArchive.mockResolvedValueOnce(null).mockResolvedValueOnce(snapshot);
+    await expect(findArchivedPdfArtifact('c', 'd', () => false)).resolves.toBeNull();
+  });
+
+  it('lists by source type and archive date with a stable, bounded page', async () => {
+    const from = new Date('2026-01-01');
+    const to = new Date('2026-12-31');
+    findManyArchives.mockResolvedValue([]);
+    await listCompanyArchives('c', {
+      typeId: 'expense',
+      from,
+      to,
+      limit: 600,
+      offset: 10,
+      includeDeleted: false,
+    });
+    expect(findManyArchives).toHaveBeenCalledWith({
+      where: {
+        companyId: 'c',
+        sourceTypeId: 'expense',
+        archivedAt: { gte: from, lte: to },
+        documentId: { not: null },
+      },
+      orderBy: [{ archivedAt: 'desc' }, { id: 'desc' }],
+      take: 500,
+      skip: 10,
+    });
+  });
+
+  it('returns the frozen index and verifies the bytes once the document relation is null', async () => {
+    const bytes = Buffer.from('receipt on disk');
+    const stored = await storeArchiveArtifacts('d', [
+      { role: 'inbound-original', mime: 'image/jpeg', bytes },
+    ]);
+    const indexSnapshot = {
+      transactionDate: '2026-12-05',
+      amount: 425,
+      currency: 'JPY',
+      counterparty: 'Sample Rail',
+      fileName: 'receipt.jpg',
+    };
+    const row = {
+      id: 'a',
+      companyId: 'c',
+      documentId: null,
+      sourceDocumentId: 'd',
+      sourceTypeId: 'expense',
+      indexSnapshot,
+      ...stored,
+    };
+    findManyArchives.mockResolvedValue([row]);
+    findFirstArchive.mockResolvedValue(row);
+    expect(await listCompanyArchives('c')).toMatchObject([
+      { documentExists: false, sourceDocumentId: 'd', indexSnapshot },
+    ]);
+    expect(findManyArchives).toHaveBeenCalledWith(expect.objectContaining({ take: 100, skip: 0 }));
+    await expect(verifyArchive(await findCompanyArchive('c', 'a'))).resolves.toEqual({ status: 'intact' });
   });
 
   describe('listDocumentArchives / findOwnedArchive', () => {

@@ -155,10 +155,10 @@ export class DangerService {
   async getCompanyDataResetPreflight(companyId: string): Promise<CompanyDataResetPreflight> {
     const retainedArchives = await prisma.documentArchive.findMany({
       where: { companyId, retentionUntil: { gt: new Date() } },
-      select: { documentId: true, retentionUntil: true },
+      select: { sourceDocumentId: true, retentionUntil: true },
       orderBy: { retentionUntil: 'desc' },
     });
-    const retainedDocumentIds = new Set(retainedArchives.map((archive) => archive.documentId));
+    const retainedDocumentIds = new Set(retainedArchives.map((archive) => archive.sourceDocumentId));
 
     const [documents, clients, articles, projects, timeEntries, bankStatements, archives, paymentRecords] =
       await Promise.all([
@@ -241,15 +241,9 @@ export class DangerService {
     }
 
     await prisma.$transaction(async (tx) => {
-      // Once `documentInstance.deleteMany` below runs, the FK cascade (`DocumentArchive.document`,
-      // `onDelete: Cascade`) removes those rows too, taking their own `uri` column with them — and the
-      // archive path carries no `companyId`, so nothing could ever name those bytes again. The
-      // inventory is therefore written HERE, inside the same commit, before any delete statement: a
-      // crash between this transaction and the file cleanup below then leaves a query
-      // (`PendingStorageErasure` where `erasedAt` is null) rather than unreachable orphans. Reading it
-      // inside the transaction also closes the race a pre-transaction read left open — a queued send
-      // job archiving between the read and the delete used to produce an orphan nothing listed.
+      // Record the storage addresses before deleting the archive rows in the same transaction.
       await journalCompanyStorageObjects(tx, companyId);
+      await tx.documentArchive.deleteMany({ where: { companyId } });
 
       // `DocumentSchedule.sourceDocumentId` is a plain string, never a `@relation` (schema.prisma's
       // own header on that model explains why) — it does NOT cascade when its source document is
@@ -258,7 +252,7 @@ export class DangerService {
       await tx.documentSchedule.deleteMany({ where: { companyId } });
       // Cascades (real `ON DELETE CASCADE`, not merely a Prisma-level convenience — every one of
       // these relations is declared `onDelete: Cascade` in schema.prisma): DocumentPayment,
-      // DocumentReminder, DocumentArchive, DocumentAuthorityEvent, DocumentDownloadToken, Signature,
+      // DocumentReminder, DocumentAuthorityEvent, DocumentDownloadToken, Signature,
       // PaymentCheckoutSession. TimeEntry.documentId and BankStatementLine.reconciledDocumentId/
       // reconciledPaymentId are `onDelete: SetNull` instead (a time entry or a bank line is a fact
       // about real work/money, kept even once the document it was attached to is gone) — both tables

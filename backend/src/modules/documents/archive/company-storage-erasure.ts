@@ -10,7 +10,7 @@
  *  - the inbound store (`received-invoices/storage.ts`) — received-invoice deposits, expense
  *    attachments and branding logos, all three under one `<root>/<companyId>/` prefix.
  *
- * Deleting the `Company` row cascades `DocumentInstance` → `DocumentArchive` away, `uri` with it. Do
+ * Deleting the `Company` row cascades directly to its `DocumentArchive` rows, `uri` with them. Do
  * that without deleting the bytes first and they become permanently unreachable AND unlistable: still
  * present for a subpoena or a breach, gone for the customer who invoked erasure. That is the worst of
  * both outcomes, and it is why this file governs BOTH stores from one place rather than letting each
@@ -78,9 +78,9 @@ export interface StorageErasureTx {
   documentArchive: {
     findMany(args: {
       where: { companyId: string };
-      select: { documentId: true; uri: true; retentionUntil: true; retentionBasis: true };
+      select: { sourceDocumentId: true; uri: true; retentionUntil: true; retentionBasis: true };
     }): Promise<
-      { documentId: string; uri: string; retentionUntil: Date | null; retentionBasis: string | null }[]
+      { sourceDocumentId: string; uri: string; retentionUntil: Date | null; retentionBasis: string | null }[]
     >;
   };
   pendingStorageErasure: {
@@ -110,16 +110,22 @@ export interface StorageErasureTx {
 export async function journalCompanyStorageObjects(tx: StorageErasureTx, companyId: string): Promise<number> {
   const archives = await tx.documentArchive.findMany({
     where: { companyId },
-    select: { documentId: true, uri: true, retentionUntil: true, retentionBasis: true },
+    select: { sourceDocumentId: true, uri: true, retentionUntil: true, retentionBasis: true },
   });
 
   // Several archives legitimately share ONE uri — content-hash addressing makes re-archiving a
   // byte-identical artifact set land back on the same directory (`storage.ts#archiveDir`), and a
   // VERDICT row copies its parent's retention verbatim. Deleting that directory once is the whole
-  // job; the FIRST row's retention wins because, for rows sharing a uri, it is the same value.
+  // job. An updated transaction date can change retention for the same bytes, so keep the latest deadline.
   const byUri = new Map<string, (typeof archives)[number]>();
   for (const archive of archives) {
-    if (!byUri.has(archive.uri)) byUri.set(archive.uri, archive);
+    const current = byUri.get(archive.uri);
+    if (
+      !current ||
+      (archive.retentionUntil && (!current.retentionUntil || archive.retentionUntil > current.retentionUntil))
+    ) {
+      byUri.set(archive.uri, archive);
+    }
   }
 
   const data: Parameters<StorageErasureTx['pendingStorageErasure']['createMany']>[0]['data'] = [
@@ -127,7 +133,7 @@ export async function journalCompanyStorageObjects(tx: StorageErasureTx, company
       companyId,
       kind: 'ARCHIVE' as const,
       target: archive.uri,
-      documentId: archive.documentId,
+      documentId: archive.sourceDocumentId,
       retentionUntil: archive.retentionUntil,
       retentionBasis: archive.retentionBasis,
     })),

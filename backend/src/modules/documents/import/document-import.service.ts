@@ -277,6 +277,7 @@ export class DocumentImportService {
       await createImportOriginalArchive({
         companyId,
         documentId: created.id,
+        typeId,
         bytes: original.bytes,
         mime: original.mime,
         issueDate,
