@@ -19,6 +19,8 @@ import {
   mintInstanceResetOtp,
   recordInstanceResetOtpFailedAttempt,
 } from './instance-reset-otp.persistence';
+import { assertRetentionExpired } from '../documents/archive/company-storage-erasure';
+import { instanceRetention } from './instance-preflight.service';
 import { INSTANCE_RESET_TABLES } from './reset-tables';
 
 /** Typed exactly, case-sensitively — the strongest confirmation this screen can ask for short of
@@ -132,34 +134,38 @@ export class InstanceResetService {
     }
 
     return runWithCompanyId(null, async () => {
-      // Every archived legal document's bytes are tracked by `DocumentArchive.uri` — read BEFORE the
-      // truncate below erases that row, and removed through the SAME storage abstraction the archive
-      // module itself writes through (`deleteArchivedArtifacts`, dispatching on the uri's own scheme
-      // to either a local directory removal or an S3 prefix delete — see `archive/storage.ts`'s own
-      // header), never a second, hand-rolled deletion path.
-      //
-      // PLUS whatever an earlier COMPANY deletion left behind: `PendingStorageErasure` holds archive
-      // uris whose own `DocumentArchive` row is already gone — bytes kept because a statutory
-      // retention period had not elapsed, or because an erasure attempt failed (see
-      // `documents/archive/company-storage-erasure.ts`). The truncate below wipes that journal along
-      // with every other table, so an instance reset that read only `DocumentArchive` would destroy
-      // the last record of those directories while leaving the directories themselves on the volume —
-      // recreating, for the whole instance at once, exactly the orphan this journal exists to prevent.
-      const [archives, journaled] = await Promise.all([
-        prisma.documentArchive.findMany({ select: { uri: true } }),
-        prisma.pendingStorageErasure.findMany({
-          where: { kind: 'ARCHIVE', erasedAt: null },
-          select: { target: true },
-        }),
-      ]);
-      const archiveUris = new Set([...archives.map((a) => a.uri), ...journaled.map((j) => j.target)]);
+      const archiveUris = await prisma.$transaction(async (tx) => {
+        // Prevent a new retention window appearing between the check and TRUNCATE.
+        await tx.$executeRaw`LOCK TABLE "DocumentArchive", "PendingStorageErasure" IN SHARE ROW EXCLUSIVE MODE`;
+        assertRetentionExpired(await instanceRetention(tx));
+        // Every archived legal document's bytes are tracked by `DocumentArchive.uri` — read BEFORE the
+        // truncate below erases that row, and removed through the SAME storage abstraction the archive
+        // module itself writes through (`deleteArchivedArtifacts`, dispatching on the uri's own scheme
+        // to either a local directory removal or an S3 prefix delete — see `archive/storage.ts`'s own
+        // header), never a second, hand-rolled deletion path.
+        //
+        // PLUS whatever an earlier COMPANY deletion left behind: `PendingStorageErasure` holds archive
+        // uris whose own `DocumentArchive` row is already gone — bytes kept because a statutory
+        // retention period had not elapsed, or because an erasure attempt failed (see
+        // `documents/archive/company-storage-erasure.ts`). The truncate below wipes that journal along
+        // with every other table, so an instance reset that read only `DocumentArchive` would destroy
+        // the last record of those directories while leaving the directories themselves on the volume —
+        // recreating, for the whole instance at once, exactly the orphan this journal exists to prevent.
+        const [archives, journaled] = await Promise.all([
+          tx.documentArchive.findMany({ select: { uri: true } }),
+          tx.pendingStorageErasure.findMany({
+            where: { kind: 'ARCHIVE', erasedAt: null },
+            select: { target: true },
+          }),
+        ]);
+        const archiveUris = new Set([...archives.map((a) => a.uri), ...journaled.map((j) => j.target)]);
 
-      await prisma.$transaction(async (tx) => {
         const tableList = INSTANCE_RESET_TABLES.map((table) => `"${table}"`).join(', ');
         // TRUNCATE, never DELETE-per-table: see `reset-tables.ts`'s own header for why CASCADE (which
         // reads the live FK graph itself) is preferred over a hand-maintained delete order for ~50
         // models. `_prisma_migrations` is never in `INSTANCE_RESET_TABLES` — see that file's own spec.
         await tx.$executeRawUnsafe(`TRUNCATE TABLE ${tableList} CASCADE;`);
+        return archiveUris;
       });
       await sessionCache.invalidateAll();
 

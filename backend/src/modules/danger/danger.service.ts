@@ -15,6 +15,10 @@ import { resolveUserLanguage } from '@/modules/documents/rendering/language/reso
 import { generateOtpCode, hashOtpCode, verifyAndConsumeOtp } from '@/lib/otp';
 import {
   drainStorageErasureJournal,
+  companyRetention,
+  lockedCompanyRetention,
+  assertRetentionExpired,
+  RETENTION_BLOCKED,
   journalCompanyStorageObjects,
 } from '@/modules/documents/archive/company-storage-erasure';
 import { BillingExportService, exportZipAttachment } from '@/modules/billing/export-zip.service';
@@ -29,7 +33,7 @@ import {
 /** The one code a caller can rely on to mean "this company still has documents under legal
  *  retention" — mirrors `billing/write-gate.ts#COMPANY_BLOCKED`'s own "a named code, not just a
  *  message to string-match" convention. */
-export const RETENTION_BLOCKED = 'RETENTION_BLOCKED';
+export { RETENTION_BLOCKED };
 
 /** "This company has recorded payments": the payment ledger is append-only (`documents/payment-ledger/`),
  *  so deleting the documents those payments settle is refused. Deleting the whole company is not. */
@@ -153,17 +157,7 @@ export class DangerService {
    * enforcement — this method only ever REPORTS the fact, never blocks anything on its own.
    */
   async getCompanyDataResetPreflight(companyId: string): Promise<CompanyDataResetPreflight> {
-    const retainedArchives = await prisma.documentArchive.findMany({
-      where: { companyId, retentionUntil: { gt: new Date() } },
-      select: { id: true, sourceDocumentId: true, documentId: true, retentionUntil: true },
-      orderBy: { retentionUntil: 'desc' },
-    });
-    const retainedDocumentIds = new Set(
-      retainedArchives.map(
-        (archive) => archive.sourceDocumentId ?? archive.documentId ?? `archive:${archive.id}`,
-      ),
-    );
-
+    const retention = await companyRetention(companyId);
     const [documents, clients, articles, projects, timeEntries, bankStatements, archives, paymentRecords] =
       await Promise.all([
         prisma.documentInstance.count({ where: { companyId } }),
@@ -177,11 +171,8 @@ export class DangerService {
       ]);
 
     return {
-      blocked: retainedDocumentIds.size > 0 || paymentRecords > 0,
-      retainedDocuments: retainedDocumentIds.size,
-      // Rows are ordered `retentionUntil desc` above, so the first one is the LATEST date — the one
-      // the owner actually needs to wait out (the shortest-lived retained document is not the blocker).
-      retentionUntil: retainedArchives[0]?.retentionUntil?.toISOString() ?? null,
+      blocked: retention.retainedDocuments > 0 || paymentRecords > 0,
+      ...retention,
       paymentRecords,
       counts: { documents, clients, articles, projects, timeEntries, bankStatements, archives },
     };
@@ -245,6 +236,7 @@ export class DangerService {
     }
 
     await prisma.$transaction(async (tx) => {
+      assertRetentionExpired(await lockedCompanyRetention(tx, companyId));
       // Record the storage addresses before deleting the archive rows in the same transaction.
       await journalCompanyStorageObjects(tx, companyId);
       await tx.documentArchive.deleteMany({ where: { companyId } });
@@ -262,6 +254,7 @@ export class DangerService {
       // about real work/money, kept even once the document it was attached to is gone) — both tables
       // are deleted explicitly below anyway, per this action's own scope.
       await tx.documentInstance.deleteMany({ where: { companyId } });
+      await tx.documentChangeLog.deleteMany({ where: { companyId } });
       // The per-(company, type) "next number" counter — left in place, numbering would silently
       // resume from wherever it last stopped despite every document that ever took a number now being
       // gone; reset alongside the documents themselves so a fresh start is actually fresh.
@@ -306,9 +299,7 @@ export class DangerService {
    * artifacts and inbound uploads inside its own deletion transaction and erases them right after —
    * see `documents/archive/company-storage-erasure.ts` for the ordering and for how ⚖ statutory
    * retention (which does not lapse because an account closed) bounds what can actually be destroyed.
-   * Unlike `resetCompanyData` above, this method does NOT refuse on a live retention window: an OWNER
-   * must be able to end the relationship (`@LegalGateExempt()` on this route, and its own comment),
-   * and what a statute still requires kept stays recorded in that journal instead.
+   * Retained archives block deletion before even building the export. Payments alone do not.
    *
    * The typed `companyName` is a SECOND, independent proof on top of the OTP: the OTP proves "you
    * received the code we mailed to you"; retyping the company's own exact name proves "you know which
@@ -334,6 +325,7 @@ export class DangerService {
       throw new BadRequestException('Company name does not match — nothing was deleted.');
     }
 
+    assertRetentionExpired(await companyRetention(companyId));
     let zip: Buffer;
     try {
       zip = await this.exportService.buildCompanyZip(companyId);

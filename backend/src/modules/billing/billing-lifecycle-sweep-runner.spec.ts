@@ -365,7 +365,7 @@ describe('BillingLifecycleSweepRunner.runSweep', () => {
     const result = await runner.runSweep(NOW);
 
     expect(result.deleted).toBe(1);
-    expect(deleteCompany).toHaveBeenCalledWith('c1', NOW);
+    expect(deleteCompany).toHaveBeenCalledWith('c1', NOW, expect.any(Logger));
   });
 
   it('never counts a deletion the guarded deleteCompanyPermanently refused (the row moved on since the sweep read it)', async () => {

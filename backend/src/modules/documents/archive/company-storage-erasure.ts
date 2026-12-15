@@ -56,19 +56,58 @@
  * authority can still demand. Everything else — past retention, or a country with no declared rule at
  * all — is erased immediately.
  *
- * What this file does NOT decide, because it is not a code question: whether this product should be
- * holding a departed customer's archived invoices for the six-to-ten years their own national law
- * requires them kept, or should instead refuse the deletion until that window closes (which is what
- * `danger.service.ts#resetCompanyData` does for the much narrower "reset my data" action). Both
- * readings are defensible and they lead to opposite products. This file takes the one position that
- * is safe under either — destroy nothing a statute still requires, orphan nothing, block no exit —
- * and leaves the choice visible in the journal rather than buried in a branch.
+ * This fork refuses company deletion and resets while archives are retained. Earlier deletions
+ * may already have journaled protected bytes, so the drain must still honor their deadlines.
  */
+import { ConflictException } from '@nestjs/common';
+import type { Prisma } from '../../../../prisma/generated/prisma/client';
 import { logger } from '@/logger/logger.service';
 import prisma from '@/prisma/prisma.service';
 
 import { deleteInboundFilesForCompany } from '../received-invoices/storage';
 import { deleteArchivedArtifacts } from './storage';
+
+export const RETENTION_BLOCKED = 'RETENTION_BLOCKED';
+
+export interface RetentionSummary {
+  retainedDocuments: number;
+  retentionUntil: string | null;
+}
+
+// Keep this outside DangerService. Billing also enforces it when no HTTP request is involved.
+export async function companyRetention(
+  companyId: string,
+  db: Prisma.TransactionClient = prisma,
+  now = new Date(),
+): Promise<RetentionSummary> {
+  const rows = await db.documentArchive.findMany({
+    where: { companyId, retentionUntil: { gt: now } },
+    select: { id: true, sourceDocumentId: true, documentId: true, retentionUntil: true },
+    orderBy: { retentionUntil: 'desc' },
+  });
+  const ids = new Set(rows.map((row) => row.sourceDocumentId ?? row.documentId ?? `archive:${row.id}`));
+  return { retainedDocuments: ids.size, retentionUntil: rows[0]?.retentionUntil?.toISOString() ?? null };
+}
+
+export function assertRetentionExpired(summary: RetentionSummary) {
+  if (summary.retainedDocuments)
+    throw new ConflictException({
+      message: `Documents are still under retention until ${summary.retentionUntil}. Nothing was deleted.`,
+      code: RETENTION_BLOCKED,
+      ...summary,
+    });
+}
+
+// A concurrent archive insert takes a foreign-key lock on the company. Wait for it and
+// recheck before erasing anything, keeping new inserts out until the deletion commits.
+export async function lockedCompanyRetention(
+  tx: Prisma.TransactionClient,
+  companyId: string,
+  now = new Date(),
+) {
+  await tx.$queryRaw`SELECT id FROM "Company" WHERE id = ${companyId} FOR UPDATE`;
+  return companyRetention(companyId, tx, now);
+}
 
 /**
  * The narrow, structurally-typed subset of a Prisma transaction client `journalCompanyStorageObjects`

@@ -144,7 +144,7 @@ export class BillingLifecycleSweepRunner {
       }
 
       case 'delete_company': {
-        const deleted = await deleteCompanyPermanently(sub.companyId, now);
+        const deleted = await deleteCompanyPermanently(sub.companyId, now, this.logger);
         if (deleted) result.deleted++;
         return;
       }
