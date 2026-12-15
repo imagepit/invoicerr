@@ -1,0 +1,15 @@
+         id          |  sourceDocumentId   | sourceTypeId |     documentId
+---------------------+---------------------+--------------+---------------------
+ archive-upgrade-row | archive-upgrade-doc | invoice      | archive-upgrade-doc
+(1 row)
+
+                                       pg_get_constraintdef
+---------------------------------------------------------------------------------------------------
+ FOREIGN KEY ("documentId") REFERENCES "DocumentInstance"(id) ON UPDATE CASCADE ON DELETE SET NULL
+(1 row)
+
+DELETE 1
+         id          |  sourceDocumentId   | sourceTypeId | documentId
+---------------------+---------------------+--------------+------------
+ archive-upgrade-row | archive-upgrade-doc | invoice      |
+(1 row)

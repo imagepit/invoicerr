@@ -1,0 +1,364 @@
+{
+  "receivedInvoice": {
+    "verify": [
+      {
+        "id": "cmxomo43200e60ksv8jptg03x",
+        "status": "intact"
+      },
+      {
+        "id": "cmxomo3ke00e50ksv90acn4dl",
+        "status": "intact"
+      }
+    ],
+    "afterDelete": [
+      {
+        "id": "cmxomo4j900e70ksvmr1afm24",
+        "companyId": "cmxomo3dn00dq0ksvglf0dioh",
+        "documentId": null,
+        "sourceDocumentId": "cmxomo3k900e40ksvymd064yq",
+        "sourceTypeId": "received-invoice",
+        "indexSnapshot": {
+          "amount": 1400,
+          "currency": "JPY",
+          "fileName": "replacement.pdf",
+          "counterparty": "Sample Supplier GK",
+          "transactionDate": "2026-08-18"
+        },
+        "kind": "INBOUND_ORIGINAL",
+        "parentArchiveId": null,
+        "contentHash": "28fcdac940a80f6ecdecb110aa579483fdf9720a0a0ce696f8a265528f277a26",
+        "artifacts": [
+          {
+            "mime": "application/pdf",
+            "role": "inbound-original",
+            "sha256": "a010a010611eaad4a06b01955f63903265da009241725fe5d246c23572bea8d4",
+            "byteLength": 884
+          }
+        ],
+        "archivedAt": "2026-12-15T11:38:12.595Z",
+        "retentionUntil": "2035-08-18T00:00:00.000Z",
+        "retentionBasis": "法人税（帳簿書類の保存） 8y (法人税法施行規則 第五十九条 第一項第三号・第二項).",
+        "retentionBasisMessage": {
+          "key": "documents.messages.retention.single",
+          "params": {
+            "rule": "法人税（帳簿書類の保存） 8y (法人税法施行規則 第五十九条 第一項第三号・第二項)"
+          }
+        },
+        "retentionCalcVersion": 2,
+        "documentExists": false
+      },
+      {
+        "id": "cmxomo43200e60ksv8jptg03x",
+        "companyId": "cmxomo3dn00dq0ksvglf0dioh",
+        "documentId": null,
+        "sourceDocumentId": "cmxomo3k900e40ksvymd064yq",
+        "sourceTypeId": "received-invoice",
+        "indexSnapshot": {
+          "amount": 1200,
+          "currency": "JPY",
+          "fileName": "replacement.pdf",
+          "counterparty": "Sample Supplier GK",
+          "transactionDate": "2026-08-18"
+        },
+        "kind": "INBOUND_ORIGINAL",
+        "parentArchiveId": null,
+        "contentHash": "28fcdac940a80f6ecdecb110aa579483fdf9720a0a0ce696f8a265528f277a26",
+        "artifacts": [
+          {
+            "mime": "application/pdf",
+            "role": "inbound-original",
+            "sha256": "a010a010611eaad4a06b01955f63903265da009241725fe5d246c23572bea8d4",
+            "byteLength": 884
+          }
+        ],
+        "archivedAt": "2026-12-15T11:38:12.012Z",
+        "retentionUntil": "2035-08-18T00:00:00.000Z",
+        "retentionBasis": "法人税（帳簿書類の保存） 8y (法人税法施行規則 第五十九条 第一項第三号・第二項).",
+        "retentionBasisMessage": {
+          "key": "documents.messages.retention.single",
+          "params": {
+            "rule": "法人税（帳簿書類の保存） 8y (法人税法施行規則 第五十九条 第一項第三号・第二項)"
+          }
+        },
+        "retentionCalcVersion": 2,
+        "documentExists": false
+      },
+      {
+        "id": "cmxomo3ke00e50ksv90acn4dl",
+        "companyId": "cmxomo3dn00dq0ksvglf0dioh",
+        "documentId": null,
+        "sourceDocumentId": "cmxomo3k900e40ksvymd064yq",
+        "sourceTypeId": "received-invoice",
+        "indexSnapshot": {
+          "amount": 1200,
+          "currency": "JPY",
+          "fileName": "first.pdf",
+          "counterparty": "Sample Supplier GK",
+          "transactionDate": "2026-08-18"
+        },
+        "kind": "INBOUND_ORIGINAL",
+        "parentArchiveId": null,
+        "contentHash": "2a110425ec2b4659e69feb38f8ce5ce7710a6c0455588be1bae2063f3551f3c0",
+        "artifacts": [
+          {
+            "mime": "application/pdf",
+            "role": "inbound-original",
+            "sha256": "39b3d294226659c2af441aa7997928e72c5ac759b5d954c6ca7cd31bc9b333b9",
+            "byteLength": 883
+          }
+        ],
+        "archivedAt": "2026-12-15T11:38:11.339Z",
+        "retentionUntil": "2035-08-18T00:00:00.000Z",
+        "retentionBasis": "法人税（帳簿書類の保存） 8y (法人税法施行規則 第五十九条 第一項第三号・第二項).",
+        "retentionBasisMessage": {
+          "key": "documents.messages.retention.single",
+          "params": {
+            "rule": "法人税（帳簿書類の保存） 8y (法人税法施行規則 第五十九条 第一項第三号・第二項)"
+          }
+        },
+        "retentionCalcVersion": 2,
+        "documentExists": false
+      }
+    ],
+    "original": {
+      "status": 200,
+      "bytesMatch": true
+    }
+  },
+  "undatedReceivedInvoice": [
+    {
+      "id": "cmxomo4op00en0ksvutgwcute",
+      "companyId": "cmxomo4lw00e80ksv03l2fizs",
+      "documentId": "cmxomo4om00em0ksvhwpe8o21",
+      "sourceDocumentId": "cmxomo4om00em0ksvhwpe8o21",
+      "sourceTypeId": "received-invoice",
+      "indexSnapshot": {
+        "amount": null,
+        "currency": null,
+        "fileName": "undated.pdf",
+        "counterparty": "Sample Supplier GK",
+        "transactionDate": null
+      },
+      "kind": "INBOUND_ORIGINAL",
+      "parentArchiveId": null,
+      "contentHash": "9e78e49437474871f98cb8fa3ba910eda780a3203bed216c2a8efc01aa7340cd",
+      "artifacts": [
+        {
+          "mime": "application/pdf",
+          "role": "inbound-original",
+          "sha256": "c59712a94ae52da86ae5a85f684c5fd8c7544a154dc4394d13aa2af7b4157d9b",
+          "byteLength": 880
+        }
+      ],
+      "archivedAt": "2026-12-15T11:38:12.792Z",
+      "retentionUntil": null,
+      "retentionBasis": "JP declares 1 retention rule(s) (法人税（帳簿書類の保存） 8y (法人税法施行規則 第五十九条 第一項第三号・第二項)) but none could be resolved: the document's own issue date is missing or unparseable, and no declared rule here runs from the archiving instant alone.",
+      "retentionBasisMessage": {
+        "key": "documents.messages.retention.unresolved",
+        "params": {
+          "count": 1,
+          "rules": "法人税（帳簿書類の保存） 8y (法人税法施行規則 第五十九条 第一項第三号・第二項)",
+          "country": "JP"
+        }
+      },
+      "retentionCalcVersion": 2,
+      "documentExists": true
+    }
+  ],
+  "expense": {
+    "afterDelete": [
+      {
+        "id": "cmxomo4vb00f30ksv2r8fjipm",
+        "companyId": "cmxomo4rv00eo0ksvn7gkb4ai",
+        "documentId": null,
+        "sourceDocumentId": "cmxomo4v700f20ksvg842n6yz",
+        "sourceTypeId": "expense",
+        "indexSnapshot": {
+          "amount": 1600,
+          "currency": "JPY",
+          "fileName": "rail.jpg",
+          "counterparty": "Sample Rail GK",
+          "transactionDate": "2026-09-14"
+        },
+        "kind": "INBOUND_ORIGINAL",
+        "parentArchiveId": null,
+        "contentHash": "65634ffbebe7f21258c1a54038a9e70cc602ecb1c1b89a36fbf13fcd6a843ef2",
+        "artifacts": [
+          {
+            "mime": "image/jpeg",
+            "role": "inbound-original",
+            "sha256": "e8841dfb12d15ea5e1597f0bb92192ea1f06a113e0b669e2e2c56381740c4867",
+            "byteLength": 1739
+          }
+        ],
+        "archivedAt": "2026-12-15T11:38:13.030Z",
+        "retentionUntil": "2035-09-14T00:00:00.000Z",
+        "retentionBasis": "法人税（帳簿書類の保存） 8y (法人税法施行規則 第五十九条 第一項第三号・第二項).",
+        "retentionBasisMessage": {
+          "key": "documents.messages.retention.single",
+          "params": {
+            "rule": "法人税（帳簿書類の保存） 8y (法人税法施行規則 第五十九条 第一項第三号・第二項)"
+          }
+        },
+        "retentionCalcVersion": 2,
+        "documentExists": false
+      }
+    ],
+    "original": {
+      "status": 200,
+      "bytesMatch": true
+    },
+    "preflight": {
+      "blocked": true,
+      "retainedDocuments": 1,
+      "retentionUntil": "2035-09-14T00:00:00.000Z",
+      "paymentRecords": 0,
+      "counts": {
+        "documents": 0,
+        "clients": 0,
+        "articles": 0,
+        "projects": 0,
+        "timeEntries": 0,
+        "bankStatements": 0,
+        "archives": 1
+      }
+    },
+    "reset": {
+      "status": 409,
+      "body": {
+        "message": "1 document(s) are still under legal retention until 2035-09-14T00:00:00.000Z — refusing to reset. Nothing was deleted.",
+        "code": "RETENTION_BLOCKED",
+        "retainedDocuments": 1,
+        "retentionUntil": "2035-09-14T00:00:00.000Z"
+      }
+    }
+  },
+  "validatedInvoice": {
+    "archives": [
+      {
+        "id": "cmxomo5nv00fm0ksv2clyouxk",
+        "companyId": "cmxomo5h500f50ksvlj9d2ngl",
+        "documentId": "cmxomo5j300fl0ksvixl5rumi",
+        "sourceDocumentId": "cmxomo5j300fl0ksvixl5rumi",
+        "sourceTypeId": "invoice",
+        "indexSnapshot": null,
+        "kind": "ISSUED_SNAPSHOT",
+        "parentArchiveId": null,
+        "contentHash": "3dbdb20b915d097afa0e57e08475874f4b18f83fe6b1e48e86219682d78f1c2e",
+        "artifacts": [
+          {
+            "mime": "application/pdf",
+            "role": "pdf",
+            "sha256": "b2dae434f3a192ea6796d61790687a45512851bb43529894fd6b5a491127a6fa",
+            "byteLength": 167833
+          }
+        ],
+        "archivedAt": "2026-12-15T11:38:14.057Z",
+        "retentionUntil": "2035-08-18T00:00:00.000Z",
+        "retentionBasis": "法人税（帳簿書類の保存） 8y (法人税法施行規則 第五十九条 第一項第三号・第二項).",
+        "retentionBasisMessage": {
+          "key": "documents.messages.retention.single",
+          "params": {
+            "rule": "法人税（帳簿書類の保存） 8y (法人税法施行規則 第五十九条 第一項第三号・第二項)"
+          }
+        },
+        "retentionCalcVersion": 2,
+        "documentExists": true
+      }
+    ],
+    "status": "validated",
+    "displayNumber": "INVOICE-2026-0001",
+    "download": {
+      "status": 200,
+      "bytesMatch": true
+    }
+  },
+  "deliveryAndShare": {
+    "failedInvoice": {
+      "id": "cmxomijgy00dk0ksvgbsh7nqw",
+      "status": "send_failed",
+      "displayNumber": "INVOICE-2026-0001"
+    },
+    "archives": [
+      {
+        "id": "cmxomik1d00dl0ksvp5mbtmtg",
+        "companyId": "cmxomiizs00d30ksvmur8p7qg",
+        "documentId": "cmxomijgy00dk0ksvgbsh7nqw",
+        "sourceDocumentId": "cmxomijgy00dk0ksvgbsh7nqw",
+        "sourceTypeId": "invoice",
+        "indexSnapshot": null,
+        "kind": "ISSUED_SNAPSHOT",
+        "parentArchiveId": null,
+        "contentHash": "25daa1e62493c3a2c0007bb734e1ce56d67a1c86e1743f1c965bc432f5c1683b",
+        "artifacts": [
+          {
+            "mime": "application/pdf",
+            "role": "pdf",
+            "sha256": "f5f151ae06d4972eb2dfe2ca4bfb77c60a044ecdb7a94d5e684f71b234331195",
+            "byteLength": 167970
+          }
+        ],
+        "archivedAt": "2026-12-15T11:33:52.750Z",
+        "retentionUntil": "2035-08-18T00:00:00.000Z",
+        "retentionBasis": "法人税（帳簿書類の保存） 8y (法人税法施行規則 第五十九条 第一項第三号・第二項).",
+        "retentionBasisMessage": {
+          "key": "documents.messages.retention.single",
+          "params": {
+            "rule": "法人税（帳簿書類の保存） 8y (法人税法施行規則 第五十九条 第一項第三号・第二項)"
+          }
+        },
+        "retentionCalcVersion": 2,
+        "documentExists": true
+      }
+    ],
+    "archiveDownload": {
+      "status": 200,
+      "sha256": "f5f151ae06d4972eb2dfe2ca4bfb77c60a044ecdb7a94d5e684f71b234331195"
+    },
+    "publicDownload": {
+      "status": 200,
+      "sha256": "f5f151ae06d4972eb2dfe2ca4bfb77c60a044ecdb7a94d5e684f71b234331195",
+      "bytesMatch": true
+    },
+    "verification": {
+      "status": "intact"
+    },
+    "quote": {
+      "id": "cmxomij1f00di0ksvdzm2na6s",
+      "status": "sent",
+      "archiveKinds": [
+        "DELIVERY"
+      ]
+    }
+  },
+  "expiredReset": {
+    "archiveId": "cmxomg9qb00bz0ksvkumvwl0n",
+    "fixtureRetentionUntil": "2000-01-01T00:00:00.000Z",
+    "preflight": {
+      "blocked": false,
+      "retainedDocuments": 0,
+      "retentionUntil": null,
+      "paymentRecords": 0,
+      "counts": {
+        "documents": 0,
+        "clients": 0,
+        "articles": 0,
+        "projects": 0,
+        "timeEntries": 0,
+        "bankStatements": 0,
+        "archives": 1
+      }
+    },
+    "reset": {
+      "status": 201,
+      "response": {
+        "message": "Company data reset successfully"
+      }
+    },
+    "archivesAfterReset": [],
+    "archiveDirectoryRemoved": true,
+    "downloadAfterReset": {
+      "status": 404
+    }
+  }
+}
