@@ -60,6 +60,24 @@
       "reason": "手動・自動の会社削除で解約前と削除直前に保存期間を確認し、削除可能な会社の履歴も消す（PR #47）。"
     },
     {
+      "path": "backend/src/modules/client-portal/portal.service.spec.ts",
+      "feature": "修正した適格請求書",
+      "category": "挙動の変更",
+      "reason": "ポータルの明細に修正版の番号を引き継ぐことを検証する（PR #48）。"
+    },
+    {
+      "path": "backend/src/modules/clients/clients.service.statement.spec.ts",
+      "feature": "修正した適格請求書",
+      "category": "挙動の変更",
+      "reason": "社内向け明細だけに送信前の修正済み請求書を含めることを検証する（PR #48）。"
+    },
+    {
+      "path": "backend/src/modules/clients/clients.service.ts",
+      "feature": "修正した適格請求書",
+      "category": "挙動の変更",
+      "reason": "社内向け明細だけに送信前の修正済み請求書を含める（PR #48）。"
+    },
+    {
       "path": "backend/src/modules/company-lookup/data/coverage.json",
       "feature": "日本の国データ",
       "category": "挙動の変更",
@@ -114,6 +132,24 @@
       "reason": "日本の識別子ジェネレーターも国カタログのpatternに沿って生成できることを検証する（PR #11）。"
     },
     {
+      "path": "backend/src/modules/documents/__tests__/fake-document-instance-table.ts",
+      "feature": "修正した適格請求書",
+      "category": "挙動の変更",
+      "reason": "読み取り件数のテストで会社の国を解決する（PR #48）。"
+    },
+    {
+      "path": "backend/src/modules/documents/accounting-export/accounting-export.service.spec.ts",
+      "feature": "修正した適格請求書",
+      "category": "挙動の変更",
+      "reason": "売上の二重計上を避けるため元の請求書を会計CSVから外すことを検証する（PR #48）。"
+    },
+    {
+      "path": "backend/src/modules/documents/accounting-export/accounting-export.service.ts",
+      "feature": "修正した適格請求書",
+      "category": "挙動の変更",
+      "reason": "売上の二重計上を避けるため元の請求書を会計CSVから外す（PR #48）。"
+    },
+    {
       "path": "backend/src/modules/documents/accounting-export/client-labels.ts",
       "feature": "日本の姓名順",
       "category": "挙動の変更",
@@ -133,9 +169,9 @@
     },
     {
       "path": "backend/src/modules/documents/actions/async-send.ts",
-      "feature": "原本アーカイブ",
+      "feature": "原本アーカイブ / 修正した適格請求書",
       "category": "挙動の変更",
-      "reason": "送信のキュー投入前と番号取得の回復時にPDFをアーカイブする（PR #46）。"
+      "reason": "送信のキュー投入前と番号取得の回復時にPDFをアーカイブする（PR #46）。 採番を伴う送信と再送の両方で書き込み前に同じトランザクションで検査する（PR #48）。"
     },
     {
       "path": "backend/src/modules/documents/actions/client-identifier-requirements.spec.ts",
@@ -151,9 +187,9 @@
     },
     {
       "path": "backend/src/modules/documents/actions/credit-note-actions.ts",
-      "feature": "原本アーカイブ",
+      "feature": "原本アーカイブ / 修正した適格請求書",
       "category": "挙動の変更",
-      "reason": "クレジットノートの送信時に確定版PDFをアーカイブする（PR #46）。"
+      "reason": "クレジットノートの送信時に確定版PDFをアーカイブする（PR #46）。 修正済みの請求書に対するクレジットノートの作成と送付を防ぐ（PR #48）。"
     },
     {
       "path": "backend/src/modules/documents/actions/email-template.spec.ts",
@@ -181,15 +217,21 @@
     },
     {
       "path": "backend/src/modules/documents/actions/invoice-actions.ts",
-      "feature": "原本アーカイブ",
+      "feature": "原本アーカイブ / 修正した適格請求書",
       "category": "挙動の変更",
-      "reason": "請求書の確定と送信時の番号取得にPDFアーカイブを追加する（PR #46）。"
+      "reason": "請求書の確定と送信時の番号取得にPDFアーカイブを追加する（PR #46）。 修正の下書き・確定・送付を検査し、元への入金を拒否する（PR #48）。"
     },
     {
       "path": "backend/src/modules/documents/actions/received-invoice-actions.ts",
       "feature": "原本アーカイブ / 受領請求書・経費の履歴と保存期間中の削除制限",
       "category": "挙動の変更",
       "reason": "受領請求書を保存した時点の原本と索引をアーカイブする（PR #46）。 受領請求書の再保存時に実施者と任意の理由を渡す（PR #47）。"
+    },
+    {
+      "path": "backend/src/modules/documents/actions/send-document-email.spec.ts",
+      "feature": "修正した適格請求書",
+      "category": "挙動の変更",
+      "reason": "精算を参照するメールのテストで会社の国を固定する（PR #48）。"
     },
     {
       "path": "backend/src/modules/documents/actions/send-document-email.ts",
@@ -234,6 +276,12 @@
       "reason": "保存期限カタログの対応国にJPを加える（PR #11）。"
     },
     {
+      "path": "backend/src/modules/documents/bank-reconciliation/candidate-invoices.spec.ts",
+      "feature": "修正した適格請求書",
+      "category": "挙動の変更",
+      "reason": "銀行照合候補のテストで置き換えの照会を分離する（PR #48）。"
+    },
+    {
       "path": "backend/src/modules/documents/company-law/company-law.spec.ts",
       "feature": "日本語表示・ソース公開",
       "category": "挙動の変更",
@@ -252,10 +300,46 @@
       "reason": "会社法の必須テンプレート言語を既存6言語に固定し、日本語は任意だが存在すれば検証する（PR #13）。"
     },
     {
-      "path": "backend/src/modules/documents/correction-routes/correction-routes.spec.ts",
-      "feature": "日本の国データ",
+      "path": "backend/src/modules/documents/contributions/invoice-contributions.currency.spec.ts",
+      "feature": "修正した適格請求書",
       "category": "挙動の変更",
-      "reason": "日本が対応国になったため未対応国の訂正経路の例をBRへ置き換える（PR #11）。"
+      "reason": "通貨別集計のテストで置き換えの照会を分離する（PR #48）。"
+    },
+    {
+      "path": "backend/src/modules/documents/contributions/invoice-contributions.spec.ts",
+      "feature": "修正した適格請求書",
+      "category": "挙動の変更",
+      "reason": "発行額タイルから置き換え前の売上を除き件数は維持することを検証する（PR #48）。"
+    },
+    {
+      "path": "backend/src/modules/documents/contributions/invoice-contributions.ts",
+      "feature": "修正した適格請求書",
+      "category": "挙動の変更",
+      "reason": "発行額タイルから置き換え前の売上を除き件数は維持する（PR #48）。"
+    },
+    {
+      "path": "backend/src/modules/documents/contributions/invoice-overview.spec.ts",
+      "feature": "修正した適格請求書",
+      "category": "挙動の変更",
+      "reason": "今月と先月の発行額から元の請求書を除くことを検証する（PR #48）。"
+    },
+    {
+      "path": "backend/src/modules/documents/contributions/invoice-overview.ts",
+      "feature": "修正した適格請求書",
+      "category": "挙動の変更",
+      "reason": "今月と先月の発行額から元の請求書を除く（PR #48）。"
+    },
+    {
+      "path": "backend/src/modules/documents/correction-routes/correction-routes.spec.ts",
+      "feature": "日本の国データ / 修正した適格請求書",
+      "category": "挙動の変更",
+      "reason": "日本が対応国になったため未対応国の訂正経路の例をBRへ置き換える（PR #11）。 日本の修正版を実装済みとして訂正経路に提示することを検証する（PR #48）。"
+    },
+    {
+      "path": "backend/src/modules/documents/correction-routes/correction-routes.ts",
+      "feature": "修正した適格請求書",
+      "category": "挙動の変更",
+      "reason": "日本の修正版を実装済みとして訂正経路に提示する（PR #48）。"
     },
     {
       "path": "backend/src/modules/documents/correction-routes/data/all.spec.ts",
@@ -330,6 +414,12 @@
       "reason": "日本が対応国になったため未対応国の拒否例をBRへ置き換える（PR #11）。"
     },
     {
+      "path": "backend/src/modules/documents/country-policy/country-policy.ts",
+      "feature": "修正した適格請求書",
+      "category": "挙動の変更",
+      "reason": "発行処理のトランザクション内で会社の国を判定する（PR #48）。"
+    },
+    {
       "path": "backend/src/modules/documents/country-policy/data/all.spec.ts",
       "feature": "日本の国データ / 経費・交通費・申請者",
       "category": "挙動の変更",
@@ -397,9 +487,9 @@
     },
     {
       "path": "backend/src/modules/documents/documents.service.ts",
-      "feature": "消費税の端数処理 / APIキーの送信制限 / 経費・交通費・申請者 / 原本アーカイブ / 受領請求書・経費の履歴と保存期間中の削除制限",
+      "feature": "消費税の端数処理 / APIキーの送信制限 / 経費・交通費・申請者 / 原本アーカイブ / 受領請求書・経費の履歴と保存期間中の削除制限 / 修正した適格請求書",
       "category": "挙動の変更",
-      "reason": "文書に丸め方式を記録・固定し、APIキーの送信権限と認証済み経費申請者を反映する（PR #12・PR #16・PR #30）。 確定版PDFの取得、削除済み原本の取得と検査、元文書種別によるAPIキー権限の検査を追加する（PR #46）。 削除理由を検証し、履歴を会社と読取可能な文書種別で絞り込む（PR #47）。"
+      "reason": "文書に丸め方式を記録・固定し、APIキーの送信権限と認証済み経費申請者を反映する（PR #12・PR #16・PR #30）。 確定版PDFの取得、削除済み原本の取得と検査、元文書種別によるAPIキー権限の検査を追加する（PR #46）。 削除理由を検証し、履歴を会社と読取可能な文書種別で絞り込む（PR #47）。 会社別の修正可能な状態と発行額集計から除く元の請求書を渡す（PR #48）。"
     },
     {
       "path": "backend/src/modules/documents/formats/__snapshots__/country-data-equivalence.spec.ts.snap",
@@ -444,6 +534,18 @@
       "reason": "日本の軽減税率凡例をXML共通の注記として追加しないことを検証する（PR #11・PR #13）。"
     },
     {
+      "path": "backend/src/modules/documents/numbering/sequence.ts",
+      "feature": "修正した適格請求書",
+      "category": "挙動の変更",
+      "reason": "元の行ロックと検査を採番・状態遷移のトランザクションに含める（PR #48）。"
+    },
+    {
+      "path": "backend/src/modules/documents/numbering/take-number.ts",
+      "feature": "修正した適格請求書",
+      "category": "挙動の変更",
+      "reason": "修正元の検査を採番トランザクションに渡す（PR #48）。"
+    },
+    {
       "path": "backend/src/modules/documents/persistence.spec.ts",
       "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
       "category": "挙動の変更",
@@ -451,9 +553,9 @@
     },
     {
       "path": "backend/src/modules/documents/persistence.ts",
-      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限 / 修正した適格請求書",
       "category": "挙動の変更",
-      "reason": "行ロック下の変更前後の値を文書の更新・削除と同じトランザクションで記録する（PR #47）。"
+      "reason": "行ロック下の変更前後の値を文書の更新・削除と同じトランザクションで記録する（PR #47）。 採番済みの再送でも書き込み前の検査を同一トランザクションで行う（PR #48）。"
     },
     {
       "path": "backend/src/modules/documents/references/client-reference.provider.ts",
@@ -462,10 +564,16 @@
       "reason": "文書から参照する個人顧客名を日本では姓 名にする（PR #26）。"
     },
     {
-      "path": "backend/src/modules/documents/reminders/reminder-sweep-runner.spec.ts",
-      "feature": "日本語の金額表記",
+      "path": "backend/src/modules/documents/reminders/reminder-sweep-read-cap.spec.ts",
+      "feature": "修正した適格請求書",
       "category": "挙動の変更",
-      "reason": "日本語の催促メールの桁区切りと円表記を検証する（PR #25）。"
+      "reason": "督促のテストで精算時の会社の国を解決する（PR #48）。"
+    },
+    {
+      "path": "backend/src/modules/documents/reminders/reminder-sweep-runner.spec.ts",
+      "feature": "日本語の金額表記 / 修正した適格請求書",
+      "category": "挙動の変更",
+      "reason": "日本語の催促メールの桁区切りと円表記を検証する（PR #25）。 督促のテストで精算時の会社の国を解決する（PR #48）。"
     },
     {
       "path": "backend/src/modules/documents/reminders/reminder-sweep-runner.ts",
@@ -499,15 +607,15 @@
     },
     {
       "path": "backend/src/modules/documents/rendering/language/pdf-chrome-strings.spec.ts",
-      "feature": "日本語表示・ソース公開",
+      "feature": "日本語表示・ソース公開 / 修正した適格請求書",
       "category": "挙動の変更",
-      "reason": "日本語PDFの文書名・項目・日付などの翻訳を検証する（PR #13）。"
+      "reason": "日本語PDFの文書名・項目・日付などの翻訳を検証する（PR #13）。 修正の題と元の日付・番号を文書言語で表示することを検証する（PR #48）。"
     },
     {
       "path": "backend/src/modules/documents/rendering/language/pdf-chrome-strings.ts",
-      "feature": "日本語表示・ソース公開",
+      "feature": "日本語表示・ソース公開 / 修正した適格請求書",
       "category": "挙動の変更",
-      "reason": "PDFの日本語の見出し・状態・敬称・日付・金額書式を定義する（PR #13）。"
+      "reason": "PDFの日本語の見出し・状態・敬称・日付・金額書式を定義する（PR #13）。 修正の題と元の日付・番号を文書言語で表示する（PR #48）。"
     },
     {
       "path": "backend/src/modules/documents/rendering/language/supported-languages.ts",
@@ -517,27 +625,81 @@
     },
     {
       "path": "backend/src/modules/documents/rendering/render-html.spec.ts",
-      "feature": "日本語表示・ソース公開 / 日本語の金額表記",
+      "feature": "日本語表示・ソース公開 / 日本語の金額表記 / 修正した適格請求書",
       "category": "挙動の変更",
-      "reason": "日本語の敬称・住所・軽減税率・フォント・通貨別金額と他言語への影響を検証する（PR #13・PR #25）。"
+      "reason": "日本語の敬称・住所・軽減税率・フォント・通貨別金額と他言語への影響を検証する（PR #13・PR #25）。 修正版の題と元の日付・番号をヘッダーに出し、本文での重複を避けることを検証する（PR #48）。"
     },
     {
       "path": "backend/src/modules/documents/rendering/render-html.ts",
-      "feature": "日本語表示・ソース公開 / 日本語の金額表記",
+      "feature": "日本語表示・ソース公開 / 日本語の金額表記 / 修正した適格請求書",
       "category": "挙動の変更",
-      "reason": "日本語PDFの敬称・住所・軽減税率表示・フォント埋込と通貨別金額を描画する（PR #13・PR #25）。"
+      "reason": "日本語PDFの敬称・住所・軽減税率表示・フォント埋込と通貨別金額を描画する（PR #13・PR #25）。 修正版の題と元の日付・番号をヘッダーに出し、本文での重複を避ける（PR #48）。"
+    },
+    {
+      "path": "backend/src/modules/documents/rendering/render-instance-pdf.spec.ts",
+      "feature": "修正した適格請求書",
+      "category": "挙動の変更",
+      "reason": "日本の修正版PDFに元の請求日と番号を渡すことを検証する（PR #48）。"
     },
     {
       "path": "backend/src/modules/documents/rendering/render-instance-pdf.ts",
-      "feature": "日本語表示・ソース公開",
+      "feature": "日本語表示・ソース公開 / 修正した適格請求書",
       "category": "挙動の変更",
-      "reason": "敬称・住所の描画に必要な顧客種別と都道府県を渡す（PR #13）。"
+      "reason": "敬称・住所の描画に必要な顧客種別と都道府県を渡す（PR #13）。 日本の修正版PDFに元の請求日と番号を渡す（PR #48）。"
     },
     {
       "path": "backend/src/modules/documents/rendering/render-pdf.spec.ts",
       "feature": "日本語表示・ソース公開",
       "category": "挙動の変更",
       "reason": "実Chromiumの日本語PDFにNoto Sans JPと抽出可能な日本語が含まれることを検証する（PR #13）。"
+    },
+    {
+      "path": "backend/src/modules/documents/settlement/client-statement.spec.ts",
+      "feature": "修正した適格請求書",
+      "category": "挙動の変更",
+      "reason": "修正済みの行に未収ゼロと修正版の番号を表示することを検証する（PR #48）。"
+    },
+    {
+      "path": "backend/src/modules/documents/settlement/client-statement.ts",
+      "feature": "修正した適格請求書",
+      "category": "挙動の変更",
+      "reason": "修正済みの行に未収ゼロと修正版の番号を表示する（PR #48）。"
+    },
+    {
+      "path": "backend/src/modules/documents/settlement/compute-settlement.spec.ts",
+      "feature": "修正した適格請求書",
+      "category": "挙動の変更",
+      "reason": "入金額と返還額を保ち、修正済みの請求書を未収ゼロにすることを検証する（PR #48）。"
+    },
+    {
+      "path": "backend/src/modules/documents/settlement/compute-settlement.ts",
+      "feature": "修正した適格請求書",
+      "category": "挙動の変更",
+      "reason": "入金額と返還額を保ち、修正済みの請求書を未収ゼロにする（PR #48）。"
+    },
+    {
+      "path": "backend/src/modules/documents/settlement/load-settlement.ts",
+      "feature": "修正した適格請求書",
+      "category": "挙動の変更",
+      "reason": "詳細と一覧の精算に修正版を返す（PR #48）。"
+    },
+    {
+      "path": "backend/src/modules/documents/settlement/payments.ts",
+      "feature": "修正した適格請求書",
+      "category": "挙動の変更",
+      "reason": "入金と修正版の発行を排他し、同じ接続で入金を集計する（PR #48）。"
+    },
+    {
+      "path": "backend/src/modules/documents/settlement/unsettled-invoices.spec.ts",
+      "feature": "修正した適格請求書",
+      "category": "挙動の変更",
+      "reason": "修正版を一括照会し、置き換えた元の請求書を未収から外すことを検証する（PR #48）。"
+    },
+    {
+      "path": "backend/src/modules/documents/settlement/unsettled-invoices.ts",
+      "feature": "修正した適格請求書",
+      "category": "挙動の変更",
+      "reason": "修正版を一括照会し、置き換えた元の請求書を未収から外す（PR #48）。"
     },
     {
       "path": "backend/src/modules/documents/signatures/quote-acceptance-race.spec.ts",
@@ -756,6 +918,18 @@
       "reason": "経費精算書の出力UIを文書の拡張機能へ登録する（PR #31）。"
     },
     {
+      "path": "frontend/src/components/documents/custom/invoice-correction-routes-button.spec.ts",
+      "feature": "修正した適格請求書",
+      "category": "挙動の変更",
+      "reason": "日本の修正版を元の請求書の宣言済み項目で初期化することを検証する（PR #48）。"
+    },
+    {
+      "path": "frontend/src/components/documents/custom/invoice-correction-routes-button.tsx",
+      "feature": "修正した適格請求書",
+      "category": "挙動の変更",
+      "reason": "日本の修正版を元の請求書の宣言済み項目で初期化する（PR #48）。"
+    },
+    {
       "path": "frontend/src/components/documents/document-delete-confirm-dialog.tsx",
       "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
       "category": "挙動の変更",
@@ -763,9 +937,9 @@
     },
     {
       "path": "frontend/src/components/documents/document-detail.tsx",
-      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限 / 修正した適格請求書",
       "category": "挙動の変更",
-      "reason": "受領請求書・経費の詳細に履歴を表示する（PR #47）。"
+      "reason": "受領請求書・経費の詳細に履歴を表示する（PR #47）。 送信前に確定した元請求書にも修正版の精算とリンクを出す（PR #48）。"
     },
     {
       "path": "frontend/src/components/documents/document-form.tsx",
@@ -775,15 +949,33 @@
     },
     {
       "path": "frontend/src/components/documents/document-list.tsx",
-      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限 / 修正した適格請求書",
       "category": "挙動の変更",
-      "reason": "一覧からの削除でも必須の理由欄を使う（PR #47）。"
+      "reason": "一覧からの削除でも必須の理由欄を使う（PR #47）。 一覧で未送信の修正済み請求書にも番号を表示する（PR #48）。"
+    },
+    {
+      "path": "frontend/src/components/documents/document-settlement.tsx",
+      "feature": "修正した適格請求書",
+      "category": "挙動の変更",
+      "reason": "精算済み表示より修正版の番号を優先し詳細にリンクを出す（PR #48）。"
     },
     {
       "path": "frontend/src/components/documents/document-totals.tsx",
       "feature": "消費税の端数処理",
       "category": "挙動の変更",
       "reason": "文書の丸め方式と会社設定を使って画面の合計を表示する（PR #12）。"
+    },
+    {
+      "path": "frontend/src/components/documents/settlement-badge-info.spec.ts",
+      "feature": "修正した適格請求書",
+      "category": "挙動の変更",
+      "reason": "精算と明細で修正済みのバッジに番号が渡ることを確認する（PR #48）。"
+    },
+    {
+      "path": "frontend/src/components/documents/status-presentation.ts",
+      "feature": "修正した適格請求書",
+      "category": "挙動の変更",
+      "reason": "修正済みを判別できる記号と色を設定する（PR #48）。"
     },
     {
       "path": "frontend/src/components/documents/totals-calculator.spec.ts",
@@ -799,9 +991,9 @@
     },
     {
       "path": "frontend/src/components/documents/types.ts",
-      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限 / 修正した適格請求書",
       "category": "挙動の変更",
-      "reason": "履歴対象の文書種別と変更前後のデータの型を定義する（PR #47）。"
+      "reason": "履歴対象の文書種別と変更前後のデータの型を定義する（PR #47）。 修正元の状態と修正版の参照を画面で型付けする（PR #48）。"
     },
     {
       "path": "frontend/src/components/documents/use-document-action-runner.ts",
@@ -871,117 +1063,117 @@
     },
     {
       "path": "frontend/src/locales/ar/translation.json",
-      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限 / 修正した適格請求書",
       "category": "挙動の変更",
-      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。"
+      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。 修正済みの番号、リンク、訂正方法の説明を翻訳する（PR #48）。"
     },
     {
       "path": "frontend/src/locales/cs/translation.json",
-      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限 / 修正した適格請求書",
       "category": "挙動の変更",
-      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。"
+      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。 修正済みの番号、リンク、訂正方法の説明を翻訳する（PR #48）。"
     },
     {
       "path": "frontend/src/locales/da/translation.json",
-      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限 / 修正した適格請求書",
       "category": "挙動の変更",
-      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。"
+      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。 修正済みの番号、リンク、訂正方法の説明を翻訳する（PR #48）。"
     },
     {
       "path": "frontend/src/locales/de/translation.json",
-      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限 / 修正した適格請求書",
       "category": "挙動の変更",
-      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。"
+      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。 修正済みの番号、リンク、訂正方法の説明を翻訳する（PR #48）。"
     },
     {
       "path": "frontend/src/locales/en/translation.json",
-      "feature": "日本の国データ / 消費税の端数処理 / 日本語表示・ソース公開 / 経費・交通費・申請者 / 経費精算書PDF / 受領請求書・経費の履歴と保存期間中の削除制限",
+      "feature": "日本の国データ / 消費税の端数処理 / 日本語表示・ソース公開 / 経費・交通費・申請者 / 経費精算書PDF / 受領請求書・経費の履歴と保存期間中の削除制限 / 修正した適格請求書",
       "category": "挙動の変更",
-      "reason": "日本の識別子ヘルプ、端数処理設定、経費精算書の英語キーを追加する（PR #11・PR #12・PR #13・PR #30・PR #31）。 訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。"
+      "reason": "日本の識別子ヘルプ、端数処理設定、経費精算書の英語キーを追加する（PR #11・PR #12・PR #13・PR #30・PR #31）。 訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。 修正済みの番号、リンク、訂正方法の説明を翻訳する（PR #48）。"
     },
     {
       "path": "frontend/src/locales/es/translation.json",
-      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限 / 修正した適格請求書",
       "category": "挙動の変更",
-      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。"
+      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。 修正済みの番号、リンク、訂正方法の説明を翻訳する（PR #48）。"
     },
     {
       "path": "frontend/src/locales/fr/translation.json",
-      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限 / 修正した適格請求書",
       "category": "挙動の変更",
-      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。"
+      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。 修正済みの番号、リンク、訂正方法の説明を翻訳する（PR #48）。"
     },
     {
       "path": "frontend/src/locales/he/translation.json",
-      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限 / 修正した適格請求書",
       "category": "挙動の変更",
-      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。"
+      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。 修正済みの番号、リンク、訂正方法の説明を翻訳する（PR #48）。"
     },
     {
       "path": "frontend/src/locales/it/translation.json",
-      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限 / 修正した適格請求書",
       "category": "挙動の変更",
-      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。"
+      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。 修正済みの番号、リンク、訂正方法の説明を翻訳する（PR #48）。"
     },
     {
       "path": "frontend/src/locales/ja/translation.json",
-      "feature": "消費税の端数処理 / 日本語表示・ソース公開 / 経費・交通費・申請者 / 経費精算書PDF / 受領請求書・経費の履歴と保存期間中の削除制限",
+      "feature": "消費税の端数処理 / 日本語表示・ソース公開 / 経費・交通費・申請者 / 経費精算書PDF / 受領請求書・経費の履歴と保存期間中の削除制限 / 修正した適格請求書",
       "category": "挙動の変更",
-      "reason": "日本語の見積・請求画面、識別子、丸め設定、経費・精算書の翻訳を整える（PR #12・PR #13・PR #30・PR #31）。 訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。"
+      "reason": "日本語の見積・請求画面、識別子、丸め設定、経費・精算書の翻訳を整える（PR #12・PR #13・PR #30・PR #31）。 訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。 修正済みの番号、リンク、訂正方法の説明を翻訳する（PR #48）。"
     },
     {
       "path": "frontend/src/locales/kab/translation.json",
-      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限 / 修正した適格請求書",
       "category": "挙動の変更",
-      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。"
+      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。 修正済みの番号、リンク、訂正方法の説明を翻訳する（PR #48）。"
     },
     {
       "path": "frontend/src/locales/ko/translation.json",
-      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限 / 修正した適格請求書",
       "category": "挙動の変更",
-      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。"
+      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。 修正済みの番号、リンク、訂正方法の説明を翻訳する（PR #48）。"
     },
     {
       "path": "frontend/src/locales/nl/translation.json",
-      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限 / 修正した適格請求書",
       "category": "挙動の変更",
-      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。"
+      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。 修正済みの番号、リンク、訂正方法の説明を翻訳する（PR #48）。"
     },
     {
       "path": "frontend/src/locales/pl/translation.json",
-      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限 / 修正した適格請求書",
       "category": "挙動の変更",
-      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。"
+      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。 修正済みの番号、リンク、訂正方法の説明を翻訳する（PR #48）。"
     },
     {
       "path": "frontend/src/locales/pt-BR/translation.json",
-      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限 / 修正した適格請求書",
       "category": "挙動の変更",
-      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。"
+      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。 修正済みの番号、リンク、訂正方法の説明を翻訳する（PR #48）。"
     },
     {
       "path": "frontend/src/locales/ru/translation.json",
-      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限 / 修正した適格請求書",
       "category": "挙動の変更",
-      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。"
+      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。 修正済みの番号、リンク、訂正方法の説明を翻訳する（PR #48）。"
     },
     {
       "path": "frontend/src/locales/sv/translation.json",
-      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限 / 修正した適格請求書",
       "category": "挙動の変更",
-      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。"
+      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。 修正済みの番号、リンク、訂正方法の説明を翻訳する（PR #48）。"
     },
     {
       "path": "frontend/src/locales/uk/translation.json",
-      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限 / 修正した適格請求書",
       "category": "挙動の変更",
-      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。"
+      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。 修正済みの番号、リンク、訂正方法の説明を翻訳する（PR #48）。"
     },
     {
       "path": "frontend/src/locales/zh-Hans/translation.json",
-      "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
+      "feature": "受領請求書・経費の履歴と保存期間中の削除制限 / 修正した適格請求書",
       "category": "挙動の変更",
-      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。"
+      "reason": "訂正・削除履歴、削除理由、保存期間中の削除拒否の文言を追加する（PR #47）。 修正済みの番号、リンク、訂正方法の説明を翻訳する（PR #48）。"
     },
     {
       "path": "frontend/src/pages/(app)/clients/_components/client-display.ts",
@@ -994,6 +1186,12 @@
       "feature": "日本の姓名順",
       "category": "挙動の変更",
       "reason": "CSV取り込みプレビューにも日本の姓名順を適用する（PR #26）。"
+    },
+    {
+      "path": "frontend/src/pages/(app)/clients/_components/client-statement.tsx",
+      "feature": "修正した適格請求書",
+      "category": "挙動の変更",
+      "reason": "修正済みの行に未収ゼロと修正版の番号を表示する（PR #48）。"
     },
     {
       "path": "frontend/src/pages/(app)/clients/_components/client-upsert.tsx",
@@ -1042,6 +1240,18 @@
       "feature": "受領請求書・経費の履歴と保存期間中の削除制限",
       "category": "挙動の変更",
       "reason": "保存期間中は初期化を無効にし、件数と期限を示す（PR #47）。"
+    },
+    {
+      "path": "frontend/src/pages/portal/index.tsx",
+      "feature": "修正した適格請求書",
+      "category": "挙動の変更",
+      "reason": "ポータルの明細に修正版の番号だけを表示する（PR #48）。"
+    },
+    {
+      "path": "frontend/src/types/client.ts",
+      "feature": "修正した適格請求書",
+      "category": "挙動の変更",
+      "reason": "取引先明細の修正版参照を型付けする（PR #48）。"
     },
     {
       "path": "frontend/src/types/company.ts",
@@ -1096,6 +1306,10 @@
       "feature": "原本アーカイブ"
     },
     {
+      "path": "backend/src/modules/documents/actions/invoice-corrective-jp.spec.ts",
+      "feature": "修正した適格請求書"
+    },
+    {
       "path": "backend/src/modules/documents/actions/received-invoice-actions.spec.ts",
       "feature": "原本アーカイブ"
     },
@@ -1116,8 +1330,16 @@
       "feature": "原本アーカイブ"
     },
     {
+      "path": "backend/src/modules/documents/corrective-invoice/jp-corrective-invoice.spec.ts",
+      "feature": "修正した適格請求書"
+    },
+    {
+      "path": "backend/src/modules/documents/corrective-invoice/jp-corrective-invoice.ts",
+      "feature": "修正した適格請求書"
+    },
+    {
       "path": "backend/src/modules/documents/countries/data/jp.json",
-      "feature": "日本の国データ / 消費税の端数処理 / 日本語表示・ソース公開 / 日本の税登録XML / 経費・交通費・申請者"
+      "feature": "日本の国データ / 消費税の端数処理 / 日本語表示・ソース公開 / 日本の税登録XML / 経費・交通費・申請者 / 修正した適格請求書"
     },
     {
       "path": "backend/src/modules/documents/countries/data/jp.spec.ts",
@@ -1246,6 +1468,10 @@
     {
       "path": "e2e/cypress/e2e/134-document-history.cy.ts",
       "feature": "受領請求書・経費の履歴と保存期間中の削除制限"
+    },
+    {
+      "path": "e2e/cypress/e2e/135-japan-corrective-invoice.cy.ts",
+      "feature": "修正した適格請求書"
     },
     {
       "path": "frontend/src/components/documents/custom/expense-report-button.tsx",
