@@ -7,7 +7,11 @@ import { DocumentsService } from './documents.service';
 it('registers company history before dynamic routes and requires document read scope', () => {
   const p = DocumentsController.prototype;
   const names = Object.getOwnPropertyNames(p);
-  expect(names.indexOf('listCompanyHistory')).toBeLessThan(names.indexOf('listDocumentHistory'));
+  const dynamic = names.findIndex((name) => {
+    const handler = p[name as keyof DocumentsController];
+    return typeof handler === 'function' && Reflect.getMetadata(PATH_METADATA, handler)?.startsWith(':id');
+  });
+  expect(names.indexOf('listCompanyHistory')).toBeLessThan(dynamic);
   expect(Reflect.getMetadata(PATH_METADATA, p.listCompanyHistory)).toBe('history');
   expect(Reflect.getMetadata(PATH_METADATA, p.listDocumentHistory)).toBe(':id/history');
   expect(Reflect.getMetadata(DOCUMENT_TYPE_SCOPE_BREADTH_KEY, p.listCompanyHistory)).toBe('every-type');
