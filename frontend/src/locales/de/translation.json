@@ -2123,6 +2123,22 @@
                     }
                 }
             }
+        },
+        "settlement": {
+            "badge": {
+                "superseded": "Korrigiert ({{number}})"
+            },
+            "openReplacement": "Korrigierte Rechnung öffnen"
+        },
+        "correction": {
+            "explanations": {
+                "JP": {
+                    "CORRECTIVE_INVOICE": "Die vollständige Rechnung mit neuer Nummer und ursprünglichem Rechnungs- und Fälligkeitsdatum ausstellen."
+                }
+            },
+            "routes": {
+                "CORRECTIVE_INVOICE": "Korrigierte Rechnung ausstellen"
+            }
         }
     },
     "noOptions": "Keine Optionen vorhanden. Erstellen Sie einen neuen Kunden."

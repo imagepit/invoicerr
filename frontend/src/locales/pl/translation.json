@@ -2718,6 +2718,22 @@
                     }
                 }
             }
+        },
+        "settlement": {
+            "badge": {
+                "superseded": "Skorygowano ({{number}})"
+            },
+            "openReplacement": "Otwórz poprawioną fakturę"
+        },
+        "correction": {
+            "explanations": {
+                "JP": {
+                    "CORRECTIVE_INVOICE": "Wystaw pełną fakturę z nowym numerem, zachowując datę wystawienia i termin płatności."
+                }
+            },
+            "routes": {
+                "CORRECTIVE_INVOICE": "Wystaw fakturę korygującą"
+            }
         }
     }
 }

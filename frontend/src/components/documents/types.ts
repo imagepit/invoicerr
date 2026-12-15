@@ -470,6 +470,7 @@ export interface DocumentPayment {
  *  from the earlier `overpaidMinor` — an over-CREDITED document with zero payments was never
  *  "overpaid") surfaced rather than discarded. */
 export interface DocumentSettlement {
+  supersededBy?: { invoiceId: string; displayNumber: string | null }
   totalGrossMinor: number
   paidMinor: number
   creditedMinor: number

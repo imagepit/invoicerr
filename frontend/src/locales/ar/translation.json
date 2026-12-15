@@ -167,6 +167,22 @@
                     }
                 }
             }
+        },
+        "settlement": {
+            "badge": {
+                "superseded": "تم التصحيح ({{number}})"
+            },
+            "openReplacement": "فتح الفاتورة المصححة"
+        },
+        "correction": {
+            "explanations": {
+                "JP": {
+                    "CORRECTIVE_INVOICE": "أعد إصدار الفاتورة كاملة برقم جديد مع الاحتفاظ بتاريخ الإصدار وموعد الاستحقاق الأصليين."
+                }
+            },
+            "routes": {
+                "CORRECTIVE_INVOICE": "إصدار فاتورة مصححة"
+            }
         }
     },
     "settings": {

@@ -132,6 +132,22 @@
                     }
                 }
             }
+        },
+        "settlement": {
+            "badge": {
+                "superseded": "Rettet ({{number}})"
+            },
+            "openReplacement": "Åbn rettet faktura"
+        },
+        "correction": {
+            "explanations": {
+                "JP": {
+                    "CORRECTIVE_INVOICE": "Udsted hele fakturaen igen med et nyt nummer og de oprindelige faktura- og forfaldsdatoer."
+                }
+            },
+            "routes": {
+                "CORRECTIVE_INVOICE": "Udsted rettet faktura"
+            }
         }
     },
     "settings": {

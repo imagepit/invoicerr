@@ -132,6 +132,22 @@
                     }
                 }
             }
+        },
+        "settlement": {
+            "badge": {
+                "superseded": "Исправлен ({{number}})"
+            },
+            "openReplacement": "Открыть исправленный счёт"
+        },
+        "correction": {
+            "explanations": {
+                "JP": {
+                    "CORRECTIVE_INVOICE": "Выставьте полный счёт с новым номером, сохранив дату выставления и срок оплаты."
+                }
+            },
+            "routes": {
+                "CORRECTIVE_INVOICE": "Выставить исправленный счёт"
+            }
         }
     },
     "settings": {

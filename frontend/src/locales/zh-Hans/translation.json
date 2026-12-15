@@ -132,6 +132,22 @@
                     }
                 }
             }
+        },
+        "settlement": {
+            "badge": {
+                "superseded": "已更正（{{number}}）"
+            },
+            "openReplacement": "打开更正后的发票"
+        },
+        "correction": {
+            "explanations": {
+                "JP": {
+                    "CORRECTIVE_INVOICE": "使用新编号重新开具完整发票，保留原开票日期和付款期限。"
+                }
+            },
+            "routes": {
+                "CORRECTIVE_INVOICE": "开具更正发票"
+            }
         }
     },
     "settings": {

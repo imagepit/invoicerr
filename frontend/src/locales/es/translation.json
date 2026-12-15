@@ -2122,6 +2122,22 @@
                     }
                 }
             }
+        },
+        "settlement": {
+            "badge": {
+                "superseded": "Corregida ({{number}})"
+            },
+            "openReplacement": "Abrir factura corregida"
+        },
+        "correction": {
+            "explanations": {
+                "JP": {
+                    "CORRECTIVE_INVOICE": "Emitir la factura completa con un número nuevo y las fechas originales de emisión y vencimiento."
+                }
+            },
+            "routes": {
+                "CORRECTIVE_INVOICE": "Emitir factura corregida"
+            }
         }
     },
     "noOptions": "No hay opciones disponibles. Cree un nuevo cliente."

@@ -5642,8 +5642,10 @@
             "badge": {
                 "unpaid": "Impayée",
                 "partiallyPaid": "Payée partiellement",
-                "settled": "Soldée"
-            }
+                "settled": "Soldée",
+                "superseded": "Rectifiée ({{number}})"
+            },
+            "openReplacement": "Ouvrir la facture rectificative"
         },
         "archive": {
             "title": "Archive légale",
@@ -5844,6 +5846,9 @@
                     "LEDGER_ANNOTATION": "Corriger une erreur matérielle ou de calcul directement dans votre registre ou votre déclaration de TVA, sans aucun document au client, est facultatif lorsque cela vous profite, dans un délai de deux ans, et obligatoire lorsque cela profite à l'État. (Art. 78, n.6, CIVA)",
                     "NO_DOCUMENT_BY_LAW": "La possibilité d'un ajustement automatique de la TVA sans document, écriture ni notification n'a pas été confirmée pour le Portugal.",
                     "COUNTERPARTY_OBJECTION": "Aucun mécanisme permettant à l'acheteur de rejeter unilatéralement une facture n'a été trouvé. Le droit portugais prévoit seulement que l'acheteur ajuste sa propre déduction une fois que le vendeur a lui-même corrigé la facture, ce qui est une conséquence et non une contestation initiale. (Art. 78, n.4, CIVA)"
+                },
+                "JP": {
+                    "CORRECTIVE_INVOICE": "Réémettre la facture complète sous un nouveau numéro en conservant les dates d’émission et d’échéance."
                 }
             }
         },
