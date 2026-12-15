@@ -150,6 +150,7 @@ describe('DocumentsService — "received-invoice", the FIFTH descriptor-only typ
         lineTotalWarnings: [],
       },
       ['received'],
+      { change: undefined },
     );
   });
 
@@ -614,10 +615,25 @@ describe('DocumentsService — "received-invoice", the FIFTH descriptor-only typ
     (persistence.findOwnedDocument as Mock).mockResolvedValue(fakeRecord({ status: 'received' }));
     (persistence.deleteDocument as Mock).mockResolvedValue(fakeRecord());
 
-    const result = await buildService().service.runAction('company-1', 'received-invoice', 'delete', {
-      documentId: 'ri-1',
-      data: {},
-    });
+    const actor = { type: 'user' as const, id: 'operator', name: 'Test User', email: 'test@example.invalid' };
+    const { service } = buildService();
+    const input = { documentId: 'ri-1', data: {} };
+    await expect(
+      service.runAction('company-1', 'received-invoice', 'delete', input, undefined, false, actor),
+    ).rejects.toMatchObject({ status: 400 });
+    expect(persistence.deleteDocument).not.toHaveBeenCalled();
+    const result = await service.runAction(
+      'company-1',
+      'received-invoice',
+      'delete',
+      {
+        ...input,
+        params: { reason: ' duplicate ' },
+      },
+      undefined,
+      false,
+      actor,
+    );
 
     expect(result.changed).toBe(true);
     expect(persistence.deleteDocument).toHaveBeenCalledWith(
@@ -625,6 +641,7 @@ describe('DocumentsService — "received-invoice", the FIFTH descriptor-only typ
       'received-invoice',
       'ri-1',
       'received',
+      { actor, reason: 'duplicate' },
     );
   });
 

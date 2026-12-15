@@ -5,6 +5,7 @@ import { ConflictException, NotFoundException } from '@nestjs/common';
 import prisma from '@/prisma/prisma.service';
 
 import {
+  deleteDocument,
   claimDocumentTransition,
   confirmDelivery,
   countDocuments,
@@ -18,6 +19,7 @@ import {
 vi.mock('@/prisma/prisma.service', () => ({
   __esModule: true,
   default: {
+    $transaction: vi.fn(),
     documentInstance: {
       findFirst: vi.fn(),
       findMany: vi.fn(),
@@ -35,6 +37,57 @@ const count = prisma.documentInstance.count as Mock;
 const update = prisma.documentInstance.update as Mock;
 const create = prisma.documentInstance.create as Mock;
 const updateMany = prisma.documentInstance.updateMany as Mock;
+
+describe('audit transaction', () => {
+  const change = {
+    actor: { type: 'user' as const, id: 'operator', name: 'Test User', email: 'test@example.invalid' },
+    reason: 'duplicate',
+  };
+  const before = { id: 'd', typeId: 'expense', status: 'draft', data: { amount: 1 } };
+  const after = { ...before, data: { amount: 2 } };
+  function setup() {
+    const tx = {
+      $queryRaw: vi.fn().mockResolvedValue([]),
+      documentInstance: {
+        findFirst: vi.fn().mockResolvedValueOnce(before).mockResolvedValue(after),
+        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+        delete: vi.fn(),
+      },
+      documentSchedule: { count: vi.fn().mockResolvedValue(0) },
+      documentChangeLog: { create: vi.fn() },
+    };
+    (prisma.$transaction as Mock).mockImplementationOnce((fn) => fn(tx));
+    return tx;
+  }
+  const updateDraft = () => upsertDocument('c', 'expense', 'd', 'draft', after.data, ['draft'], { change });
+  it('locks before reading the old data and logs the committed values through tx', async () => {
+    const tx = setup();
+    await updateDraft();
+    expect(tx.$queryRaw.mock.calls[0][0].join('')).toContain('FOR UPDATE');
+    expect(tx.$queryRaw).toHaveBeenCalledBefore(tx.documentInstance.findFirst);
+    expect(tx.documentChangeLog.create.mock.calls[0][0].data).toMatchObject({
+      before: { data: before.data },
+      after: { data: after.data },
+    });
+  });
+  it('does not append on conflict', async () => {
+    const tx = setup();
+    tx.documentInstance.updateMany.mockResolvedValue({ count: 0 });
+    await expect(updateDraft()).rejects.toThrow(ConflictException);
+    expect(tx.documentChangeLog.create).not.toHaveBeenCalled();
+  });
+  it('writes the last snapshot after removing the row, in the same transaction', async () => {
+    const tx = setup();
+    await deleteDocument('c', 'expense', 'd', 'draft', change);
+    expect(tx.documentInstance.delete).toHaveBeenCalledBefore(tx.documentChangeLog.create);
+    expect(tx.documentChangeLog.create.mock.calls[0][0].data).toMatchObject({
+      action: 'delete',
+      documentId: 'd',
+      before: { data: before.data },
+      after: undefined,
+    });
+  });
+});
 
 describe('persistence — upsertDocument', () => {
   beforeEach(() => {

@@ -2,6 +2,7 @@ import { Prisma } from '../../../prisma/generated/prisma/client';
 import { ConflictException, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import prisma from '@/prisma/prisma.service';
 
+import { appendDocumentChange, DocumentChange, HISTORY_TYPES } from './history/document-change-log';
 import { DocumentInstanceResult } from './actions/action-registry';
 import { dateValueInRange, dayMs } from './date-params';
 
@@ -82,15 +83,29 @@ export async function upsertDocument(
   status: string,
   data: Record<string, unknown>,
   fromStatuses?: string[],
-  options: { startNewDelivery?: boolean; referencedDocumentIds?: string[] } = {},
+  options: { startNewDelivery?: boolean; referencedDocumentIds?: string[]; change?: DocumentChange } = {},
 ): Promise<DocumentInstanceResult> {
   const referenced = options.referencedDocumentIds ?? [];
-  if (referenced.length === 0) {
+  const change = documentId && HISTORY_TYPES.includes(typeId) ? options.change : undefined;
+  if (referenced.length === 0 && !change) {
     return writeDocument(prisma, companyId, typeId, documentId, status, data, fromStatuses, options);
   }
   return prisma.$transaction(async (tx) => {
     await lockReferencedDocuments(tx, companyId, referenced);
-    return writeDocument(tx, companyId, typeId, documentId, status, data, fromStatuses, options);
+    const before = change && documentId ? await lockDocument(tx, companyId, typeId, documentId) : undefined;
+    const after = await writeDocument(
+      tx,
+      companyId,
+      typeId,
+      documentId,
+      status,
+      data,
+      fromStatuses,
+      options,
+      before,
+    );
+    if (change && before) await appendDocumentChange(tx, { companyId, before, after, ...change });
+    return after;
   });
 }
 
@@ -127,6 +142,7 @@ async function writeDocument(
   data: Record<string, unknown>,
   fromStatuses: string[] | undefined,
   options: { startNewDelivery?: boolean },
+  locked?: DocumentInstanceResult,
 ): Promise<DocumentInstanceResult> {
   const jsonData = data as Prisma.InputJsonValue;
   // Issue #477 - `startNewDelivery` clears `deliveryConfirmedAt` on this SAME write. Only
@@ -135,7 +151,7 @@ async function writeDocument(
   const deliveryReset = options.startNewDelivery ? { deliveryConfirmedAt: null } : {};
 
   if (documentId) {
-    await findOwnedDocument(companyId, typeId, documentId, db);
+    if (!locked) await findOwnedDocument(companyId, typeId, documentId, db);
     if (fromStatuses === undefined) {
       return db.documentInstance.update({
         where: { id: documentId },
@@ -745,6 +761,14 @@ async function assertNothingDependsOn(
   }
 }
 
+async function lockDocument(tx: Prisma.TransactionClient, companyId: string, typeId: string, id: string) {
+  await tx.$queryRaw`
+    SELECT id FROM "DocumentInstance"
+    WHERE id = ${id} AND "companyId" = ${companyId} AND "typeId" = ${typeId}
+    FOR UPDATE`;
+  return findOwnedDocument(companyId, typeId, id, tx);
+}
+
 /** Permanently removes an owned instance: used by the generic "delete" action
  *  (actions/generic-actions.ts's registerDeleteAction). A record that has ever held a number (ours,
  *  another tool's for an import, or an ATCUD) is never removed. The row is locked first, so nothing
@@ -754,13 +778,10 @@ export async function deleteDocument(
   typeId: string,
   id: string,
   fromStatus: string,
+  change?: DocumentChange,
 ): Promise<DocumentInstanceResult> {
   return prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`
-      SELECT id FROM "DocumentInstance"
-      WHERE id = ${id} AND "companyId" = ${companyId} AND "typeId" = ${typeId}
-      FOR UPDATE`;
-    const document = await findOwnedDocument(companyId, typeId, id, tx);
+    const document = await lockDocument(tx, companyId, typeId, id);
     if (document.number != null || document.displayNumber != null || document.atcud != null) {
       throw new ConflictException({
         message: `"${document.displayNumber ?? document.number ?? document.atcud}" already has a number and can no longer be deleted.`,
@@ -777,6 +798,7 @@ export async function deleteDocument(
 
     await assertNothingDependsOn(tx, companyId, id);
     await tx.documentInstance.delete({ where: { id } });
+    if (change) await appendDocumentChange(tx, { companyId, before: document, after: null, ...change });
     return document;
   });
 }

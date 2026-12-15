@@ -1,3 +1,5 @@
+import { BadRequestException } from '@nestjs/common';
+import { DocumentChange, HISTORY_TYPES } from '../history/document-change-log';
 import { WebhookEvent } from '../../../../prisma/generated/prisma/client';
 
 import { ClientsService } from '@/modules/clients/clients.service';
@@ -45,13 +47,16 @@ export async function performSaveDraft(
   webhooks?: DocumentWebhookEmitter,
   fromStatuses?: string[],
   referencedDocumentIds?: string[],
+  change?: DocumentChange,
 ) {
   const creating = !documentId;
-  const document = referencedDocumentIds?.length
-    ? await upsertDocument(companyId, typeId, documentId, 'draft', data, fromStatuses, {
-        referencedDocumentIds,
-      })
-    : await upsertDocument(companyId, typeId, documentId, 'draft', data, fromStatuses);
+  const document =
+    change || referencedDocumentIds?.length
+      ? await upsertDocument(companyId, typeId, documentId, 'draft', data, fromStatuses, {
+          referencedDocumentIds,
+          change,
+        })
+      : await upsertDocument(companyId, typeId, documentId, 'draft', data, fromStatuses);
   if (creating) {
     await dispatchDocumentWebhookSafely(
       webhooks,
@@ -122,7 +127,7 @@ export function registerDeleteAction(
   typeId: string,
   webhooks?: DocumentWebhookEmitter,
 ): void {
-  registry.register(typeId, 'delete', async ({ companyId, documentId, currentStatus }) => {
+  registry.register(typeId, 'delete', async ({ companyId, documentId, currentStatus, params, actor }) => {
     if (!documentId || !currentStatus) {
       // Unreachable in practice — the descriptor's own `availableWhen` already refuses this before
       // the handler runs (a never-saved record has no status to match) — but a handler never trusts
@@ -130,7 +135,16 @@ export function registerDeleteAction(
       throw new Error(`Cannot delete a "${typeId}" document that has not been saved yet.`);
     }
 
-    const document = await deleteDocument(companyId, typeId, documentId, currentStatus);
+    let change: DocumentChange | undefined;
+    if (HISTORY_TYPES.includes(typeId)) {
+      const reason = typeof params.reason === 'string' ? params.reason.trim() : '';
+      if (!reason) throw new BadRequestException('A deletion reason is required.');
+      if (!actor) throw new BadRequestException('An authenticated actor is required.');
+      change = { actor, reason };
+    }
+    const document = change
+      ? await deleteDocument(companyId, typeId, documentId, currentStatus, change)
+      : await deleteDocument(companyId, typeId, documentId, currentStatus);
     await dispatchDocumentWebhookSafely(
       webhooks,
       WebhookEvent.DOCUMENT_DELETED,

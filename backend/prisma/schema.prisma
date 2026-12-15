@@ -3920,3 +3920,23 @@ model PeriodDeclaration {
 
   @@unique([companyId, obligationId, periodKey, version])
 }
+
+/// No foreign keys. Deleting a document or revoking a key must preserve the evidence.
+model DocumentChangeLog {
+  id         String   @id @default(cuid())
+  companyId  String
+  documentId String
+  typeId     String
+  action     String
+  before     Json?
+  after      Json?
+  reason     String?
+  actorType  String
+  actorId    String
+  actorName  String
+  actorEmail String?
+  createdAt  DateTime @default(now())
+
+  @@index([companyId, documentId, createdAt])
+  @@index([companyId, typeId, createdAt])
+}

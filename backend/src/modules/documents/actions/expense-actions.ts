@@ -7,7 +7,7 @@ export function registerExpenseActions(registry: ActionRegistry, webhooks?: Docu
   registry.register(
     'expense',
     'save-draft',
-    async ({ companyId, documentId, data, allowedFromStatuses, referencedDocumentIds }) => {
+    async ({ companyId, documentId, data, allowedFromStatuses, referencedDocumentIds, actor, params }) => {
       const result = await performSaveDraft(
         companyId,
         'expense',
@@ -16,6 +16,7 @@ export function registerExpenseActions(registry: ActionRegistry, webhooks?: Docu
         webhooks,
         allowedFromStatuses,
         referencedDocumentIds,
+        actor && { actor, reason: params.reason },
       );
       await createInboundOriginalArchive(companyId, result.document);
       return result;

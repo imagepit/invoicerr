@@ -81,35 +81,40 @@ export function registerReceivedInvoiceActions(
    * three converge on this ONE handler, so all three mark the role the same way. Never called when the
    * field is empty — a received invoice with no linked supplier touches no Client at all.
    */
-  registry.register('received-invoice', 'receive', async ({ companyId, documentId, data: submitted }) => {
-    const data = await withSupplierXmlLines(companyId, submitted);
-    const lineTotalWarnings = checkReceivedInvoiceLineTotals(data);
-    const dataWithWarnings = { ...data, lineTotalWarnings };
-    // `fromStatuses: ['received']` — every shipped country's own `receive` rule (country-policy/data/
-    // *.json) narrows re-editing this same way and for the same reason ("once approved or rejected,
-    // the review decision must no longer be silently undone by a new field save"), but that narrowing
-    // is itself just an earlier, separate read: a "receive" edit racing a concurrent "approve"/"reject"
-    // could otherwise still land AFTER the review decision and silently reset the status back to
-    // "received", undoing it. Ignored on the create path just below (`documentId` undefined — nothing
-    // to compare against yet), the same "fromStatuses is a no-op for a genuinely new row" contract
-    // `upsertDocument` (persistence.ts) already documents.
-    const document = await upsertDocument(
-      companyId,
-      'received-invoice',
-      documentId,
-      'received',
-      dataWithWarnings,
-      ['received'],
-    );
-    await createInboundOriginalArchive(companyId, document);
+  registry.register(
+    'received-invoice',
+    'receive',
+    async ({ companyId, documentId, data: submitted, actor, params }) => {
+      const data = await withSupplierXmlLines(companyId, submitted);
+      const lineTotalWarnings = checkReceivedInvoiceLineTotals(data);
+      const dataWithWarnings = { ...data, lineTotalWarnings };
+      // `fromStatuses: ['received']` — every shipped country's own `receive` rule (country-policy/data/
+      // *.json) narrows re-editing this same way and for the same reason ("once approved or rejected,
+      // the review decision must no longer be silently undone by a new field save"), but that narrowing
+      // is itself just an earlier, separate read: a "receive" edit racing a concurrent "approve"/"reject"
+      // could otherwise still land AFTER the review decision and silently reset the status back to
+      // "received", undoing it. Ignored on the create path just below (`documentId` undefined — nothing
+      // to compare against yet), the same "fromStatuses is a no-op for a genuinely new row" contract
+      // `upsertDocument` (persistence.ts) already documents.
+      const document = await upsertDocument(
+        companyId,
+        'received-invoice',
+        documentId,
+        'received',
+        dataWithWarnings,
+        ['received'],
+        { change: actor && { actor, reason: params.reason } },
+      );
+      await createInboundOriginalArchive(companyId, document);
 
-    const supplierClientId = typeof data.supplierClient === 'string' ? data.supplierClient : undefined;
-    if (supplierClientId) {
-      await markClientAsSupplier(companyId, supplierClientId);
-    }
+      const supplierClientId = typeof data.supplierClient === 'string' ? data.supplierClient : undefined;
+      if (supplierClientId) {
+        await markClientAsSupplier(companyId, supplierClientId);
+      }
 
-    return { document, changed: true };
-  });
+      return { document, changed: true };
+    },
+  );
 
   /**
    * "approve"/"reject": plain, terminal status transitions — no data effect on THIS record beyond

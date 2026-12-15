@@ -145,6 +145,7 @@ export class AuthGuard implements CanActivate {
         touchApiKeyLastUsed(apiKey.id);
 
         request.user = apiKey.user;
+        request.apiKey = { id: apiKey.id, name: apiKey.name };
         request.companyId = apiKey.companyId;
         // The holder's REAL, current company role — never a synthetic ADMIN. `@Roles()` checks
         // downstream (member management, other API keys, danger-zone actions) now see exactly the

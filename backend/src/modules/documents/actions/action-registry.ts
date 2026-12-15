@@ -3,6 +3,26 @@ import { DocumentInstanceResult } from '../descriptors/types';
 // Moved to `descriptors/types.ts` so formats/ and rendering/ need not import the action registry.
 export type { DocumentInstanceResult } from '../descriptors/types';
 
+import type { RequestWithUser } from '@/types/request';
+
+type UserActor = { type?: 'user'; id: string; name: string; email: string };
+export type ActionActor =
+  | UserActor
+  | { type: 'apiKey'; id: string; name: string; email: ''; owner: UserActor };
+
+export function authenticatedActor(
+  user: RequestWithUser['user'],
+  key?: RequestWithUser['apiKey'],
+): ActionActor {
+  const owner: UserActor = {
+    type: 'user',
+    id: user.id,
+    name: `${user.firstname} ${user.lastname}`.trim(),
+    email: user.email,
+  };
+  return key ? { type: 'apiKey', id: key.id, name: key.name, email: '', owner } : owner;
+}
+
 /** What an action implementation receives and must return. */
 export interface ActionContext {
   companyId: string;
@@ -53,7 +73,7 @@ export interface ActionContext {
    * could not be trusted the way the session/API-key identity already is). A handler that doesn't need
    * to know who ran it (every one before this issue) simply never reads this field.
    */
-  actor?: { id: string; name: string; email: string };
+  actor?: ActionActor;
   /** Other documents `data` references (a credit note's invoice, an invoice's origin quote). A write
    *  locks them so a concurrent delete cannot leave the reference dangling. */
   referencedDocumentIds?: string[];

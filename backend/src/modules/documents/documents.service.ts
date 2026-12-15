@@ -30,6 +30,7 @@ import {
   requiresApproval,
   resolveApprovalThresholdMinor,
 } from './approval/approval-gate';
+import { HISTORY_TYPES } from './history/document-change-log';
 import prisma from '@/prisma/prisma.service';
 import { canRunActionWithScopes, scopeForDocumentType, sendScopeRefusalMessage } from '@/utils/scope-check';
 
@@ -79,6 +80,7 @@ import {
 } from './reporting/period/period-declarations';
 import { exportPeriod, listPeriods, markPeriodAsFiled } from './reporting/period/period-declarations.service';
 import {
+  ActionActor,
   ActionRegistry,
   ActionResult,
   ActionTransmissionPreview,
@@ -1378,7 +1380,7 @@ export class DocumentsService implements OnModuleInit {
     // user to name). REST and MCP derive the actor from the authenticated request. Handlers must
     // ignore identities claimed in `data` or `params` (see `ActionContext.actor` in
     // `actions/action-registry.ts`). MCP leaves `role` undefined, as in imagepit/invoicerr#5.
-    actor?: { id: string; name: string; email: string },
+    actor?: ActionActor,
     // A FOURTH, ADDITIVE trailing parameter (issue imagepit/invoicerr#5): the CALLER's API-key scopes,
     // checked against `documents:send` for a send/finalize/publish action (`SEND_SCOPED_ACTION_IDS`,
     // utils/scope-check.ts) by the gate right before the approval threshold below. `null` is a
@@ -1594,7 +1596,11 @@ export class DocumentsService implements OnModuleInit {
       // Keep the stored claimant on edits. An older expense without one takes the current actor.
       const storedClaimant = existingData?.claimant;
       const claimant =
-        typeof storedClaimant === 'string' && storedClaimant.length > 0 ? storedClaimant : actor?.id;
+        typeof storedClaimant === 'string' && storedClaimant.length > 0
+          ? storedClaimant
+          : actor?.type === 'apiKey'
+            ? actor.owner.id
+            : actor?.id;
       if (claimant) payload.data.claimant = claimant;
       else delete payload.data.claimant;
     }
@@ -1609,6 +1615,13 @@ export class DocumentsService implements OnModuleInit {
     // never on anything about the data itself, which has not changed.
     // A delete persists nothing (registerDeleteAction never reads `data`), so a draft whose data no
     // longer validates must stay removable.
+    const paramErrors =
+      !isAdmittedReplay && action.params
+        ? validateAgainstDescriptor(action.params, payload.params ?? {}, this.fieldKindRegistry)
+        : [];
+    if (actionId === 'delete' && paramErrors.length > 0) {
+      throw new BadRequestException({ message: 'Invalid document data', errors: paramErrors });
+    }
     if (!isAdmittedReplay && actionId !== 'delete') {
       // Issue #373 follow-up (review point #4, "option mode is not restricted to quotes") - the line
       // validator right below only ever checks fields the descriptor DECLARES, so it would silently
@@ -1640,9 +1653,6 @@ export class DocumentsService implements OnModuleInit {
         data: payload.data ?? {},
         existingData,
       });
-      const paramErrors = action.params
-        ? validateAgainstDescriptor(action.params, payload.params ?? {}, this.fieldKindRegistry)
-        : [];
       if (
         dataErrors.length > 0 ||
         rowSelectionErrors.length > 0 ||
@@ -1746,7 +1756,8 @@ export class DocumentsService implements OnModuleInit {
       currentStatus,
       // See this method's own comment on `allowedFromStatuses`, right after `resolveAction` above.
       allowedFromStatuses,
-      actor,
+      // Key ownership still determines manual quote acceptance and the expense claimant.
+      actor: actor?.type === 'apiKey' && !HISTORY_TYPES.includes(typeId) ? actor.owner : actor,
       referencedDocumentIds: this.referencedDocumentIds(fields, data),
     });
 
@@ -2461,6 +2472,33 @@ export class DocumentsService implements OnModuleInit {
       mime: provider.mime,
       filename: `${instance.displayNumber ?? id}-${provider.id}.${extension}`,
     };
+  }
+
+  async listDocumentHistory(companyId: string, typeId: string, id: string) {
+    if (!HISTORY_TYPES.includes(typeId)) return [];
+    await findOwnedDocument(companyId, typeId, id);
+    return prisma.documentChangeLog.findMany({
+      where: { companyId, documentId: id, typeId },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    });
+  }
+
+  listCompanyHistory(
+    companyId: string,
+    filters: Pick<CompanyArchiveFilters, 'typeId' | 'from' | 'to' | 'limit' | 'offset'>,
+    scopes: string[] | null,
+  ) {
+    const { typeId, from, to, limit = 100, offset = 0 } = filters;
+    if (typeId) this.assertArchiveReadScope(scopes, typeId);
+    const allowed = HISTORY_TYPES.filter(
+      (id) => (!typeId || id === typeId) && this.canReadArchiveType(scopes, id),
+    );
+    return prisma.documentChangeLog.findMany({
+      where: { companyId, typeId: { in: allowed }, createdAt: { gte: from, lte: to } },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: Math.min(limit, 500),
+      skip: offset,
+    });
   }
 
   listCompanyArchives(

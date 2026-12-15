@@ -246,6 +246,15 @@ export function buildExpenseDescriptor(): DocumentTypeDescriptor {
       }),
       {
         id: 'delete',
+        params: [
+          {
+            key: 'reason',
+            kind: 'text',
+            label: 'Deletion reason',
+            required: true,
+            helpText: 'Explain why this document is being deleted.',
+          },
+        ],
         label: 'Delete',
         // NOT 'always': a brand-new, never-saved draft has nothing to delete yet (there is no
         // documentId for the handler to act on) — offering the button before the first "Save"
