@@ -1,0 +1,54 @@
+Loaded Prisma config from prisma.config.ts.
+
+Prisma schema loaded from prisma/schema.prisma.
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+   name    | typeId  |       data       | sourceDocumentId |   retentionUntil    
+-----------+---------+------------------+------------------+---------------------
+ Sample KK | expense | {"amount": 1600} | receipt          | 2035-09-14 00:00:00
+(1 row)
+
+Loaded Prisma config from prisma.config.ts.
+
+Prisma schema loaded from prisma/schema.prisma.
+Datasource "db": PostgreSQL database "upgrade36" at "localhost:5433"
+
+180 migrations found in prisma/migrations
+
+Applying migration `20261216000000_document_change_log`
+
+The following migration(s) have been applied:
+
+migrations/
+  └─ 20261216000000_document_change_log/
+    └─ migration.sql
+
+All migrations have been successfully applied.
+   name    | typeId  |       data       | sourceDocumentId |   retentionUntil    
+-----------+---------+------------------+------------------+---------------------
+ Sample KK | expense | {"amount": 1600} | receipt          | 2035-09-14 00:00:00
+(1 row)
+
+ count 
+-------
+     0
+(1 row)
+
+                      indexname                       
+------------------------------------------------------
+ DocumentChangeLog_pkey
+ DocumentChangeLog_companyId_documentId_createdAt_idx
+ DocumentChangeLog_companyId_typeId_createdAt_idx
+(3 rows)
+
+ count 
+-------
+   180
+(1 row)
+
+ count 
+-------
+     0
+(1 row)
+

@@ -1,0 +1,37 @@
+{
+  "preflight": {
+    "path": "instance/danger/preflight",
+    "status": 200,
+    "body": {
+      "companies": 1,
+      "users": 1,
+      "documents": 1,
+      "retainedDocuments": 0,
+      "retentionUntil": null
+    }
+  },
+  "instanceReset": {
+    "before": {
+      "Company": 1,
+      "DocumentInstance": 1,
+      "DocumentArchive": 2,
+      "DocumentChangeLog": 1,
+      "PendingStorageErasure": 3
+    },
+    "result": {
+      "path": "instance/danger/reset",
+      "status": 201,
+      "body": {
+        "message": "Instance reset successfully"
+      }
+    },
+    "after": {
+      "Company": 0,
+      "DocumentInstance": 0,
+      "DocumentArchive": 0,
+      "DocumentChangeLog": 0,
+      "PendingStorageErasure": 0
+    },
+    "additionalMail": 0
+  }
+}

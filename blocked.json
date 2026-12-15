@@ -1,0 +1,86 @@
+{
+  "companyPreflight": {
+    "path": "danger/reset/company-data/preflight",
+    "status": 200,
+    "body": {
+      "blocked": true,
+      "retainedDocuments": 2,
+      "retentionUntil": "2035-09-14T00:00:00.000Z",
+      "paymentRecords": 0,
+      "counts": {
+        "documents": 0,
+        "clients": 0,
+        "articles": 0,
+        "projects": 0,
+        "timeEntries": 0,
+        "bankStatements": 0,
+        "archives": 6
+      }
+    }
+  },
+  "instancePreflight": {
+    "path": "instance/danger/preflight",
+    "status": 200,
+    "body": {
+      "companies": 1,
+      "users": 1,
+      "documents": 0,
+      "retainedDocuments": 6,
+      "retentionUntil": "2035-09-14T00:00:00.000Z"
+    }
+  },
+  "companyDelete": {
+    "before": {
+      "Company": 1,
+      "DocumentInstance": 0,
+      "DocumentArchive": 6,
+      "DocumentChangeLog": 6,
+      "PendingStorageErasure": 0
+    },
+    "result": {
+      "path": "danger/delete-company",
+      "status": 409,
+      "body": {
+        "message": "Documents are still under retention until 2035-09-14T00:00:00.000Z. Nothing was deleted.",
+        "code": "RETENTION_BLOCKED",
+        "retainedDocuments": 2,
+        "retentionUntil": "2035-09-14T00:00:00.000Z"
+      }
+    },
+    "after": {
+      "Company": 1,
+      "DocumentInstance": 0,
+      "DocumentArchive": 6,
+      "DocumentChangeLog": 6,
+      "PendingStorageErasure": 0
+    },
+    "additionalMail": 0
+  },
+  "instanceReset": {
+    "before": {
+      "Company": 1,
+      "DocumentInstance": 0,
+      "DocumentArchive": 6,
+      "DocumentChangeLog": 6,
+      "PendingStorageErasure": 0
+    },
+    "result": {
+      "path": "instance/danger/reset",
+      "status": 409,
+      "body": {
+        "message": "Documents are still under retention until 2035-09-14T00:00:00.000Z. Nothing was deleted.",
+        "code": "RETENTION_BLOCKED",
+        "retainedDocuments": 6,
+        "retentionUntil": "2035-09-14T00:00:00.000Z"
+      }
+    },
+    "after": {
+      "Company": 1,
+      "DocumentInstance": 0,
+      "DocumentArchive": 6,
+      "DocumentChangeLog": 6,
+      "PendingStorageErasure": 0
+    },
+    "additionalMail": 0
+  }
+}

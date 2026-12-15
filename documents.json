@@ -1,0 +1,468 @@
+{
+  "received-invoice": {
+    "beforeNoChange": 1,
+    "afterNoChange": 1,
+    "history": {
+      "path": "documents/cmxopfbgr009n0kpeonu6n41p/history?typeId=received-invoice",
+      "status": 200,
+      "body": [
+        {
+          "id": "cmxopfbjc009r0kpej63dxb2u",
+          "companyId": "cmxopf2hp00970kpeslxwgr0z",
+          "documentId": "cmxopfbgr009n0kpeonu6n41p",
+          "typeId": "received-invoice",
+          "action": "update",
+          "before": {
+            "data": {
+              "fileRef": "73579bcabc37966b6c934574830e9e20f1d39b8171b9b6ed947aafc357dc9ff1",
+              "currency": "JPY",
+              "fileMime": "application/pdf",
+              "fileName": "sample.pdf",
+              "supplier": "サンプル文具",
+              "issueDate": "2026-08-18",
+              "grossAmount": 1800,
+              "taxRoundingMode": "FLOOR",
+              "lineTotalWarnings": []
+            },
+            "status": "received"
+          },
+          "after": {
+            "data": {
+              "fileRef": "73579bcabc37966b6c934574830e9e20f1d39b8171b9b6ed947aafc357dc9ff1",
+              "currency": "JPY",
+              "fileMime": "application/pdf",
+              "fileName": "sample.pdf",
+              "supplier": "サンプル文具",
+              "issueDate": "2026-08-18",
+              "grossAmount": 2000,
+              "taxRoundingMode": "FLOOR",
+              "lineTotalWarnings": []
+            },
+            "status": "received"
+          },
+          "reason": null,
+          "actorType": "apiKey",
+          "actorId": "cmxopfbel009m0kpewokkf148",
+          "actorName": "サンプル取込",
+          "actorEmail": null,
+          "createdAt": "2026-12-15T12:55:20.616Z"
+        },
+        {
+          "id": "cmxopfbhj009p0kpeotokpv55",
+          "companyId": "cmxopf2hp00970kpeslxwgr0z",
+          "documentId": "cmxopfbgr009n0kpeonu6n41p",
+          "typeId": "received-invoice",
+          "action": "update",
+          "before": {
+            "data": {
+              "fileRef": "73579bcabc37966b6c934574830e9e20f1d39b8171b9b6ed947aafc357dc9ff1",
+              "currency": "JPY",
+              "fileMime": "application/pdf",
+              "fileName": "sample.pdf",
+              "supplier": "サンプル文具",
+              "issueDate": "2026-08-18",
+              "grossAmount": 1200,
+              "taxRoundingMode": "FLOOR",
+              "lineTotalWarnings": []
+            },
+            "status": "received"
+          },
+          "after": {
+            "data": {
+              "fileRef": "73579bcabc37966b6c934574830e9e20f1d39b8171b9b6ed947aafc357dc9ff1",
+              "currency": "JPY",
+              "fileMime": "application/pdf",
+              "fileName": "sample.pdf",
+              "supplier": "サンプル文具",
+              "issueDate": "2026-08-18",
+              "grossAmount": 1800,
+              "taxRoundingMode": "FLOOR",
+              "lineTotalWarnings": []
+            },
+            "status": "received"
+          },
+          "reason": "原本の金額に訂正",
+          "actorType": "user",
+          "actorId": "LJ6USH3coSWgnOgBdzvC1KSFKd3kLLTx",
+          "actorName": "Sample Operator",
+          "actorEmail": "[redacted]",
+          "createdAt": "2026-12-15T12:55:20.551Z"
+        }
+      ]
+    }
+  },
+  "received-invoiceDelete": {
+    "missing": {
+      "path": "documents/types/received-invoice/actions/delete",
+      "status": 400,
+      "body": {
+        "message": "Invalid document data",
+        "errors": [
+          {
+            "key": "reason",
+            "message": "\"Deletion reason\" is required."
+          }
+        ]
+      }
+    },
+    "success": 201,
+    "companyHistory": {
+      "path": "documents/history?typeId=received-invoice",
+      "status": 200,
+      "body": [
+        {
+          "id": "cmxopfdar009t0kpe7pa3i2js",
+          "companyId": "cmxopf2hp00970kpeslxwgr0z",
+          "documentId": "cmxopfbgr009n0kpeonu6n41p",
+          "typeId": "received-invoice",
+          "action": "delete",
+          "before": {
+            "data": {
+              "fileRef": "73579bcabc37966b6c934574830e9e20f1d39b8171b9b6ed947aafc357dc9ff1",
+              "currency": "JPY",
+              "fileMime": "application/pdf",
+              "fileName": "sample.pdf",
+              "supplier": "サンプル文具",
+              "issueDate": "2026-08-18",
+              "grossAmount": 2000,
+              "taxRoundingMode": "FLOOR",
+              "lineTotalWarnings": []
+            },
+            "status": "received"
+          },
+          "after": null,
+          "reason": "重複登録",
+          "actorType": "user",
+          "actorId": "LJ6USH3coSWgnOgBdzvC1KSFKd3kLLTx",
+          "actorName": "Sample Operator",
+          "actorEmail": "[redacted]",
+          "createdAt": "2026-12-15T12:55:22.899Z"
+        },
+        {
+          "id": "cmxopfbjc009r0kpej63dxb2u",
+          "companyId": "cmxopf2hp00970kpeslxwgr0z",
+          "documentId": "cmxopfbgr009n0kpeonu6n41p",
+          "typeId": "received-invoice",
+          "action": "update",
+          "before": {
+            "data": {
+              "fileRef": "73579bcabc37966b6c934574830e9e20f1d39b8171b9b6ed947aafc357dc9ff1",
+              "currency": "JPY",
+              "fileMime": "application/pdf",
+              "fileName": "sample.pdf",
+              "supplier": "サンプル文具",
+              "issueDate": "2026-08-18",
+              "grossAmount": 1800,
+              "taxRoundingMode": "FLOOR",
+              "lineTotalWarnings": []
+            },
+            "status": "received"
+          },
+          "after": {
+            "data": {
+              "fileRef": "73579bcabc37966b6c934574830e9e20f1d39b8171b9b6ed947aafc357dc9ff1",
+              "currency": "JPY",
+              "fileMime": "application/pdf",
+              "fileName": "sample.pdf",
+              "supplier": "サンプル文具",
+              "issueDate": "2026-08-18",
+              "grossAmount": 2000,
+              "taxRoundingMode": "FLOOR",
+              "lineTotalWarnings": []
+            },
+            "status": "received"
+          },
+          "reason": null,
+          "actorType": "apiKey",
+          "actorId": "cmxopfbel009m0kpewokkf148",
+          "actorName": "サンプル取込",
+          "actorEmail": null,
+          "createdAt": "2026-12-15T12:55:20.616Z"
+        },
+        {
+          "id": "cmxopfbhj009p0kpeotokpv55",
+          "companyId": "cmxopf2hp00970kpeslxwgr0z",
+          "documentId": "cmxopfbgr009n0kpeonu6n41p",
+          "typeId": "received-invoice",
+          "action": "update",
+          "before": {
+            "data": {
+              "fileRef": "73579bcabc37966b6c934574830e9e20f1d39b8171b9b6ed947aafc357dc9ff1",
+              "currency": "JPY",
+              "fileMime": "application/pdf",
+              "fileName": "sample.pdf",
+              "supplier": "サンプル文具",
+              "issueDate": "2026-08-18",
+              "grossAmount": 1200,
+              "taxRoundingMode": "FLOOR",
+              "lineTotalWarnings": []
+            },
+            "status": "received"
+          },
+          "after": {
+            "data": {
+              "fileRef": "73579bcabc37966b6c934574830e9e20f1d39b8171b9b6ed947aafc357dc9ff1",
+              "currency": "JPY",
+              "fileMime": "application/pdf",
+              "fileName": "sample.pdf",
+              "supplier": "サンプル文具",
+              "issueDate": "2026-08-18",
+              "grossAmount": 1800,
+              "taxRoundingMode": "FLOOR",
+              "lineTotalWarnings": []
+            },
+            "status": "received"
+          },
+          "reason": "原本の金額に訂正",
+          "actorType": "user",
+          "actorId": "LJ6USH3coSWgnOgBdzvC1KSFKd3kLLTx",
+          "actorName": "Sample Operator",
+          "actorEmail": "[redacted]",
+          "createdAt": "2026-12-15T12:55:20.551Z"
+        }
+      ]
+    }
+  },
+  "expense": {
+    "beforeNoChange": 1,
+    "afterNoChange": 1,
+    "history": {
+      "path": "documents/cmxopfdbo009u0kpe7seihq8n/history?typeId=expense",
+      "status": 200,
+      "body": [
+        {
+          "id": "cmxopfddp009y0kpes4j09263",
+          "companyId": "cmxopf2hp00970kpeslxwgr0z",
+          "documentId": "cmxopfdbo009u0kpe7seihq8n",
+          "typeId": "expense",
+          "action": "update",
+          "before": {
+            "data": {
+              "date": "2026-09-14",
+              "amount": 1800,
+              "category": "other",
+              "claimant": "LJ6USH3coSWgnOgBdzvC1KSFKd3kLLTx",
+              "currency": "JPY",
+              "attachment": {
+                "mime": "application/pdf",
+                "fileRef": "a6fc5751162a289051f424ffcc38f2d4df651fa13bf61243cd44ee7ec1811e7d",
+                "fileName": "sample.pdf"
+              },
+              "description": "サンプル鉄道"
+            },
+            "status": "draft"
+          },
+          "after": {
+            "data": {
+              "date": "2026-09-14",
+              "amount": 2000,
+              "category": "other",
+              "claimant": "LJ6USH3coSWgnOgBdzvC1KSFKd3kLLTx",
+              "currency": "JPY",
+              "attachment": {
+                "mime": "application/pdf",
+                "fileRef": "a6fc5751162a289051f424ffcc38f2d4df651fa13bf61243cd44ee7ec1811e7d",
+                "fileName": "sample.pdf"
+              },
+              "description": "サンプル鉄道"
+            },
+            "status": "draft"
+          },
+          "reason": null,
+          "actorType": "apiKey",
+          "actorId": "cmxopfbel009m0kpewokkf148",
+          "actorName": "サンプル取込",
+          "actorEmail": null,
+          "createdAt": "2026-12-15T12:55:23.005Z"
+        },
+        {
+          "id": "cmxopfdcd009w0kpeih0apu9x",
+          "companyId": "cmxopf2hp00970kpeslxwgr0z",
+          "documentId": "cmxopfdbo009u0kpe7seihq8n",
+          "typeId": "expense",
+          "action": "update",
+          "before": {
+            "data": {
+              "date": "2026-09-14",
+              "amount": 1600,
+              "category": "other",
+              "claimant": "LJ6USH3coSWgnOgBdzvC1KSFKd3kLLTx",
+              "currency": "JPY",
+              "attachment": {
+                "mime": "application/pdf",
+                "fileRef": "a6fc5751162a289051f424ffcc38f2d4df651fa13bf61243cd44ee7ec1811e7d",
+                "fileName": "sample.pdf"
+              },
+              "description": "サンプル鉄道"
+            },
+            "status": "draft"
+          },
+          "after": {
+            "data": {
+              "date": "2026-09-14",
+              "amount": 1800,
+              "category": "other",
+              "claimant": "LJ6USH3coSWgnOgBdzvC1KSFKd3kLLTx",
+              "currency": "JPY",
+              "attachment": {
+                "mime": "application/pdf",
+                "fileRef": "a6fc5751162a289051f424ffcc38f2d4df651fa13bf61243cd44ee7ec1811e7d",
+                "fileName": "sample.pdf"
+              },
+              "description": "サンプル鉄道"
+            },
+            "status": "draft"
+          },
+          "reason": "原本の金額に訂正",
+          "actorType": "user",
+          "actorId": "LJ6USH3coSWgnOgBdzvC1KSFKd3kLLTx",
+          "actorName": "Sample Operator",
+          "actorEmail": "[redacted]",
+          "createdAt": "2026-12-15T12:55:22.957Z"
+        }
+      ]
+    }
+  },
+  "expenseDelete": {
+    "missing": {
+      "path": "documents/types/expense/actions/delete",
+      "status": 400,
+      "body": {
+        "message": "Invalid document data",
+        "errors": [
+          {
+            "key": "reason",
+            "message": "\"Deletion reason\" is required."
+          }
+        ]
+      }
+    },
+    "success": 201,
+    "companyHistory": {
+      "path": "documents/history?typeId=expense",
+      "status": 200,
+      "body": [
+        {
+          "id": "cmxopfeqi00a00kpejxywk6cx",
+          "companyId": "cmxopf2hp00970kpeslxwgr0z",
+          "documentId": "cmxopfdbo009u0kpe7seihq8n",
+          "typeId": "expense",
+          "action": "delete",
+          "before": {
+            "data": {
+              "date": "2026-09-14",
+              "amount": 2000,
+              "category": "other",
+              "claimant": "LJ6USH3coSWgnOgBdzvC1KSFKd3kLLTx",
+              "currency": "JPY",
+              "attachment": {
+                "mime": "application/pdf",
+                "fileRef": "a6fc5751162a289051f424ffcc38f2d4df651fa13bf61243cd44ee7ec1811e7d",
+                "fileName": "sample.pdf"
+              },
+              "description": "サンプル鉄道"
+            },
+            "status": "draft"
+          },
+          "after": null,
+          "reason": "重複登録",
+          "actorType": "user",
+          "actorId": "LJ6USH3coSWgnOgBdzvC1KSFKd3kLLTx",
+          "actorName": "Sample Operator",
+          "actorEmail": "[redacted]",
+          "createdAt": "2026-12-15T12:55:24.762Z"
+        },
+        {
+          "id": "cmxopfddp009y0kpes4j09263",
+          "companyId": "cmxopf2hp00970kpeslxwgr0z",
+          "documentId": "cmxopfdbo009u0kpe7seihq8n",
+          "typeId": "expense",
+          "action": "update",
+          "before": {
+            "data": {
+              "date": "2026-09-14",
+              "amount": 1800,
+              "category": "other",
+              "claimant": "LJ6USH3coSWgnOgBdzvC1KSFKd3kLLTx",
+              "currency": "JPY",
+              "attachment": {
+                "mime": "application/pdf",
+                "fileRef": "a6fc5751162a289051f424ffcc38f2d4df651fa13bf61243cd44ee7ec1811e7d",
+                "fileName": "sample.pdf"
+              },
+              "description": "サンプル鉄道"
+            },
+            "status": "draft"
+          },
+          "after": {
+            "data": {
+              "date": "2026-09-14",
+              "amount": 2000,
+              "category": "other",
+              "claimant": "LJ6USH3coSWgnOgBdzvC1KSFKd3kLLTx",
+              "currency": "JPY",
+              "attachment": {
+                "mime": "application/pdf",
+                "fileRef": "a6fc5751162a289051f424ffcc38f2d4df651fa13bf61243cd44ee7ec1811e7d",
+                "fileName": "sample.pdf"
+              },
+              "description": "サンプル鉄道"
+            },
+            "status": "draft"
+          },
+          "reason": null,
+          "actorType": "apiKey",
+          "actorId": "cmxopfbel009m0kpewokkf148",
+          "actorName": "サンプル取込",
+          "actorEmail": null,
+          "createdAt": "2026-12-15T12:55:23.005Z"
+        },
+        {
+          "id": "cmxopfdcd009w0kpeih0apu9x",
+          "companyId": "cmxopf2hp00970kpeslxwgr0z",
+          "documentId": "cmxopfdbo009u0kpe7seihq8n",
+          "typeId": "expense",
+          "action": "update",
+          "before": {
+            "data": {
+              "date": "2026-09-14",
+              "amount": 1600,
+              "category": "other",
+              "claimant": "LJ6USH3coSWgnOgBdzvC1KSFKd3kLLTx",
+              "currency": "JPY",
+              "attachment": {
+                "mime": "application/pdf",
+                "fileRef": "a6fc5751162a289051f424ffcc38f2d4df651fa13bf61243cd44ee7ec1811e7d",
+                "fileName": "sample.pdf"
+              },
+              "description": "サンプル鉄道"
+            },
+            "status": "draft"
+          },
+          "after": {
+            "data": {
+              "date": "2026-09-14",
+              "amount": 1800,
+              "category": "other",
+              "claimant": "LJ6USH3coSWgnOgBdzvC1KSFKd3kLLTx",
+              "currency": "JPY",
+              "attachment": {
+                "mime": "application/pdf",
+                "fileRef": "a6fc5751162a289051f424ffcc38f2d4df651fa13bf61243cd44ee7ec1811e7d",
+                "fileName": "sample.pdf"
+              },
+              "description": "サンプル鉄道"
+            },
+            "status": "draft"
+          },
+          "reason": "原本の金額に訂正",
+          "actorType": "user",
+          "actorId": "LJ6USH3coSWgnOgBdzvC1KSFKd3kLLTx",
+          "actorName": "Sample Operator",
+          "actorEmail": "[redacted]",
+          "createdAt": "2026-12-15T12:55:22.957Z"
+        }
+      ]
+    }
+  }
+}

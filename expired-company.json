@@ -1,0 +1,45 @@
+{
+  "preflight": {
+    "path": "danger/reset/company-data/preflight",
+    "status": 200,
+    "body": {
+      "blocked": false,
+      "retainedDocuments": 0,
+      "retentionUntil": null,
+      "paymentRecords": 0,
+      "counts": {
+        "documents": 0,
+        "clients": 0,
+        "articles": 0,
+        "projects": 0,
+        "timeEntries": 0,
+        "bankStatements": 0,
+        "archives": 6
+      }
+    }
+  },
+  "companyDelete": {
+    "before": {
+      "Company": 1,
+      "DocumentInstance": 0,
+      "DocumentArchive": 6,
+      "DocumentChangeLog": 6,
+      "PendingStorageErasure": 0
+    },
+    "result": {
+      "path": "danger/delete-company",
+      "status": 201,
+      "body": {
+        "message": "Company deleted successfully"
+      }
+    },
+    "after": {
+      "Company": 0,
+      "DocumentInstance": 0,
+      "DocumentArchive": 0,
+      "DocumentChangeLog": 0,
+      "PendingStorageErasure": 3
+    },
+    "additionalMail": 1
+  }
+}
