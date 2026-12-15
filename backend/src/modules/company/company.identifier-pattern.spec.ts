@@ -93,11 +93,11 @@ describe('CompanyService — country-identifiers pattern enforcement', () => {
   });
 
   it('a rejected identifier on createCompany never leaves an orphan company row behind', async () => {
-    const beforeCount = await prisma.company.count();
+    const name = `Orphan Check Co ${crypto.randomUUID()}`;
 
     await expect(
       service.createCompany('fake-user-id-not-persisted', {
-        name: 'Orphan Check Co',
+        name,
         currency: 'EUR',
         country: 'Italy',
         countryCode: 'IT',
@@ -105,7 +105,6 @@ describe('CompanyService — country-identifiers pattern enforcement', () => {
       } as never),
     ).rejects.toThrow(BadRequestException);
 
-    const afterCount = await prisma.company.count();
-    expect(afterCount).toBe(beforeCount);
+    expect(await prisma.company.count({ where: { name } })).toBe(0);
   });
 });
