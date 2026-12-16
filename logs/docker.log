@@ -1,0 +1,22 @@
+/api/health 200
+/archive-search 200
+/api/auth/sign-up/email 200
+/api/companies 201
+/api/companies/switch 201
+/api/documents/attachments/upload 201
+/api/documents/types/expense/actions/save-draft 201
+/api/documents/archives/search?amountMin=1234&currency=JPY&counterparty=rail&dateTo=2026-09-02 200
+/api/documents/archives/cmxpq932z009y0llpp30aim52/original 200
+/api/documents/archives/search/export?amountMin=1234&currency=JPY&counterparty=rail&dateTo=2026-09-02 200
+OK: matching expense, byte-identical original, ZIP with original and CSV
+/api/clients 201
+/api/documents/received-invoices/upload 201
+/api/documents/types/received-invoice/actions/receive 201
+/api/documents/archives/search?counterparty=registered 200
+/api/documents/archives/search?counterparty=%25_ 200
+/api/documents/archives/search?counterparty=100%25z 200
+OK: linked supplier, printed supplier and literal %/_ search
+invoicerr running healthy
+invoicerr_db running healthy
+mailpit running healthy
+redis running healthy

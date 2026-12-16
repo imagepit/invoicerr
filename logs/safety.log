@@ -1,0 +1,14 @@
+✔ expand-only migrations pass (2.284209ms)
+✔ dropping a table or columns is flagged (0.241208ms)
+✔ renames are flagged, constraint and index renames are not (0.127625ms)
+✔ tightening a column is flagged (0.235334ms)
+✔ comments do not count (0.07275ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 63.607083
+1 migration file(s) checked, 0 destructive statement(s).

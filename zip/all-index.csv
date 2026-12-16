@@ -1,0 +1,4 @@
+﻿"取引日","金額","通貨","取引先","別名","類型","原本の種類","文書番号","ZIP内のファイル名","保存日時","文書の有無"
+"2026-08-18","2200","JPY","見本商事","","invoice","ISSUED_SNAPSHOT","INVOICE-2026-0001","cmxpq5ygh00lnjozxo28oy009_pdf.pdf","2026-12-16T06:03:49.539Z","あり"
+"2026-08-12","1200","JPY","見本印刷","","received-invoice","INBOUND_ORIGINAL","P-12","cmxpq5zaq00lrjozxuw8luzbl_supplier.pdf","2026-12-16T06:03:50.632Z","あり"
+"2026-08-04","800","JPY","架空鉄道","","expense","INBOUND_ORIGINAL","","cmxpq5zf000ltjozxk4fpn2b9_rail.pdf","2026-12-16T06:03:50.793Z","なし"

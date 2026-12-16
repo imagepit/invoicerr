@@ -1,0 +1,91 @@
+> invoicerr-frontend@26.12.0 test
+> vitest run --maxWorkers=4
+
+3:00:45 PM [generouted] scanned 28 routes in 14 ms
+
+ RUN  v4.1.12 repo/frontend
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/components/date-picker.spec.tsx > <DatePicker> — "Today" hands back the same shape as clicking a day in the grid > hands back local midnight of today, not the current instant
+AssertionError: expected [ 2026, 4, 31 ] to deeply equal [ 2026, 5, 1 ]
+
+- Expected
++ Received
+
+  [
+    2026,
+-   5,
+-   1,
++   4,
++   31,
+  ]
+
+ ❯ src/components/date-picker.spec.tsx:133:73
+    131|     expect(onChange).toHaveBeenCalledTimes(1)
+    132|     const picked: Date = onChange.mock.calls[0][0]
+    133|     expect([picked.getFullYear(), picked.getMonth(), picked.getDate()]…
+       |                                                                         ^
+    134|     // A time of day is what makes a value an instant rather than a ca…
+    135|     // grid arrives at local midnight, and this must be indistinguisha…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  src/lib/i18n.spec.ts > detected browser language > lets a later supported language win over an unsupported one
+AssertionError: expected [ 'ja-JP', 'fr-FR', 'ja-JP' ] to deeply equal [ 'fr-FR' ]
+
+- Expected
++ Received
+
+  [
++   "ja-JP",
+    "fr-FR",
++   "ja-JP",
+  ]
+
+ ❯ src/lib/i18n.spec.ts:133:38
+    131|   it("lets a later supported language win over an unsupported one", as…
+    132|     const detected = detect(["ja-JP", "fr-FR"])
+    133|     expect(detected.filter(Boolean)).toEqual(["fr-FR"])
+       |                                      ^
+    134|
+    135|     await changeLanguageTo(detected)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  src/lib/i18n.spec.ts > detected browser language > keeps the dates in English for a stub catalog language such as ja
+AssertionError: expected [ 'ja', 'ja' ] to not include 'ja'
+ ❯ src/lib/i18n.spec.ts:166:26
+    164|   it("keeps the dates in English for a stub catalog language such as j…
+    165|     const detected = detect(["ja"])
+    166|     expect(detected).not.toContain("ja")
+       |                          ^
+    167|
+    168|     await changeLanguageTo(detected)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  src/lib/i18n.spec.ts > detected browser language > falls back to English when every detected language is unsupported
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ src/lib/i18n.spec.ts:176:51
+    174|   it("falls back to English when every detected language is unsupporte…
+    175|     const detected = detect(["ja-JP"])
+    176|     expect(detected.every((code) => code === "")).toBe(true)
+       |                                                   ^
+    177|
+    178|     await changeLanguageTo(detected)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  2 failed | 148 passed (150)
+      Tests  4 failed | 1226 passed (1230)
+   Start at  15:00:45
+   Duration  70.31s (transform 4.59s, setup 159.32s, import 40.18s, tests 30.31s, environment 32.31s)

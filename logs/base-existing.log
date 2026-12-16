@@ -1,0 +1,24 @@
+│ Cypress:        15.21.2                                                                        │
+  │ Browser:        Electron 138 (headless)                                                        │
+  │ Node Version:   v26.13.1 (node)                │
+  Running:  34-document-archive.cy.ts                                                       (1 of 2)
+  0 passing (9s)
+  1 failing
+     CypressError: `cy.click()` can only be called on a single element. Your subject contained 2 elements. Pass `{ multiple: true }` if you want to serially click each element.
+  │ Tests:        1                                                                                │
+  │ Passing:      0                                                                                │
+  │ Failing:      1                                                                                │
+  Running:  106-credit-note-archive-delivery.cy.ts                                          (2 of 2)
+    ✓ a free credit note (no invoice, so no client) is refused before numbering, and nothing is archived (127ms)
+    ✓ a credit note is issued on its own date's channel: after the French mandate, email is refused before numbering (848ms)
+  2 passing (19s)
+  1 failing
+      AssertionError: expected 2 to equal 1
+  │ Tests:        3                                                                                │
+  │ Passing:      2                                                                                │
+  │ Failing:      1                                                                                │
+  (Run Finished)
+       Spec                                              Tests  Passing  Failing  Pending  Skipped  
+  │ ✖  34-document-archive.cy.ts                00:09        1        -        1        -        - │
+  │ ✖  106-credit-note-archive-delivery.cy      00:19        3        2        1        -        - │
+    ✖  2 of 2 failed (100%)                     00:28        4        2        2        -        -

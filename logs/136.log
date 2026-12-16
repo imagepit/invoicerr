@@ -1,0 +1,13 @@
+│ Cypress:        15.21.2                                                                        │
+  │ Browser:        Electron 138 (headless)                                                        │
+  │ Node Version:   v26.13.1 (node)                │
+  Running:  136-archive-search.cy.ts                                                        (1 of 1)
+    ✓ filters the three original types, preserves deleted files, and scopes both search and ZIP (15395ms)
+  1 passing (15s)
+  │ Tests:        1                                                                                │
+  │ Passing:      1                                                                                │
+  │ Failing:      0                                                                                │
+  (Run Finished)
+       Spec                                              Tests  Passing  Failing  Pending  Skipped  
+  │ ✔  136-archive-search.cy.ts                 00:15        1        1        -        -        - │
+    ✔  All specs passed!                        00:15        1        1        -        -        -

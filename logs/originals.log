@@ -1,0 +1,66 @@
+│ Cypress:        15.21.2                                                                        │
+  │ Browser:        Electron 138 (headless)                                                        │
+  │ Node Version:   v26.13.1 (node)                │
+  Running:  34-document-archive.cy.ts                                                       (1 of 7)
+    ✓ an invoice sent by email shows its archive on screen (hash, date), and "verify" answers intact (7822ms)
+  1 passing (8s)
+  │ Tests:        1                                                                                │
+  │ Passing:      1                                                                                │
+  │ Failing:      0                                                                                │
+  Running:  106-credit-note-archive-delivery.cy.ts                                          (2 of 7)
+    ✓ a credit note correcting an invoice reaches the client's mailbox, and the download serves those bytes even after a branding change (6765ms)
+    ✓ a free credit note (no invoice, so no client) is refused before numbering, and nothing is archived (116ms)
+    ✓ a credit note is issued on its own date's channel: after the French mandate, email is refused before numbering (942ms)
+  3 passing (8s)
+  │ Tests:        3                                                                                │
+  │ Passing:      3                                                                                │
+  │ Failing:      0                                                                                │
+  Running:  112-import-historical-documents.cy.ts                                           (3 of 7)
+    ✓ declares the last number issued through the settings screen, and the NEXT ordinary invoice resumes at last+1 with no gap (8337ms)
+    ✓ imports an invoice via the per-document form: lands on "imported", keeps the original number, no counter consumed, an untransmitted one warns (5748ms)
+    ✓ imports invoices in bulk from a CSV file, with a real preview (2192ms)
+    ✓ issues a credit note against an imported invoice, priced from its own lines (2984ms)
+  4 passing (19s)
+  │ Tests:        4                                                                                │
+  │ Passing:      4                                                                                │
+  │ Failing:      0                                                                                │
+  Running:  114-download-imported-original.cy.ts                                            (4 of 7)
+    ✓ downloads the archived XML original byte for byte, with its own content type and file name, and Download PDF points at it instead of refusing blindly (16057ms)
+  1 passing (16s)
+  │ Tests:        1                                                                                │
+  │ Passing:      1                                                                                │
+  │ Failing:      0                                                                                │
+  Running:  133-archive-originals.cy.ts                                                     (5 of 7)
+    ✓ preserves received invoice originals and their indexes through replacement, amount edits and deletion (4834ms)
+    ✓ archives an undated received invoice without a retention deadline (781ms)
+    ✓ returns a deleted expense's JPEG and blocks a company reset while it is retained (1728ms)
+    ✓ serves the same numbered PDF from the download and the archive after validation without send (1929ms)
+  4 passing (9s)
+  │ Tests:        4                                                                                │
+  │ Passing:      4                                                                                │
+  │ Failing:      0                                                                                │
+  Running:  134-document-history.cy.ts                                                      (6 of 7)
+    ✓ shows a correction and preserves a deletion with its required reason and last values (4498ms)
+  1 passing (5s)
+  │ Tests:        1                                                                                │
+  │ Passing:      1                                                                                │
+  │ Failing:      0                                                                                │
+  Running:  135-japan-corrective-invoice.cy.ts                                              (7 of 7)
+    ✓ issues a linked replacement from the screen while preserving the original PDF and snapshot (9579ms)
+    ✓ counts only the replacement after delivery in receivables, accounting and the dashboard (2069ms)
+    ✓ refuses a correction after a payment even if its draft already exists (2575ms)
+    ✓ refuses a correction after a credit even if its draft already exists (7619ms)
+  4 passing (22s)
+  │ Tests:        4                                                                                │
+  │ Passing:      4                                                                                │
+  │ Failing:      0                                                                                │
+  (Run Finished)
+       Spec                                              Tests  Passing  Failing  Pending  Skipped  
+  │ ✔  34-document-archive.cy.ts                00:07        1        1        -        -        - │
+  │ ✔  106-credit-note-archive-delivery.cy      00:07        3        3        -        -        - │
+  │ ✔  112-import-historical-documents.cy.      00:19        4        4        -        -        - │
+  │ ✔  114-download-imported-original.cy.t      00:16        1        1        -        -        - │
+  │ ✔  133-archive-originals.cy.ts              00:09        4        4        -        -        - │
+  │ ✔  134-document-history.cy.ts               00:04        1        1        -        -        - │
+  │ ✔  135-japan-corrective-invoice.cy.ts       00:21        4        4        -        -        - │
+    ✔  All specs passed!                        01:27       18       18        -        -        -

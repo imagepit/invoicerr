@@ -1,0 +1,46 @@
+v26.13.1
+Applying migration `20261217000000_archive_search_index`
+All migrations have been successfully applied.
+ RUN  v5.1.0 /workspace/backend
+Applying migration `20261217000000_archive_search_index`
+All migrations have been successfully applied.
+Applying migration `20261217000000_archive_search_index`
+All migrations have been successfully applied.
+ ✓ src/prisma/migration-fresh-schema.spec.ts (1 test) 3679ms
+All migrations have been successfully applied.
+ ✓ src/prisma/migration-client-contacts.spec.ts (1 test) 4693ms
+   ✓ client-contacts migration - data preserved, byte-identical (#415) (1)
+     ✓ carries every realistic pre-existing client contact shape forward exactly, then drops the legacy columns 1017ms
+All migrations have been successfully applied.
+Applying migration `20261217000000_archive_search_index`
+All migrations have been successfully applied.
+Applying migration `20261217000000_archive_search_index`
+All migrations have been successfully applied.
+Applying migration `20261217000000_archive_search_index`
+All migrations have been successfully applied.
+Applying migration `20261217000000_archive_search_index`
+All migrations have been successfully applied.
+ ✓ src/prisma/migration-multi-company-orphans.spec.ts (3 tests) 11311ms
+   ✓ multi-company migrations on an instance with rows but no company (3)
+     ✓ attaches orphan clients, api keys and invitation codes to one placeholder company 3726ms
+     ✓ creates no company on an instance with nothing to attach 3389ms
+     ✓ keeps deploying on a database that already ran the backfill as first released 3860ms
+All migrations have been successfully applied.
+Applying migration `20261217000000_archive_search_index`
+All migrations have been successfully applied.
+ ✓ src/prisma/migration-archive-search-index.spec.ts (1 test) 3994ms
+   ✓ archive search migration (1)
+     ✓ preserves inbound amounts and dates and copies only known supplier names and numbers 1106ms
+Applying migration `20261217000000_archive_search_index`
+All migrations have been successfully applied.
+Applying migration `20261217000000_archive_search_index`
+All migrations have been successfully applied.
+ ✓ src/prisma/sync-schema-real-postgres.spec.ts (3 tests) 42437ms
+   ✓ syncDatabaseSchema against a real Postgres (3)
+     ✓ applies every migration on an empty database, so InvoiceStatus has DRAFT 5029ms
+     ✓ baselines a legacy v1.4.4a database with no history, then runs everything newer 29861ms
+     ✓ re-runs migrations whose records survived a push of the frozen v1.4.4a schema 7232ms
+ Test Files  5 passed (5)
+      Tests  9 passed (9)
+   Start at  06:04:14
+   Duration  46.39s (tests 100%)

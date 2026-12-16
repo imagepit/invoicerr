@@ -1,0 +1,4 @@
+> check:ports
+> node scripts/check-literal-ports.mjs
+
+No literal localhost:<port> in 165 file(s) under cypress/e2e and cypress/support.
