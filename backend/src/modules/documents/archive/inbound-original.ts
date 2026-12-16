@@ -3,6 +3,7 @@ import { Logger } from '@nestjs/common';
 import prisma from '@/prisma/prisma.service';
 import { DocumentArchiveKind } from '../../../../prisma/generated/prisma/client';
 import { readInboundFile } from '../received-invoices/storage';
+import { captureIndex } from './search-index';
 import { hashDocumentData } from './document-data-hash';
 import { computeContentHash } from './hashing';
 import {
@@ -43,14 +44,15 @@ export async function createInboundOriginalArchive(
     const bytes = await readInboundFile(companyId, fileRef, mime);
     if (!bytes) return;
 
-    const amount = received ? data.grossAmount : data.amount;
-    const indexSnapshot: ArchiveIndexSnapshot = {
-      transactionDate: nonEmptyString(received ? data.issueDate : data.date),
-      amount: typeof amount === 'number' && Number.isFinite(amount) ? amount : null,
-      currency: nonEmptyString(data.currency),
-      counterparty: nonEmptyString(received ? data.supplier : data.description),
-      fileName: nonEmptyString(received ? data.fileName : attachment?.fileName),
-    };
+    const index = await captureIndex(companyId, typeId, document);
+    const indexSnapshot: ArchiveIndexSnapshot = {};
+    const date = nonEmptyString(received ? data.issueDate : data.date);
+    const fileName = nonEmptyString(received ? data.fileName : attachment?.fileName);
+    if (date) indexSnapshot.transactionDate = date;
+    if (index.indexAmount !== null) indexSnapshot.amount = index.indexAmount;
+    if (index.indexCurrency) indexSnapshot.currency = index.indexCurrency;
+    if (index.indexCounterparty) indexSnapshot.counterparty = index.indexCounterparty;
+    if (fileName) indexSnapshot.fileName = fileName;
     const artifacts = [{ role: 'inbound-original', mime, bytes }];
     const inboundKey = `${documentId}|${computeContentHash(artifacts)}|${hashDocumentData(indexSnapshot)}`;
     const existing = await prisma.documentArchive.findUnique({ where: { inboundKey }, select: { id: true } });
@@ -72,6 +74,7 @@ export async function createInboundOriginalArchive(
         kind: DocumentArchiveKind.INBOUND_ORIGINAL,
         inboundKey,
         indexSnapshot: { ...indexSnapshot },
+        ...index,
         archivedAt,
         ...retention,
         ...stored,

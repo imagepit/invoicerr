@@ -14,6 +14,7 @@ import { DocumentArchiveKind, Prisma } from '../../../../prisma/generated/prisma
 
 import { resolveCompanyCountryCode } from '../country-policy/country-policy';
 import { ArchivedArtifactInput, computeArtifactHash, computeContentHash } from './hashing';
+import { captureIndex } from './search-index';
 import { persistArtifacts, readArchivedArtifact } from './storage';
 import { CURRENT_RETENTION_CALC_VERSION } from './retention/calc-version';
 import { ServerMessage } from '../messages/server-message';
@@ -60,11 +61,11 @@ export interface DocumentArchiveResult {
 }
 
 export interface ArchiveIndexSnapshot {
-  transactionDate: string | null;
-  amount: number | null;
-  currency: string | null;
-  counterparty: string | null;
-  fileName: string | null;
+  transactionDate?: string | null;
+  amount?: number | null;
+  currency?: string | null;
+  counterparty?: string | null;
+  fileName?: string | null;
 }
 
 function toArtifactMetas(artifacts: ArchivedArtifactInput[]): StoredArtifactMeta[] {
@@ -80,11 +81,11 @@ function toArtifactMetas(artifacts: ArchivedArtifactInput[]): StoredArtifactMeta
 async function resolveArchiveSource(companyId: string, documentId: string) {
   const document = await prisma.documentInstance.findFirst({
     where: { id: documentId, companyId },
-    select: { data: true, typeId: true },
+    select: { data: true, typeId: true, displayNumber: true },
   });
   if (!document) throw new NotFoundException(`Document "${documentId}" not found.`);
   return {
-    typeId: document.typeId,
+    ...document,
     issueDate: parseArchiveDate((document.data as Record<string, unknown> | null)?.issueDate),
   };
 }
@@ -199,7 +200,8 @@ export async function createDocumentArchive(
     throw new Error(`Cannot archive document "${documentId}": no artifacts were actually delivered.`);
   }
 
-  const { typeId, issueDate } = await resolveArchiveSource(companyId, documentId);
+  const source = await resolveArchiveSource(companyId, documentId);
+  const { typeId, issueDate } = source;
   const stored = await storeArchiveArtifacts(documentId, artifacts);
   const archivedAt = new Date();
   const retention = await archiveRetentionFields(companyId, archivedAt, issueDate, retentionCatalog);
@@ -210,6 +212,7 @@ export async function createDocumentArchive(
       documentId,
       sourceDocumentId: documentId,
       sourceTypeId: typeId,
+      ...(typeId === 'invoice' ? await captureIndex(companyId, typeId, source) : {}),
       ...stored,
       ...retention,
       documentDataHash: input.documentDataHash ?? null,
