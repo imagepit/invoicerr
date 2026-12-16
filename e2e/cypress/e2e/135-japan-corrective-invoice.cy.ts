@@ -107,10 +107,22 @@ function checkScreens(old: Invoice, next: Invoice) {
 	visit("/documents/invoice");
 	const row = `[data-cy="document-list-row-${old.id}"]`;
 	cy.get(row).should("contain.text", label);
-	if (proof) cy.get(row).screenshot("original-list");
+	cy.get(`[data-cy="document-row-action-send-${old.id}"]`).should("not.exist");
+	if (proof) cy.get(row).screenshot("issue-49-original-list");
 	cy.get(`[data-cy="document-open-link-${old.id}"]`).click();
 	cy.get('[data-cy="document-settlement-section"]').should("contain.text", label);
-	if (proof) cy.screenshot("original-detail", { capture: "viewport", blackout: ['[data-slot="sidebar"]'] });
+	cy.get('[data-cy="document-action-send"]').should("not.exist");
+	if (proof) cy.screenshot("issue-49-original-detail", { capture: "viewport", blackout: ['[data-slot="sidebar"]'] });
+	cy.request({
+		method: "POST",
+		url: `${api}/documents/types/invoice/actions/send`,
+		body: { data: old.data, documentId: old.id },
+		failOnStatusCode: false,
+	}).then(({ status, body }) => {
+		expect(status).to.eq(409);
+		expect(body.message).to.eq("修正済みの請求書です。修正版を選択してください。");
+		if (proof) cy.writeFile("cypress/downloads/issue-49-send.json", { status, body });
+	});
 	cy.get('[data-cy="document-superseded-link"]').click();
 	cy.location("pathname").should("eq", `/documents/invoice/${next.id}`);
 	cy.intercept({ method: "GET", pathname: "/api/clients" }).as("clients");
