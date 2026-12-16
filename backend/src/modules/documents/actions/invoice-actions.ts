@@ -731,6 +731,11 @@ async function performInvoiceSend(ctx: ActionContext, deps: InvoiceActionDeps): 
   // ever see `rawData`, means neither fact can ever reach persistence, rendering, or the transmitted
   // format from a caller that never legitimately reached the tax engine in the first place.
   const data = currentStatus === 'sending' ? rawData : stripSidecarKeys(INVOICE_DESCRIPTOR.fields, rawData);
+  const checkCorrection = correctionGuard(companyId, data, documentId);
+  const checkReplacement =
+    documentId && (await resolveCompanyCountryCode(companyId)) === 'JP'
+      ? invoiceReplacementGuard(companyId, documentId)
+      : undefined;
   return runAsyncSendAction({
     companyId,
     typeId: 'invoice',
@@ -751,7 +756,15 @@ async function performInvoiceSend(ctx: ActionContext, deps: InvoiceActionDeps): 
     // re-numbers it (see async-send.ts's own `additionalFromStatuses` header for why only the plain
     // status compare-and-swap needs widening, never the atomic-numbering branch).
     additionalFromStatuses: ['validated'],
-    beforeWrite: correctionGuard(companyId, data, documentId),
+    // Phase 1 only: assertJpCorrectionAllowed prevents a new replacement while the original
+    // is sending, so the worker need not recheck. Lock the original before this invoice,
+    // matching save-draft's FOR KEY SHARE on the original followed by its own row update.
+    beforeWrite: checkReplacement
+      ? async (tx) => {
+          await checkCorrection?.(tx);
+          await checkReplacement(tx);
+        }
+      : checkCorrection,
     // The country-mandate check runs as part of THIS preflight - see
     // `runInvoiceSendPreflight`'s own header. `data.issueDate` is the submitted field value at
     // ENQUEUE time; `descriptors/invoice.descriptor.ts` requires it, so by the time "send" can even
