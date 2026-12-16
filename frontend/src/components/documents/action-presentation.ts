@@ -129,6 +129,14 @@ export function secondaryActions(
   return actions.filter((action) => action !== primary)
 }
 
+/** Filter before picking the primary action so send cannot move into the menu either. */
+export function excludeSendIfReplaced(
+  actions: DocumentActionDescriptor[],
+  replaced: boolean,
+): DocumentActionDescriptor[] {
+  return replaced ? actions.filter((action) => action.id !== "send") : actions
+}
+
 /** The action that adds a payment to the record's balance. */
 export const RECORD_PAYMENT_ACTION_ID = "record-payment"
 
