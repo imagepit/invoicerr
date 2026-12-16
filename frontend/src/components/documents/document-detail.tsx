@@ -21,6 +21,7 @@ import "@/components/documents/custom-registrations"
 import { cn } from "@/lib/utils"
 
 import {
+  excludeSendIfReplaced,
   extraActionGates,
   findSaveAction,
   presentActions,
@@ -224,7 +225,7 @@ function DocumentDetailBody({ descriptor, instance, state, baseline, onDiscard }
   // click here. Offering no action while it lasts is what keeps the worker's own replay of "send"
   // from also being a button a human could click a second time mid-flight and race the queue.
   const isProcessing = currentStatus === "sending"
-  const actions = isProcessing ? [] : availableActions
+  const actions = isProcessing ? [] : excludeSendIfReplaced(availableActions, replaced)
   const balanceSettled = useBalanceSettled(descriptor.id, instance.id, showSettlement)
   const { primary, secondary, settled } = presentActions(actions, currentStatus, isDirty, balanceSettled)
   const saveAction = findSaveAction(actions, currentStatus)
