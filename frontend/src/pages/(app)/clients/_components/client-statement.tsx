@@ -49,11 +49,11 @@ export function StatementRowBadge({ row }: { row: ClientStatementDocumentRow }) 
       </StatusMark>
     )
   }
-  const { status, labelKey } = settlementBadgeInfo(statementRowSettlement(row), {
+  const { status, labelKey, params } = settlementBadgeInfo(statementRowSettlement(row), {
     dueDate: row.dueDate,
     today: todayCalendarDate(),
   })
-  return <StatusMark {...statusPresentation(status)}>{t(labelKey)}</StatusMark>
+  return <StatusMark {...statusPresentation(status)}>{t(labelKey, params)}</StatusMark>
 }
 
 function CurrencyStatementCard({

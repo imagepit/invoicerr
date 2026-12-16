@@ -1,7 +1,8 @@
 import { DocumentInstanceResult } from '../actions/action-registry';
 import { DocumentTypeDescriptor } from '../descriptors/types';
 import { DocumentTotals, computeDocumentTotals } from '../totals/compute-totals';
-import { DocumentSettlement, computeSettlement } from './compute-settlement';
+import { DocumentSettlement, computeSettlement, supersededSettlement } from './compute-settlement';
+import { resolveSupersedingInvoices } from '../corrective-invoice/jp-corrective-invoice';
 import {
   DocumentCreditResult,
   creditsForInvoiceFromNotes,
@@ -24,8 +25,7 @@ import { sumPaidMinorByDocument } from './payments';
  * own decision allows on it, and a payment nobody can ever chase because the invoice never shows up
  * as pending would make that allowance hollow.
  *
- * Runs the same two extra reads invoice-contributions.ts always has, batched once for every candidate
- * invoice (never one query per document): `sumPaidMinorByDocument` and `listCreditNotes`.
+ * Payments, credits and replacements are batched across all candidate invoices.
  */
 export async function filterUnsettledInvoices(
   companyId: string,
@@ -70,10 +70,9 @@ export async function resolveInvoiceBalances(
   invoices: readonly DocumentInstanceResult[],
   creditNotes?: readonly DocumentInstanceResult[],
 ): Promise<InvoiceBalance[]> {
-  const paidMinorByDocument = await sumPaidMinorByDocument(
-    companyId,
-    invoices.map((invoice) => invoice.id),
-  );
+  const ids = invoices.map((invoice) => invoice.id);
+  const paidMinorByDocument = await sumPaidMinorByDocument(companyId, ids);
+  const replacements = await resolveSupersedingInvoices(companyId, ids);
   const notes = creditNotes ?? (await listCreditNotes(companyId));
 
   return invoices.map((invoice) => {
@@ -86,7 +85,13 @@ export async function resolveInvoiceBalances(
       [{ amountMinor: paidMinor }],
       toSettlementCreditInputs(credits),
     );
-    return { invoice, totals, credits, settlement };
+    const replacement = replacements.get(invoice.id);
+    return {
+      invoice,
+      totals,
+      credits,
+      settlement: replacement ? supersededSettlement(settlement, replacement) : settlement,
+    };
   });
 }
 

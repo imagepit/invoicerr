@@ -247,6 +247,22 @@
                     }
                 }
             }
+        },
+        "settlement": {
+            "badge": {
+                "superseded": "Corrigida ({{number}})"
+            },
+            "openReplacement": "Abrir fatura corrigida"
+        },
+        "correction": {
+            "explanations": {
+                "JP": {
+                    "CORRECTIVE_INVOICE": "Reemita a fatura completa com um novo número e as datas originais de emissão e vencimento."
+                }
+            },
+            "routes": {
+                "CORRECTIVE_INVOICE": "Emitir fatura corrigida"
+            }
         }
     },
     "settings": {

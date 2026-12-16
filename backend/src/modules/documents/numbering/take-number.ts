@@ -10,6 +10,7 @@
  * already hold for `./persistence` and `./country-policy/country-policy`) rather than reaching past
  * it into Prisma or the sequence internals.
  */
+import type { BeforeDocumentWrite } from '../persistence';
 import { DocumentInstanceResult } from '../actions/action-registry';
 import {
   assertNumberSatisfies,
@@ -85,6 +86,7 @@ export async function takeDocumentNumberForTransitionWithStatus(
   fromStatuses: string[],
   toStatus: string,
   data: Record<string, unknown>,
+  beforeWrite?: BeforeDocumentWrite,
 ): Promise<{ document: DocumentInstanceResult; numbered: TakenDocumentNumber | undefined }> {
   const resolved = await resolveCompanyNumberFormat(companyId, typeId);
   const issuedAt = issuedAtFrom(data);
@@ -99,5 +101,6 @@ export async function takeDocumentNumberForTransitionWithStatus(
     { pattern: resolved.pattern, check: assertNumberSatisfies(resolved) },
     issuedAt,
     periodKeyFor(resolved, issuedAt),
+    ...(beforeWrite ? [beforeWrite] : []),
   );
 }

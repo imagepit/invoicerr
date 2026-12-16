@@ -77,7 +77,7 @@ describe('ClientsService.getStatement — tenant isolation', () => {
 
     const result = await service.getStatement('company-mine', 'client-1');
 
-    expect(resolveStatement).toHaveBeenCalledWith('company-mine', 'client-1');
+    expect(resolveStatement).toHaveBeenCalledWith('company-mine', 'client-1', expect.any(Date), 'staff');
     expect(result).toBe(fakeStatement);
   });
 });

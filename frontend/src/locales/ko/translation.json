@@ -132,6 +132,22 @@
                     }
                 }
             }
+        },
+        "settlement": {
+            "badge": {
+                "superseded": "수정됨({{number}})"
+            },
+            "openReplacement": "수정 청구서 열기"
+        },
+        "correction": {
+            "explanations": {
+                "JP": {
+                    "CORRECTIVE_INVOICE": "기존 발행일과 납부 기한을 유지하고 새 번호로 모든 항목이 포함된 청구서를 다시 발행합니다."
+                }
+            },
+            "routes": {
+                "CORRECTIVE_INVOICE": "수정 청구서 발행"
+            }
         }
     },
     "settings": {

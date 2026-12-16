@@ -342,6 +342,22 @@
                     }
                 }
             }
+        },
+        "settlement": {
+            "badge": {
+                "superseded": "Opraveno ({{number}})"
+            },
+            "openReplacement": "Otevřít opravenou fakturu"
+        },
+        "correction": {
+            "explanations": {
+                "JP": {
+                    "CORRECTIVE_INVOICE": "Vystavte celou fakturu s novým číslem a původním datem vystavení a splatnosti."
+                }
+            },
+            "routes": {
+                "CORRECTIVE_INVOICE": "Vystavit opravenou fakturu"
+            }
         }
     },
     "settings": {

@@ -433,6 +433,14 @@ describe('PortalService — the client-portal security boundary', () => {
   });
 
   describe('getStatement', () => {
+    it('preserves the replacement number on a settled invoice row', async () => {
+      const { service } = buildService();
+      const supersededBy = { invoiceId: 'new', displayNumber: 'INV-2' };
+      (clientStatement.resolveClientStatement as Mock).mockResolvedValue({
+        documents: [{ id: 'old', outstandingMinor: 0, supersededBy }],
+      });
+      expect((await service.getStatement(COMPANY, CLIENT_A)).documents[0].supersededBy).toEqual(supersededBy);
+    });
     it('delegates VERBATIM to resolveClientStatement — never a second balance computation', async () => {
       const { service } = buildService();
       const fakeStatement = { clientId: CLIENT_A, documents: [], totals: [] };

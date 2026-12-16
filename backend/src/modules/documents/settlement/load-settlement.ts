@@ -1,7 +1,8 @@
 import type { DocumentInstanceResult } from '../actions/action-registry';
 import type { DocumentTypeDescriptor } from '../descriptors/types';
 import { resolveSettlementTotals } from '../totals/document-totals-view';
-import { computeSettlement } from './compute-settlement';
+import { computeSettlement, supersededSettlement } from './compute-settlement';
+import { resolveSupersedingInvoices } from '../corrective-invoice/jp-corrective-invoice';
 import { resolveCreditsForDocument, toSettlementCreditInputs } from './credits';
 import { listPayments, toSettlementPaymentInputs } from './payments';
 
@@ -39,5 +40,14 @@ export async function loadDocumentSettlement(
     toSettlementPaymentInputs(payments),
     toSettlementCreditInputs(credits),
   );
-  return { totals, payments, credits, warnings, settlement };
+  const replacement =
+    descriptor.id === 'invoice' &&
+    (await resolveSupersedingInvoices(companyId, [instance.id])).get(instance.id);
+  return {
+    totals,
+    payments,
+    credits,
+    warnings,
+    settlement: replacement ? supersededSettlement(settlement, replacement) : settlement,
+  };
 }

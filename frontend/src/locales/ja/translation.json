@@ -1522,8 +1522,10 @@
                 "unpaid": "未入金",
                 "partiallyPaid": "一部入金",
                 "settled": "入金済み",
-                "late": "期限超過"
-            }
+                "late": "期限超過",
+                "superseded": "修正済み（{{number}}）"
+            },
+            "openReplacement": "修正版を開く"
         },
         "detail": {
             "backToList": "一覧に戻る",
@@ -1610,6 +1612,16 @@
             "field": "項目",
             "reason": "理由",
             "empty": "未設定"
+        },
+        "correction": {
+            "explanations": {
+                "JP": {
+                    "CORRECTIVE_INVOICE": "元の請求日と支払期限を引き継ぎ、全項目を記載した修正版を新しい番号で発行します。"
+                }
+            },
+            "routes": {
+                "CORRECTIVE_INVOICE": "修正した適格請求書を発行"
+            }
         }
     },
     "sidebar": {

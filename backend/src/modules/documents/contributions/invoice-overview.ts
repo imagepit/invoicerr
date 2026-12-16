@@ -79,6 +79,7 @@ export interface InvoiceOverview {
 }
 
 export interface InvoiceOverviewInput {
+  supersededIds?: ReadonlySet<string>;
   currency: string;
   /** `YYYY-MM-DD`, the same UTC calendar day every other dashboard figure is keyed on. */
   today: string;
@@ -118,7 +119,7 @@ export function buildInvoiceOverview(input: InvoiceOverviewInput): InvoiceOvervi
   let invoicedThisMonthMinor = 0;
   let invoicedLastMonthMinor = 0;
   for (const invoice of input.invoices) {
-    if (!isIssuedInvoice(invoice)) continue;
+    if (!isIssuedInvoice(invoice) || input.supersededIds?.has(invoice.id)) continue;
     const data = dataOf(invoice);
     if (data.currency !== currency) continue;
     const issued = dateOnly(data.issueDate).slice(0, 7);

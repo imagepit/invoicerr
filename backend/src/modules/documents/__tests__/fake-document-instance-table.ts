@@ -143,7 +143,10 @@ export const fakeDocumentInstanceDelegate = {
 
 /** What a spec hands `vi.mock('@/prisma/prisma.service')` — the default export the codebase imports
  *  as its Prisma singleton, carrying only the delegate these reads use. */
-export const fakePrismaClient = { documentInstance: fakeDocumentInstanceDelegate };
+export const fakePrismaClient = {
+  documentInstance: fakeDocumentInstanceDelegate,
+  company: { findUnique: async () => ({ countryCode: 'FR' }) },
+};
 
 /**
  * `listAllDocuments`' own filtering, applied to a plain array — for the many specs that mock

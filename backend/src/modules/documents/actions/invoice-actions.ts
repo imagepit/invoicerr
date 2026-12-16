@@ -17,6 +17,11 @@ import {
   resolveCompanyCountryCode,
   resolveCompanyProfile,
 } from '../country-policy/country-policy';
+import {
+  invoiceReplacementGuard,
+  assertJpCorrectionAllowed,
+  correctionGuard,
+} from '../corrective-invoice/jp-corrective-invoice';
 import { resolveInvoiceValidationTransmission } from '../country-policy/invoice-validation-transmission';
 import { runDomesticInvoiceCurrencyPreflight } from '../country-policy/domestic-currency-issuance';
 import { buildInvoiceDescriptor, INVOICE_CANCELLABLE_FROM } from '../descriptors/invoice.descriptor';
@@ -640,6 +645,7 @@ function registerInvoiceSaveDraftAction(registry: ActionRegistry, webhooks?: Doc
     if (ctx.documentId && ctx.currentStatus && ctx.currentStatus !== 'draft') {
       throw lockedStatusConflict('save-draft', 'invoice', ctx.currentStatus);
     }
+    await assertJpCorrectionAllowed(ctx.companyId, ctx.data, ctx.documentId);
     return performSaveDraft(
       ctx.companyId,
       'invoice',
@@ -745,6 +751,7 @@ async function performInvoiceSend(ctx: ActionContext, deps: InvoiceActionDeps): 
     // re-numbers it (see async-send.ts's own `additionalFromStatuses` header for why only the plain
     // status compare-and-swap needs widening, never the atomic-numbering branch).
     additionalFromStatuses: ['validated'],
+    beforeWrite: correctionGuard(companyId, data, documentId),
     // The country-mandate check runs as part of THIS preflight - see
     // `runInvoiceSendPreflight`'s own header. `data.issueDate` is the submitted field value at
     // ENQUEUE time; `descriptors/invoice.descriptor.ts` requires it, so by the time "send" can even
@@ -904,6 +911,7 @@ export function registerInvoiceActions(registry: ActionRegistry, deps: InvoiceAc
       }
 
       const resolvedData = await runInvoiceIssuancePreflight(companyId, clientId, data);
+      const guard = correctionGuard(companyId, resolvedData, documentId);
       const { document, numbered } = await takeDocumentNumberForTransitionWithStatus(
         companyId,
         'invoice',
@@ -911,6 +919,7 @@ export function registerInvoiceActions(registry: ActionRegistry, deps: InvoiceAc
         ['draft'],
         'validated',
         resolvedData,
+        ...(guard ? [guard] : []),
       );
       if (numbered) {
         // Same post-numbering facts "send" freezes onto a numbered record (Portugal's ATCUD, issue
@@ -1110,19 +1119,24 @@ export function registerInvoiceActions(registry: ActionRegistry, deps: InvoiceAc
     const method = typeof params.method === 'string' ? params.method : undefined;
     const note = typeof params.note === 'string' ? params.note : undefined;
 
-    const newPayment = await recordPayment({
-      companyId,
-      documentId,
-      amountMinor: paymentAmountMinor,
-      currency: paymentCurrency,
-      documentAmountMinor: conversion.documentAmountMinor,
-      conversionRate: conversion.rate,
-      conversionRateAsOf: conversion.rateAsOf,
-      conversionSource: conversion.rateSource,
-      method,
-      paidAt,
-      note,
-    });
+    const country = await resolveCompanyCountryCode(companyId);
+    const guard = country === 'JP' ? invoiceReplacementGuard(companyId, documentId) : undefined;
+    const newPayment = await recordPayment(
+      {
+        companyId,
+        documentId,
+        amountMinor: paymentAmountMinor,
+        currency: paymentCurrency,
+        documentAmountMinor: conversion.documentAmountMinor,
+        conversionRate: conversion.rate,
+        conversionRateAsOf: conversion.rateAsOf,
+        conversionSource: conversion.rateSource,
+        method,
+        paidAt,
+        note,
+      },
+      ...(guard ? [guard] : []),
+    );
 
     const totals = computeDocumentTotals(INVOICE_DESCRIPTOR, documentData);
     const payments = await listPayments(companyId, documentId);

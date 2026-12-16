@@ -91,6 +91,7 @@ export interface ClientDuplicateMatch {
  * invoice's own `outstandingMinor`, never a second time here).
  */
 export interface ClientStatementDocumentRow {
+  supersededBy?: { invoiceId: string; displayNumber: string | null }
   id: string
   typeId: "invoice" | "credit-note"
   displayNumber: string | null

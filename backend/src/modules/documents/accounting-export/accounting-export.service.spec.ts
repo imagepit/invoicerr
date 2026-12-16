@@ -1,3 +1,7 @@
+import { resolveSupersedingInvoices } from '../corrective-invoice/jp-corrective-invoice';
+vi.mock('../corrective-invoice/jp-corrective-invoice', () => ({
+  resolveSupersedingInvoices: vi.fn().mockResolvedValue(new Map()),
+}));
 import { vi, type Mock } from 'vitest';
 
 import { BadRequestException } from '@nestjs/common';
@@ -148,6 +152,17 @@ describe('buildAccountingExport — an empty period', () => {
 });
 
 describe('buildAccountingExport — invoices', () => {
+  it('excludes a replaced original from amounts while preserving the correction reference', async () => {
+    const supersededBy = { invoiceId: 'new', displayNumber: 'INV-2' };
+    vi.mocked(resolveSupersedingInvoices).mockResolvedValueOnce(new Map([['inv-1', supersededBy]]));
+    seedDocuments([
+      invoice({ id: 'inv-1', data: invoiceData() }),
+      invoice({ id: 'new', displayNumber: 'INV-2', data: invoiceData({ correctsInvoiceId: 'inv-1' }) }),
+    ]);
+    const csv = await buildAccountingExport('company-1', '2026-03-01', '2026-03-31');
+    expect(csv.split('\n')).toHaveLength(2);
+    expect(csv).toContain('invoice,INV-2,2026-03-15,');
+  });
   it("an invoice's own issueDate inside the period appears, with amounts from computeDocumentTotals", async () => {
     seedDocuments([invoice({ data: invoiceData({ issueDate: '2026-03-15' }) })]);
 

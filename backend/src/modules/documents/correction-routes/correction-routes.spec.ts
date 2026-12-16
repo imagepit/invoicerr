@@ -47,13 +47,13 @@ describe('resolveCorrectionRoutesForCountry', () => {
     expect(route.label).toMatch(/^unverified: /);
   });
 
-  it('every route across all five shipped countries is implemented=false EXCEPT INTERNAL_CREDIT_NOTE (always), CANCEL_AND_REPLACE (country-aware) and CORRECTIVE_INVOICE (Poland only) — the hard, honest mapping', () => {
+  it('every route across the covered countries is implemented=false EXCEPT INTERNAL_CREDIT_NOTE (always), CANCEL_AND_REPLACE (country-aware) and CORRECTIVE_INVOICE (Poland and Japan) — the hard, honest mapping', () => {
     // FR/DE ground an unrestricted local cancel, IT a narrower one (see cancel-policy.ts's own
     // header) — PL/PT do NOT, despite PL declaring CANCEL_AND_REPLACE `required` (the exact nuance
     // cancel-policy.ts's whitelist exists to hold). (ES/MX/US used to widen this same set — all three
     // removed by the 5-country prune, 2026-09-10.)
     const localCancelCountries = new Set(['FR', 'DE', 'IT']);
-    for (const countryCode of ['FR', 'IT', 'PL', 'DE', 'PT']) {
+    for (const countryCode of ['FR', 'IT', 'PL', 'DE', 'PT', 'JP']) {
       const decision = resolveCorrectionRoutesForCountry(countryCode)!;
       for (const route of decision.routes) {
         if (route.routeId === 'INTERNAL_CREDIT_NOTE') {
@@ -61,7 +61,7 @@ describe('resolveCorrectionRoutesForCountry', () => {
         } else if (route.routeId === 'CANCEL_AND_REPLACE') {
           expect(route.implemented).toBe(localCancelCountries.has(countryCode));
         } else if (route.routeId === 'CORRECTIVE_INVOICE') {
-          expect(route.implemented).toBe(countryCode === 'PL');
+          expect(route.implemented).toBe(countryCode === 'PL' || countryCode === 'JP');
         } else {
           expect(route.implemented).toBe(false);
         }
@@ -82,7 +82,12 @@ describe('resolveCorrectionRoutesForCountry', () => {
     }
   });
 
-  it('CORRECTIVE_INVOICE (the KOR pattern) is implemented for PL only — DE/FR/PT declare it too (required/allowed) but have no real KOR-equivalent mechanism wired', () => {
+  it('CORRECTIVE_INVOICE is implemented for PL and JP — DE/FR/PT declare it too (required/allowed) but have no real KOR-equivalent mechanism wired', () => {
+    const jp = resolveCorrectionRoutesForCountry('JP')!;
+    expect(jp.routes.find((r) => r.routeId === 'CORRECTIVE_INVOICE')).toMatchObject({
+      status: 'required',
+      implemented: true,
+    });
     const pl = resolveCorrectionRoutesForCountry('PL')!;
     const plRoute = pl.routes.find((r) => r.routeId === 'CORRECTIVE_INVOICE')!;
     expect(plRoute.status).toBe('required');

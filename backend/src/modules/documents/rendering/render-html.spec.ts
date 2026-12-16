@@ -21,6 +21,29 @@ describe('renderDocumentHtml', () => {
     createdAt: new Date('2026-08-30'),
   };
 
+  it('moves a Japanese replacement reference to the header and escapes both fields', () => {
+    const base = {
+      descriptor: buildInvoiceDescriptor(),
+      company: baseCompany,
+      instance: { ...baseInstance, data: { correctsInvoiceId: 'a' } },
+      referenceLabels: {},
+      language: 'ja' as const,
+    };
+    const html = renderDocumentHtml({
+      ...base,
+      correctionOf: { displayNumber: '<INV>', issueDate: '2026-12-01' },
+    });
+    expect(html).toContain('<title>請求書《修正》</title>');
+    expect(html).toContain('<div class="document-title">請求書《修正》</div>');
+    expect(html).toContain('2026年12月1日付 請求書（&lt;INV&gt;）を修正したもの');
+    expect(html).not.toContain('訂正する請求書');
+    expect(
+      renderDocumentHtml({ ...base, correctionOf: { displayNumber: null, issueDate: '<bad>' } }),
+    ).toContain('&lt;bad&gt;付 請求書（番号なしで発行）');
+    expect(renderDocumentHtml(base)).toContain('訂正する請求書');
+    expect(renderDocumentHtml(base)).not.toContain('《修正》');
+  });
+
   describe('core field kinds', () => {
     it('renders text fields', () => {
       const descriptor: DocumentTypeDescriptor = {

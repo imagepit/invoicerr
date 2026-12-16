@@ -1,3 +1,4 @@
+import { Link } from "react-router"
 import { Check } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -12,7 +13,7 @@ import { cn } from "@/lib/utils"
 import type { ClientStatementDocumentRow } from "@/types"
 
 import { SectionCard } from "./section-card"
-import type { DocumentSettlement } from "./types"
+import type { DocumentSettlement, DocumentTypeDescriptor } from "./types"
 import { formatMinor } from "@/lib/money"
 import { formatDate } from "@/lib/format"
 
@@ -32,9 +33,10 @@ import { formatDate } from "@/lib/format"
  * `computeSettlement` to this screen.
  */
 
-type SettlementStatus = "settled" | "partiallyPaid" | "late" | "unpaid"
+type SettlementStatus = "superseded" | "settled" | "partiallyPaid" | "late" | "unpaid"
 
 interface SettlementBadgeInfo {
+  params?: { number: string }
   /** The last segment of `labelKey`: what `statusPresentation` and `data-settlement` read. */
   status: SettlementStatus
   labelKey: `documents.settlement.badge.${SettlementStatus}`
@@ -64,6 +66,13 @@ export function settlementBadgeInfo(
   settlement: DocumentSettlement,
   due?: { dueDate?: unknown; today: string },
 ): SettlementBadgeInfo {
+  if (settlement.supersededBy) {
+    return {
+      status: "superseded",
+      labelKey: "documents.settlement.badge.superseded",
+      params: { number: settlement.supersededBy.displayNumber ?? "—" },
+    }
+  }
   if (settlement.settled) {
     return { status: "settled", labelKey: "documents.settlement.badge.settled" }
   }
@@ -92,6 +101,7 @@ export function statementRowSettlement(row: ClientStatementDocumentRow): Documen
     outstandingMinor: row.outstandingMinor,
     excessMinor: 0,
     settled: row.settled,
+    supersededBy: row.supersededBy,
   }
 }
 
@@ -121,7 +131,10 @@ export function DocumentSettlementBadge({
   const { data } = useDocumentSettlement(typeId, documentId)
   if (!data) return null
 
-  const { status, labelKey } = settlementBadgeInfo(data.settlement, { dueDate, today: todayCalendarDate() })
+  const { status, labelKey, params } = settlementBadgeInfo(data.settlement, {
+    dueDate,
+    today: todayCalendarDate(),
+  })
   return (
     <StatusMark
       {...statusPresentation(status)}
@@ -129,9 +142,17 @@ export function DocumentSettlementBadge({
       data-settlement={status}
       data-cy={dataCySuffix ? `document-settlement-badge-${dataCySuffix}` : "document-settlement-badge"}
     >
-      {t(labelKey)}
+      {t(labelKey, params)}
     </StatusMark>
   )
+}
+
+/** Validated invoices cannot accept payments. Only show their settlement
+ * when there is a replacement to point to. */
+export function useValidatedReplacement(descriptor: DocumentTypeDescriptor, id: string, status?: string) {
+  const enabled = status === "validated" && descriptor.replacementSourceStatuses?.includes(status)
+  const { data } = useDocumentSettlement(descriptor.id, enabled ? id : undefined)
+  return !!data?.settlement.supersededBy
 }
 
 /** Whether the record's balance is settled. False until the balance has loaded, so the action stays
@@ -209,6 +230,15 @@ export function DocumentSettlementSection({ typeId, documentId, dueDate }: Docum
       dataCy="document-settlement-section"
     >
       <div className="space-y-4">
+        {settlement.supersededBy && (
+          <Link
+            className="text-sm text-primary underline underline-offset-4"
+            data-cy="document-superseded-link"
+            to={`/documents/${typeId}/${settlement.supersededBy.invoiceId}`}
+          >
+            {t("documents.settlement.openReplacement")}
+          </Link>
+        )}
         {/* Block 1: the balance itself. */}
         <dl className="grid grid-cols-2 gap-2 text-sm">
           <div data-cy="document-settlement-paid">

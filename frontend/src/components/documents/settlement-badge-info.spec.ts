@@ -13,6 +13,29 @@ const unpaid = {
 const today = "2026-10-28"
 
 describe("settlementBadgeInfo", () => {
+  it("prefers the correction number to settled on both the invoice and its statement row", () => {
+    const supersededBy = { invoiceId: "next", displayNumber: "INV-2" }
+    const balance = { ...unpaid, outstandingMinor: 0, settled: true, supersededBy }
+    const row: Parameters<typeof statementRowSettlement>[0] = {
+      ...balance,
+      id: "old",
+      amountMinor: 1000,
+      typeId: "invoice",
+      displayNumber: "INV-1",
+      status: "sent",
+      issueDate: null,
+      dueDate: null,
+      currency: "JPY",
+    }
+    for (const settlement of [balance, statementRowSettlement(row)]) {
+      expect(settlementBadgeInfo(settlement, { today })).toEqual({
+        status: "superseded",
+        labelKey: "documents.settlement.badge.superseded",
+        params: { number: "INV-2" },
+      })
+    }
+  })
+
   it("reads late once the due date has passed and nothing has been paid", () => {
     expect(settlementBadgeInfo(unpaid, { dueDate: "2026-10-02T00:00:00.000Z", today })).toEqual({
       status: "late",

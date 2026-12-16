@@ -10,7 +10,6 @@ import {
   isIssuedInvoice,
   isOverdueInvoice,
   resolveInvoiceBalances,
-  resolveUnsettledInvoiceBalances,
 } from '../settlement/unsettled-invoices';
 import { ContributionHandler, ContributionRegistry } from './contribution-registry';
 import {
@@ -156,11 +155,16 @@ export const buildInvoiceDashboardWidgets: ContributionHandler = async ({ compan
   // "excludes a 'cancelled' invoice" test proves it. The STATISTICS table below (`buildInvoice
   // StatisticsWidgets`) deliberately keeps counting it — that table is a full audit list of every
   // invoice ever issued, "cancelled" included, exactly like "draft"/"send_failed" already are.
-  const pendingBalances = await resolveUnsettledInvoiceBalances(
+  const issuedBalances = await resolveInvoiceBalances(
     companyId,
     INVOICE_DESCRIPTOR,
-    periodInvoices,
+    periodInvoices.filter(isIssuedInvoice),
   );
+  const pendingBalances = issuedBalances.filter(({ settlement }) => !settlement.settled);
+  // Keep the count curve on all invoices, including replaced originals.
+  const currentInvoices = issuedBalances
+    .filter(({ settlement }) => !settlement.supersededBy)
+    .map(({ invoice }) => invoice);
 
   // A row shows the invoice's total, the figure its list row shows; the tiles below total what is
   // still owed on it.
@@ -328,8 +332,7 @@ export const buildInvoiceDashboardWidgets: ContributionHandler = async ({ compan
     // total is the `previousValue` next to a current figure, never a tile of its own. A currency
     // invoiced last month only would otherwise read "0" next to a "-100%" badge.
     const invoicedThisMonth = new Set<string>();
-    for (const invoice of invoices) {
-      if (!isIssuedInvoice(invoice)) continue;
+    for (const invoice of currentInvoices) {
       const data = (invoice.data ?? {}) as Record<string, unknown>;
       const key = monthKey(data.issueDate);
       if (key !== thisMonthKey && key !== lastMonthKey) continue;
@@ -383,9 +386,8 @@ export const buildInvoiceDashboardWidgets: ContributionHandler = async ({ compan
     // chosen range) and giving them the same id would make a consumer (a test, an i18n key, a future
     // "pin this metric") unable to tell which one it was actually looking at, especially since both
     // can never be present in the same response (this branch replaces the other, never adds to it).
-    const sentInPeriod = periodInvoices.filter(isIssuedInvoice);
     const issuedByCurrency = new Map<string, number>();
-    for (const invoice of sentInPeriod) {
+    for (const invoice of currentInvoices) {
       const data = (invoice.data ?? {}) as Record<string, unknown>;
       const currency = currencyBucketOf(data);
       issuedByCurrency.set(currency, (issuedByCurrency.get(currency) ?? 0) + invoiceNetMinor(data));

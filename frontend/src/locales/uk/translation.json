@@ -132,6 +132,22 @@
                     }
                 }
             }
+        },
+        "settlement": {
+            "badge": {
+                "superseded": "Виправлено ({{number}})"
+            },
+            "openReplacement": "Відкрити виправлений рахунок"
+        },
+        "correction": {
+            "explanations": {
+                "JP": {
+                    "CORRECTIVE_INVOICE": "Виставте повний рахунок із новим номером, зберігши дату виставлення та строк оплати."
+                }
+            },
+            "routes": {
+                "CORRECTIVE_INVOICE": "Виставити виправлений рахунок"
+            }
         }
     },
     "settings": {

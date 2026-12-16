@@ -53,17 +53,15 @@ export const CORRECTION_ROUTES_DATA_DIR_HINT = 'backend/src/modules/documents/co
 const IMPLEMENTED_ROUTE_IDS: ReadonlySet<CorrectionRouteId> = new Set(['INTERNAL_CREDIT_NOTE']);
 
 /**
- * `CORRECTIVE_INVOICE` is genuinely wired for Poland ONLY: `descriptors/invoice.descriptor.ts`'s own
+ * `CORRECTIVE_INVOICE` is genuinely wired for Poland: `descriptors/invoice.descriptor.ts`'s own
  * `correctsInvoiceId` field creates the linked invoice, `formats/national/fa3-provider.ts` builds it
  * as a real `RodzajFaktury = KOR` FA(3) document (`fa3-kor.ts`), and `transports/ksef-transport.ts`
  * submits it — the whole point of THIS particular route being the one Poland's own law actually
- * requires (`countries/data/pl.json (section "correctionRoutes")`'s own `CORRECTIVE_INVOICE`, `status: 'required'`). No
- * other country's format provider reads `correctsInvoiceId` at all today, even though DE/FR/PT also
- * declare this route (`required`/`allowed`) in their own files — an honest, named gap, not a silent
- * over-claim: this predicate is the ONE place that decides it, the same role it already plays for
- * `CANCEL_AND_REPLACE` just below.
+ * requires (`countries/data/pl.json (section "correctionRoutes")`'s own `CORRECTIVE_INVOICE`, `status: 'required'`).
+ * Japan reissues a full replacement instead (corrective-invoice/jp-corrective-invoice.ts).
+ * DE, FR and PT still lack an implementation.
  */
-const CORRECTIVE_INVOICE_IMPLEMENTED_COUNTRIES: ReadonlySet<string> = new Set(['PL']);
+const CORRECTIVE_INVOICE_IMPLEMENTED_COUNTRIES: ReadonlySet<string> = new Set(['PL', 'JP']);
 
 /**
  * `implemented`'s real computation — see `IMPLEMENTED_ROUTE_IDS`'s own header for why

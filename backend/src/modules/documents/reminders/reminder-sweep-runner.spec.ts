@@ -64,7 +64,7 @@ vi.mock('../settlement/credits', async () => {
 vi.mock('@/prisma/prisma.service', () => ({
   __esModule: true,
   default: {
-    company: { findMany: vi.fn() },
+    company: { findMany: vi.fn(), findUnique: vi.fn().mockResolvedValue({ countryCode: 'FR' }) },
     client: { findFirst: vi.fn() },
     documentReminder: { findMany: vi.fn(), create: vi.fn(), deleteMany: vi.fn() },
   },

@@ -132,6 +132,22 @@
                     }
                 }
             }
+        },
+        "settlement": {
+            "badge": {
+                "superseded": "תוקנה ({{number}})"
+            },
+            "openReplacement": "פתיחת החשבונית המתוקנת"
+        },
+        "correction": {
+            "explanations": {
+                "JP": {
+                    "CORRECTIVE_INVOICE": "הנפקה מחדש של החשבונית המלאה במספר חדש תוך שמירה על תאריך ההנפקה ומועד התשלום המקוריים."
+                }
+            },
+            "routes": {
+                "CORRECTIVE_INVOICE": "הנפקת חשבונית מתוקנת"
+            }
         }
     },
     "clients": {

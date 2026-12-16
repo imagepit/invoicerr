@@ -96,6 +96,7 @@ import {
   resolveAvailableDocumentTypes,
   resolveCompanyCountryCode,
 } from './country-policy/country-policy';
+import { JP_CORRECTABLE_STATUSES } from './corrective-invoice/jp-corrective-invoice';
 import { resolveCancelPolicyForCountry } from './correction-routes/cancel-policy';
 import {
   resolveRequiredIdentifiers,
@@ -179,7 +180,8 @@ import { DocumentPaymentResult, listPaymentsInRange } from './settlement/payment
 import {
   filterUnsettledInvoices,
   isOverdueInvoice,
-  resolveUnsettledInvoiceBalances,
+  resolveInvoiceBalances,
+  isIssuedInvoice,
 } from './settlement/unsettled-invoices';
 import { buildInvoiceOverview, InvoiceOverview } from './contributions/invoice-overview';
 import { resolveClientLabels } from './accounting-export/client-labels';
@@ -239,6 +241,8 @@ export interface DocumentActionDescriptorView extends DocumentActionDescriptor {
 }
 
 export interface DocumentTypeDescriptorView extends Omit<DocumentTypeDescriptor, 'actions'> {
+  /** Source statuses for a full replacement, only where the seller can issue one. */
+  replacementSourceStatuses?: string[];
   actions: DocumentActionDescriptorView[];
 }
 
@@ -605,11 +609,12 @@ export class DocumentsService implements OnModuleInit {
       });
     }
     const invoices = await listAllDocuments(companyId, { typeId: 'invoice' });
-    const balances = await resolveUnsettledInvoiceBalances(
+    const issued = await resolveInvoiceBalances(
       companyId,
       this.typeRegistry.resolve('invoice'),
-      invoices,
+      invoices.filter(isIssuedInvoice),
     );
+    const balances = issued.filter(({ settlement }) => !settlement.settled);
     const invoiceIds = new Set(invoices.map((invoice) => invoice.id));
     const payments = (
       await listPaymentsInRange(companyId, new Date(`${today.slice(0, 4)}-01-01T00:00:00.000Z`), new Date())
@@ -624,6 +629,9 @@ export class DocumentsService implements OnModuleInit {
       currency: company?.currency ?? 'EUR',
       today,
       invoices,
+      supersededIds: new Set(
+        issued.filter(({ settlement }) => settlement.supersededBy).map(({ invoice }) => invoice.id),
+      ),
       unsettled: balances.map(({ invoice, settlement }) => ({
         invoice,
         outstandingMinor: settlement.outstandingMinor,
@@ -921,6 +929,9 @@ export class DocumentsService implements OnModuleInit {
 
     return {
       ...descriptor,
+      ...(typeId === 'invoice' && countryCode === 'JP'
+        ? { replacementSourceStatuses: JP_CORRECTABLE_STATUSES }
+        : {}),
       fields,
       actions: descriptor.actions.map((action, index) => {
         const decision = this.appendCorrectiveInvoiceGuidance(typeId, decisions[index], countryCode);

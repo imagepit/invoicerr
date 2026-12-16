@@ -2935,7 +2935,7 @@
       },
       "declarations": {
         "description": "Not a delivery channel: a separate duty to declare invoice data to a tax authority.",
-      "help": "Your invoice still leaves by whatever transport you chose. The declaration is filed separately, at the point each country requires.",
+        "help": "Your invoice still leaves by whatever transport you chose. The declaration is filed separately, at the point each country requires.",
         "pt-at": {
           "explanation": "Every invoice and credit note you issue must be communicated to the Portuguese Tax Authority (AT) by electronic transmission, separately from sending it to your client. (Decreto-Lei n.º 198/2012, art. 3)",
           "label": "Portuguese Tax Authority (AT)"
@@ -5803,8 +5803,10 @@
         "unpaid": "Unpaid",
         "partiallyPaid": "Partially paid",
         "settled": "Settled",
-        "late": "Late"
-      }
+        "late": "Late",
+        "superseded": "Corrected ({{number}})"
+      },
+      "openReplacement": "Open corrected invoice"
     },
     "rejection": {
       "title": "Rejected by the e-invoicing platform",
@@ -6015,6 +6017,9 @@
           "LEDGER_ANNOTATION": "Correcting a material or calculation error directly in your VAT register or return, without any document to the customer, is optional when it benefits you, within two years, and mandatory when it benefits the State. (Art. 78, n.6, CIVA)",
           "NO_DOCUMENT_BY_LAW": "Whether VAT can adjust automatically with no document, entry, or notification at all has not been confirmed for Portugal.",
           "COUNTERPARTY_OBJECTION": "No mechanism was found for the buyer to unilaterally reject an invoice. Portuguese law only has the buyer adjusting its own deduction once the seller itself has corrected the invoice, which is a consequence rather than an initial objection. (Art. 78, n.4, CIVA)"
+        },
+        "JP": {
+          "CORRECTIVE_INVOICE": "Reissue the full invoice under a new number with the original issue and due dates."
         }
       }
     },

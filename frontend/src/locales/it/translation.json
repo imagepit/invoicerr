@@ -2718,6 +2718,22 @@
                     }
                 }
             }
+        },
+        "settlement": {
+            "badge": {
+                "superseded": "Rettificata ({{number}})"
+            },
+            "openReplacement": "Apri fattura rettificata"
+        },
+        "correction": {
+            "explanations": {
+                "JP": {
+                    "CORRECTIVE_INVOICE": "Riemetti la fattura completa con un nuovo numero mantenendo le date di emissione e scadenza."
+                }
+            },
+            "routes": {
+                "CORRECTIVE_INVOICE": "Emetti fattura rettificata"
+            }
         }
     }
 }

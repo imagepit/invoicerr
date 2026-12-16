@@ -455,7 +455,7 @@
           "sourceText": "消費税法 第五十七条の四 第四項：「適格請求書、適格簡易請求書又は適格返還請求書を交付した適格請求書発行事業者は、これらの書類の記載事項に誤りがあつた場合には、これらの書類を交付した他の事業者に対して、修正した適格請求書、適格簡易請求書又は適格返還請求書を交付しなければならない。」",
           "sourceCheckedAt": "2026-12-04"
         },
-        "notes": "消費税法 第五十七条の四 第四項 (e-Gov https://laws.e-gov.go.jp/law/363AC0000000108, read 2026-12-04): an issued qualified invoice with an error must be followed by a corrected one delivered to the same buyer. Whether the corrected document must restate every particular or may state only the corrections is guidance (国税庁 Q&A), not re-read in this pass."
+        "notes": "消費税法 第五十七条の四 第四項 (e-Gov https://laws.e-gov.go.jp/law/363AC0000000108, read 2026-12-04): an issued qualified invoice with an error must be followed by a corrected one delivered to the same buyer. Implementation decision (2026-12-15): 国税庁インボイスQ&A 問33①, reissue all particulars on a new invoice referencing the original. CANCEL_AND_REPLACE remains unverified."
       },
       {
         "routeId": "CANCEL_AND_REPLACE",

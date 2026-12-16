@@ -2257,8 +2257,10 @@
             "paid": "Yettwaxleṣ",
             "paymentsTitle": "Asellek",
             "badge": {
-                "unpaid": "Ur yettwaxleṣ ara"
-            }
+                "unpaid": "Ur yettwaxleṣ ara",
+                "superseded": "Yettwaseɣti ({{number}})"
+            },
+            "openReplacement": "Ldi tafaturt yettwaseɣtan"
         },
         "archive": {
             "verify": "Sentem"
@@ -2297,6 +2299,14 @@
             "status": {
                 "allowed": "ittusireg",
                 "forbidden": "Yegdel"
+            },
+            "explanations": {
+                "JP": {
+                    "CORRECTIVE_INVOICE": "Ales asuffeɣ n tfaturt ummid s wuṭṭun amaynut, ḥrez azemz n usuffeɣ d uzemz n lexlaṣ n tazwara."
+                }
+            },
+            "routes": {
+                "CORRECTIVE_INVOICE": "Suffeɣ tafaturt yettwaseɣtan"
             }
         },
         "reconciliation": {

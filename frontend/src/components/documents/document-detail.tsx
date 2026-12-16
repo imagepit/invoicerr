@@ -57,6 +57,7 @@ import {
   DocumentSettlementSection,
   SettledMark,
   useBalanceSettled,
+  useValidatedReplacement,
 } from "@/components/documents/document-settlement"
 import { DocumentStatusBadge } from "@/components/documents/document-status-badge"
 import { DocumentTaxWarningsSection } from "@/components/documents/document-tax-warnings"
@@ -213,7 +214,9 @@ function DocumentDetailBody({ descriptor, instance, state, baseline, onDiscard }
   // re-rendering it on every keystroke re-rendered every field under it. `useUnsavedChanges`
   // re-renders it only when the answer flips, see that hook's own header.
   const isDirty = useUnsavedChanges(state.form, baseline)
-  const { currentStatus, currentDisplayNumber, availableActions, showSettlement } = state
+  const { currentStatus, currentDisplayNumber, availableActions } = state
+  const replaced = useValidatedReplacement(descriptor, instance.id, currentStatus)
+  const showSettlement = state.showSettlement || replaced
 
   // "sending" is the generic queue-processing status the async "send" mechanism introduces
   // (actions/async-send.ts on the backend) — not a per-document-type name, a property of the
@@ -238,7 +241,7 @@ function DocumentDetailBody({ descriptor, instance, state, baseline, onDiscard }
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-6" data-cy="document-detail-page">
-      <DocumentDetailHeader descriptor={descriptor} instance={liveInstance} state={state}>
+      <DocumentDetailHeader descriptor={descriptor} instance={liveInstance} showSettlement={showSettlement}>
         <DocumentDetailActions
           descriptor={descriptor}
           instance={liveInstance}
@@ -454,7 +457,7 @@ function DocumentDetailBody({ descriptor, instance, state, baseline, onDiscard }
 interface DocumentDetailHeaderProps {
   descriptor: DocumentTypeDescriptor
   instance: DocumentInstance
-  state: DocumentFormState
+  showSettlement: boolean
   children: React.ReactNode
 }
 
@@ -464,7 +467,7 @@ interface DocumentDetailHeaderProps {
  * `secondaryFields`, see types.ts), read from the SAVED data (the header describes the record, not
  * the edits in progress), plus the live gross amount. The children slot is the action cluster.
  */
-function DocumentDetailHeader({ descriptor, instance, state, children }: DocumentDetailHeaderProps) {
+function DocumentDetailHeader({ descriptor, instance, showSettlement, children }: DocumentDetailHeaderProps) {
   const { t } = useTranslation()
   const titleFields = resolveListFields(descriptor, descriptor.listItem?.titleFields)
   const secondaryFields = resolveListFields(descriptor, descriptor.listItem?.secondaryFields)
@@ -503,7 +506,7 @@ function DocumentDetailHeader({ descriptor, instance, state, children }: Documen
             </span>
           )}
           <DocumentStatusBadge status={instance.status} label={statusLabel(descriptor, instance.status)} />
-          {state.showSettlement && (
+          {showSettlement && (
             <DocumentSettlementBadge
               typeId={descriptor.id}
               documentId={instance.id}

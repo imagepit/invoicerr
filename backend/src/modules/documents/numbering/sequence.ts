@@ -33,6 +33,7 @@
  * comment and countries/data/fr.json (section "policy")'s top-level `notes` for the honest, unverified flag on
  * that separate, legal question.
  */
+import type { BeforeDocumentWrite } from '../persistence';
 import { ConflictException } from '@nestjs/common';
 
 import { Prisma } from '../../../../prisma/generated/prisma/client';
@@ -254,10 +255,12 @@ export async function takeDocumentNumberWithStatusTransition(
   pattern: NumberPattern,
   issuedAt: Date = new Date(),
   year = 0,
+  beforeWrite?: BeforeDocumentWrite,
 ): Promise<{ document: DocumentInstanceResult; numbered: TakenDocumentNumber | undefined }> {
   const jsonData = data as Prisma.InputJsonValue;
 
   return prisma.$transaction(async (tx) => {
+    await beforeWrite?.(tx);
     const written = await tx.documentInstance.updateMany({
       where: { id: documentId, companyId, typeId, status: { in: fromStatuses } },
       data: { status: toStatus, data: jsonData, lastActionError: null },

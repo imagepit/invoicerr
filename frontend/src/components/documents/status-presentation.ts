@@ -14,6 +14,7 @@ export interface StatusPresentation {
 
 // First match wins: "unpaid" must be read before "paid", "partially_paid" before "paid".
 const RULES: [RegExp, StatusTone, StatusGlyph][] = [
+  [/^superseded$/, "info", "check"],
   [/cancel|void|withdraw/i, "neutral", "cross"],
   [/reject|refus|fail|error/i, "destructive", "circled-cross"],
   [/overdue|late/i, "destructive", "triangle"],

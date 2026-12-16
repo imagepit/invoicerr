@@ -1,6 +1,21 @@
-import { computeSettlement, describeSettlement } from './compute-settlement';
+import { supersededSettlement, computeSettlement, describeSettlement } from './compute-settlement';
 
 describe('computeSettlement', () => {
+  it('settles a replacement without manufacturing a payment or credit', () => {
+    const supersededBy = { invoiceId: 'new', displayNumber: 'INV-2' };
+    expect(
+      supersededSettlement(
+        computeSettlement(500, [{ amountMinor: 10 }], [{ id: 'cn', amountMinor: 20 }]),
+        supersededBy,
+      ),
+    ).toMatchObject({
+      supersededBy,
+      paidMinor: 10,
+      creditedMinor: 20,
+      settled: true,
+      outstandingMinor: 0,
+    });
+  });
   it('zero payments — everything is outstanding, nothing is settled', () => {
     const settlement = computeSettlement(10000, []);
     expect(settlement).toEqual({

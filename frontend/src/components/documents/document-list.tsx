@@ -54,6 +54,7 @@ import {
   DocumentSettlementBadge,
   SettledMark,
   useBalanceSettled,
+  useValidatedReplacement,
 } from "@/components/documents/document-settlement"
 import { DocumentStatusBadge } from "@/components/documents/document-status-badge"
 import { formatTotal } from "@/components/documents/document-totals"
@@ -635,7 +636,9 @@ function DocumentListRow({ descriptor, instance, amount, onOpen, onActionSuccess
   // Same generic gate use-document-form.ts's own settlement section uses: shown once "record-payment"
   // is actually OFFERED for this record's current status — never by naming a document type.
   const recordPaymentAction = descriptor.actions.find((action) => action.id === RECORD_PAYMENT_ACTION_ID)
-  const showSettlementBadge = !!recordPaymentAction && isActionAvailable(recordPaymentAction, instance.status)
+  const replaced = useValidatedReplacement(descriptor, instance.id, instance.status)
+  const showSettlementBadge =
+    replaced || (!!recordPaymentAction && isActionAvailable(recordPaymentAction, instance.status))
 
   return (
     <div

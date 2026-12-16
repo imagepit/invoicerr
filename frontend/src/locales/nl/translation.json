@@ -595,6 +595,22 @@
                     }
                 }
             }
+        },
+        "settlement": {
+            "badge": {
+                "superseded": "Gecorrigeerd ({{number}})"
+            },
+            "openReplacement": "Gecorrigeerde factuur openen"
+        },
+        "correction": {
+            "explanations": {
+                "JP": {
+                    "CORRECTIVE_INVOICE": "Geef de volledige factuur opnieuw uit met een nieuw nummer en de oorspronkelijke factuur- en vervaldatum."
+                }
+            },
+            "routes": {
+                "CORRECTIVE_INVOICE": "Gecorrigeerde factuur uitgeven"
+            }
         }
     },
     "auth": {

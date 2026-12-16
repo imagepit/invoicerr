@@ -8,7 +8,11 @@ import {
   type DocumentCustomSlotProps,
   registerDocumentCustomComponent,
 } from "@/components/documents/custom-slots"
-import type { CorrectionRouteView, DocumentInstance } from "@/components/documents/types"
+import type {
+  CorrectionRouteView,
+  DocumentInstance,
+  DocumentFieldDescriptor,
+} from "@/components/documents/types"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -74,8 +78,8 @@ import { cn } from "@/lib/utils"
  * REAL "cancel" action (`useRunDocumentAction`, the exact same mutation every generic action button
  * elsewhere in this module already uses) — never a second, bespoke endpoint.
  *
- * CORRECTIVE_INVOICE is the THIRD routeId this dialogue wires — Poland's own faktura korygująca
- * (KOR) pattern, `implemented` only for a Polish seller (the backend's own
+ * Japan reissues a full replacement with the original dates and lines. Poland's faktura korygująca
+ * (KOR) pattern is specific to Polish sellers (the backend's own
  * `correction-routes.ts#isImplemented`, country-aware exactly like CANCEL_AND_REPLACE). Choosing it
  * navigates one-click, same as INTERNAL_CREDIT_NOTE, but to the INVOICE creation screen (not the
  * credit-note one — Poland's own law has no separate credit-note instrument, see
@@ -97,6 +101,27 @@ const CORRECTIVE_INVOICE_ROUTE_ID = "CORRECTIVE_INVOICE"
  *  the backend's own gate-4 409 ("still draft") explain why nothing happened. */
 function isIssued(status: string): boolean {
   return status === "validated" || status === "sent" || status === "send_failed"
+}
+
+// Seed editable fields only. A corrected correction points to the record
+// currently open, never its own predecessor. Nested line metadata is server-owned.
+export function jpCorrectionSeed(
+  invoice: Pick<DocumentInstance, "id" | "data">,
+  fields: Pick<DocumentFieldDescriptor, "key" | "fields">[],
+) {
+  function copy(value: unknown, declared?: Pick<DocumentFieldDescriptor, "key" | "fields">[]): unknown {
+    if (Array.isArray(value)) return value.map((item) => copy(item, declared))
+    if (!value || typeof value !== "object") return value
+    const entries = Object.entries(value).flatMap(([key, item]) => {
+      if (key.startsWith("__") || key === "importTransmissionEvidence" || key === "lineTotalWarnings")
+        return []
+      const field = declared?.find((candidate) => candidate.key === key)
+      if (declared && !field) return []
+      return [[key, copy(item, field?.fields)]]
+    })
+    return Object.fromEntries(entries)
+  }
+  return { ...(copy(invoice.data, fields) as Record<string, unknown>), correctsInvoiceId: invoice.id }
 }
 
 /** The credit note's seed: the invoice linked and every original line pre-checked; the user can
@@ -182,11 +207,12 @@ type DialogView =
   | { kind: "confirm-cancel"; route: CorrectionRouteView }
 
 interface CorrectionRoutesDialogBodyProps {
+  fields: DocumentFieldDescriptor[]
   instance: DocumentInstance
   onClose: () => void
 }
 
-function CorrectionRoutesDialogBody({ instance, onClose }: CorrectionRoutesDialogBodyProps) {
+function CorrectionRoutesDialogBody({ instance, fields, onClose }: CorrectionRoutesDialogBodyProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { data, isLoading, error } = useCorrectionRoutes("invoice", instance.id)
@@ -229,7 +255,9 @@ function CorrectionRoutesDialogBody({ instance, onClose }: CorrectionRoutesDialo
       // header), seeded with `correctsInvoiceId`. Same one-click navigation as INTERNAL_CREDIT_NOTE —
       // never a second, bespoke flow.
       onClose()
-      void navigate("/documents/invoice", { state: { initialData: { correctsInvoiceId: instance.id } } })
+      const initialData =
+        data?.countryCode === "JP" ? jpCorrectionSeed(instance, fields) : { correctsInvoiceId: instance.id }
+      void navigate("/documents/invoice", { state: { initialData } })
       return
     }
     // Declared by the country's own law (required/allowed) but not one this repo wires to a real
@@ -392,10 +420,12 @@ function CorrectionRoutesDialogBody({ instance, onClose }: CorrectionRoutesDialo
 
 function CorrectionRoutesDialog({
   instance,
+  fields,
   open,
   onOpenChange,
 }: {
   instance: DocumentInstance
+  fields: DocumentFieldDescriptor[]
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
@@ -430,18 +460,25 @@ function CorrectionRoutesDialog({
         </DialogHeader>
 
         {/* Mounted only while open: a closed dialog fetches nothing. */}
-        {open && <CorrectionRoutesDialogBody instance={instance} onClose={() => onOpenChange(false)} />}
+        {open && (
+          <CorrectionRoutesDialogBody
+            instance={instance}
+            fields={fields}
+            onClose={() => onOpenChange(false)}
+          />
+        )}
       </DialogContent>
     </Dialog>
   )
 }
 
-function InvoiceCorrectionRoutesButton({ instance }: DocumentCustomSlotProps) {
+function InvoiceCorrectionRoutesButton({ instance, descriptor }: DocumentCustomSlotProps) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
 
   if (!instance) return null // Unreachable in practice — "list-row-extra" always renders per-row.
-  if (!isIssued(instance.status)) return null
+  if (!(descriptor.replacementSourceStatuses?.includes(instance.status) ?? isIssued(instance.status)))
+    return null
 
   return (
     <>
@@ -460,14 +497,19 @@ function InvoiceCorrectionRoutesButton({ instance }: DocumentCustomSlotProps) {
         <Scale className="h-4 w-4" />
       </Button>
 
-      <CorrectionRoutesDialog instance={instance} open={open} onOpenChange={setOpen} />
+      <CorrectionRoutesDialog
+        instance={instance}
+        fields={descriptor.fields}
+        open={open}
+        onOpenChange={setOpen}
+      />
     </>
   )
 }
 
 /** "Correct and resend", in the detail page's banner for an invoice the e-invoicing platform rejected:
  *  the same correction routes, as a labelled button. */
-function InvoiceRejectionCorrectButton({ instance }: DocumentCustomSlotProps) {
+function InvoiceRejectionCorrectButton({ instance, descriptor }: DocumentCustomSlotProps) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   if (!instance || !isIssued(instance.status)) return null
@@ -476,7 +518,12 @@ function InvoiceRejectionCorrectButton({ instance }: DocumentCustomSlotProps) {
       <Button type="button" size="sm" onClick={() => setOpen(true)} dataCy="document-rejection-correct">
         {t("documents.rejection.correctAndResend")}
       </Button>
-      <CorrectionRoutesDialog instance={instance} open={open} onOpenChange={setOpen} />
+      <CorrectionRoutesDialog
+        instance={instance}
+        fields={descriptor.fields}
+        open={open}
+        onOpenChange={setOpen}
+      />
     </>
   )
 }

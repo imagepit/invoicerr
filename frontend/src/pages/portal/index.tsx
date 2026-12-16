@@ -95,13 +95,13 @@ function PaymentReturnBanner({ kind, onDismiss }: { kind: PaymentReturn; onDismi
 
 function StatementRowBadge({ row }: { row: ClientStatementDocumentRow }) {
   const { t } = useTranslation()
-  const { status, labelKey } = settlementBadgeInfo(statementRowSettlement(row), {
+  const { status, labelKey, params } = settlementBadgeInfo(statementRowSettlement(row), {
     dueDate: row.dueDate,
     today: todayCalendarDate(),
   })
   return (
     <StatusMark {...statusPresentation(status)} data-cy={`portal-document-status-${row.id}`}>
-      {t(labelKey)}
+      {t(labelKey, params)}
     </StatusMark>
   )
 }

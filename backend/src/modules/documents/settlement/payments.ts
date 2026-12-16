@@ -1,5 +1,6 @@
 import prisma from '@/prisma/prisma.service';
 
+import type { BeforeDocumentWrite } from '../persistence';
 import { ledgerClock, lockPaymentLedger, sealPendingPayments } from '../payment-ledger/seal';
 import { SettlementPaymentInput } from './compute-settlement';
 
@@ -91,8 +92,12 @@ export function toPaymentResult(row: {
   };
 }
 
-export async function recordPayment(input: RecordPaymentInput): Promise<DocumentPaymentResult> {
+export async function recordPayment(
+  input: RecordPaymentInput,
+  beforeWrite?: BeforeDocumentWrite,
+): Promise<DocumentPaymentResult> {
   const row = await prisma.$transaction(async (tx) => {
+    await beforeWrite?.(tx);
     await lockPaymentLedger(tx, input.companyId);
     const created = await tx.documentPayment.create({
       data: {
@@ -178,10 +183,11 @@ export async function listPaymentsInRange(
 export async function sumPaidMinorByDocument(
   companyId: string,
   documentIds: string[],
+  db: Pick<typeof prisma, 'documentPayment'> = prisma,
 ): Promise<Map<string, number>> {
   if (documentIds.length === 0) return new Map();
 
-  const grouped = await prisma.documentPayment.groupBy({
+  const grouped = await db.documentPayment.groupBy({
     by: ['documentId'],
     where: { companyId, documentId: { in: documentIds } },
     _sum: { documentAmountMinor: true },

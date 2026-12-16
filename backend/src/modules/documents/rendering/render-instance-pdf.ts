@@ -547,7 +547,27 @@ export async function renderDocumentInstance(
     identifiers: seller.identifiers,
   }).lines.filter((line) => includeMissingRequired || line.parts.every((part) => 'text' in part));
 
+  let correctionOf: { displayNumber: string | null; issueDate: string | null } | undefined;
+  const originalId = instanceData.correctsInvoiceId;
+  if (
+    descriptor.id === 'invoice' &&
+    seller.countryCode === 'JP' &&
+    typeof originalId === 'string' &&
+    originalId
+  ) {
+    const original = await prisma.documentInstance.findFirst({
+      where: { companyId, typeId: 'invoice', id: originalId },
+      select: { displayNumber: true, data: true },
+    });
+    const date = (original?.data as Record<string, unknown> | null)?.issueDate;
+    correctionOf = {
+      displayNumber: original?.displayNumber ?? null,
+      issueDate: typeof date === 'string' ? date : null,
+    };
+  }
+
   const html = renderDocumentHtml({
+    correctionOf,
     descriptor,
     instance: {
       id: instance.id,
