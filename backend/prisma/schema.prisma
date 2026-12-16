@@ -2348,6 +2348,14 @@ model DocumentArchive {
   indexSnapshot    Json?
   inboundKey       String? @unique
 
+  // Captured with the original. Never join a live client for a historical search.
+  indexTransactionDate   DateTime? @db.Date
+  indexAmount            Decimal?  @db.Decimal(20, 4)
+  indexCurrency          String?
+  indexCounterparty      String?
+  indexCounterpartyAlias String?
+  indexDocumentNumber    String?
+
   // See this model's own header. Every row written before this field existed is DELIVERY (the
   // default) — the only kind that existed at the time.
   kind DocumentArchiveKind @default(DELIVERY)
@@ -2451,6 +2459,8 @@ model DocumentArchive {
   @@index([companyId, documentId])
   @@index([companyId, sourceDocumentId])
   @@index([companyId, sourceTypeId, archivedAt])
+  @@index([companyId, indexTransactionDate])
+  @@index([companyId, indexCurrency, indexAmount])
 }
 
 // THE RETRY JOURNAL OF THE LEGAL ARCHIVE — one row per DELIVERED document whose archiving attempt

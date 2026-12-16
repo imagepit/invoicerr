@@ -10,6 +10,7 @@ export type Path =
   | `/account/preferences`
   | `/account/security`
   | `/account/transfers`
+  | `/archive-search`
   | `/articles`
   | `/auth/sign-in`
   | `/auth/sign-out`

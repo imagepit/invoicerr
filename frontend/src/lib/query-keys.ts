@@ -31,6 +31,7 @@ export const queryKeys = {
   // document action invalidates (use-document-types.ts's `useRunDocumentAction`), `byType` the one a
   // live document event invalidates (use-document-events-sse.ts).
   documents: {
+    archiveSearch: (query: string) => ["documents", "archive-search", query] as const,
     all: () => ["documents"] as const,
     byType: (typeId: string | undefined) => ["documents", typeId] as const,
     list: <F>(typeId: string | undefined, filters: F) => ["documents", typeId, filters] as const,

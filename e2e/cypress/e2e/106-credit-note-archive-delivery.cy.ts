@@ -161,10 +161,10 @@ function changeBranding(preset: string) {
 		.should("eq", 200);
 }
 
-function archiveCount(id: string): Cypress.Chainable<number> {
+function archiveKinds(id: string): Cypress.Chainable<string[]> {
 	return cy
 		.request({ url: `${api}/api/documents/${id}/archives?typeId=credit-note` })
-		.then((res) => (res.body as unknown[]).length);
+		.then((res) => (res.body as { kind: string }[]).map(row => row.kind).sort());
 }
 
 /** An invoice to `to`, sent by email before the mandate date, and the row id of its only line. */
@@ -227,7 +227,7 @@ describe("An issued credit note is archived and delivered (issue #499)", () => {
 						downloadPdf(id).then((downloaded) => {
 							expectSameBytes(downloaded, delivered, "the download serves the delivered bytes, byte for byte");
 						});
-						archiveCount(id).should("eq", 1);
+						archiveKinds(id).should("deep.eq", ["DELIVERY", "ISSUED_SNAPSHOT"]);
 
 						changeBranding("modern");
 						downloadPdf(id).then((downloaded) => {
@@ -259,7 +259,7 @@ describe("An issued credit note is archived and delivered (issue #499)", () => {
 				expect(res.body.status, "still a draft").to.eq("draft");
 				expect(res.body.displayNumber ?? null, "no number consumed").to.eq(null);
 			});
-			archiveCount(id).should("eq", 0);
+			archiveKinds(id).should("deep.eq", []);
 		});
 	});
 

@@ -8,6 +8,8 @@ it('registers literal archive paths before the dynamic document routes with read
   const prototype = DocumentsController.prototype;
   const routes = Object.getOwnPropertyNames(prototype);
   const paths = {
+    searchArchives: 'archives/search',
+    exportArchives: 'archives/search/export',
     listCompanyArchives: 'archives',
     downloadCompanyArchiveOriginal: 'archives/:archiveId/original',
     verifyCompanyArchive: 'archives/:archiveId/verify',

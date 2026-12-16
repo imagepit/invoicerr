@@ -1,4 +1,5 @@
 import {
+  FileSearch,
   Check,
   ChevronDown,
   ChevronRight,
@@ -135,6 +136,12 @@ export function Sidebar() {
       icon: <LayoutDashboard className="w-4 h-4" />,
       url: "/dashboard",
       dataCy: "sidebar-dashboard-link",
+    },
+    {
+      title: t("archiveSearch.title"),
+      icon: <FileSearch className="w-4 h-4" />,
+      url: "/archive-search",
+      dataCy: "sidebar-archive-search-link",
     },
   ]
 

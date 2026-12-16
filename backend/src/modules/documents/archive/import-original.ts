@@ -23,6 +23,7 @@
  * code path anywhere in this module (`persistence.ts`'s own header, "IMMUTABLE BY DESIGN"). An
  * imported document's archive is exactly as undeletable as a sent one's: no NEW guard was needed.
  */
+import { captureIndex } from './search-index';
 import prisma from '@/prisma/prisma.service';
 import { DocumentArchiveKind } from '../../../../prisma/generated/prisma/client';
 import {
@@ -58,8 +59,7 @@ export interface ImportOriginalArchiveInput {
  * the `DocumentInstance` row. Mirrors `persistence.ts#createDocumentArchive`'s own shape (content-hash the
  * artifact, persist it, resolve retention, write the row) with the two differences this kind actually
  * needs: a single fixed-role artifact (never a caller-supplied list) and a caller-supplied issue date
- * (there is no `DocumentInstance` row to re-read it off yet at the instant this typically runs, since
- * archiving and creation happen in the same handler, see that file's own call site).
+ * (the date validated by the import handler takes precedence over the persisted data).
  */
 export async function createImportOriginalArchive(
   input: ImportOriginalArchiveInput,
@@ -69,6 +69,16 @@ export async function createImportOriginalArchive(
   const archivedAt = new Date();
   const retention = await archiveRetentionFields(companyId, archivedAt, issueDate);
 
+  // The import handler has inserted the instance before archiving the upload.
+  const source =
+    typeId === 'invoice'
+      ? await prisma.documentInstance
+          .findFirst({
+            where: { id: documentId, companyId, typeId },
+            select: { data: true, displayNumber: true },
+          })
+          .catch(() => null)
+      : null;
   const created = await prisma.documentArchive.create({
     data: {
       companyId,
@@ -76,6 +86,9 @@ export async function createImportOriginalArchive(
       sourceDocumentId: documentId,
       sourceTypeId: typeId,
       kind: DocumentArchiveKind.IMPORT_ORIGINAL,
+      ...(typeId === 'invoice'
+        ? await captureIndex(companyId, typeId, source ?? { data: null }, issueDate)
+        : {}),
       ...stored,
       ...retention,
       archivedAt,

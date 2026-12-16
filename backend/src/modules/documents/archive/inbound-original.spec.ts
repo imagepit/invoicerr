@@ -166,14 +166,25 @@ describe('createInboundOriginalArchive', () => {
     await createInboundOriginalArchive(companyId, document);
     expect(await prisma.documentArchive.findFirst({ where: { documentId: document.id } })).toMatchObject({
       retentionUntil: null,
-      indexSnapshot: {
-        transactionDate: null,
-        amount: null,
-        currency: null,
-        counterparty: null,
-        fileName: null,
-      },
+      indexTransactionDate: null,
+      indexCounterparty: null,
+      indexSnapshot: {},
     });
+  });
+
+  it('splits expense records by payee without indexing the description', async () => {
+    const data = {
+      description: 'Travel',
+      attachment: { fileRef: await upload('trip'), mime: 'application/pdf' },
+    };
+    const doc = await prisma.documentInstance.create({ data: { companyId, typeId: 'expense', data } });
+    await createInboundOriginalArchive(companyId, doc);
+    for (const payee of ['Rail', 'Rail', 'Bus']) {
+      await createInboundOriginalArchive(companyId, { ...doc, data: { ...data, payee } });
+    }
+    const rows = await prisma.documentArchive.findMany({ where: { companyId, documentId: doc.id } });
+    expect(rows.map((row) => row.indexCounterparty).sort()).toEqual(['Bus', 'Rail', null]);
+    expect(rows.find((row) => !row.indexCounterparty)?.indexSnapshot).toEqual({});
   });
 
   it('skips an absent attachment and a file reference whose bytes are missing', async () => {
@@ -203,7 +214,8 @@ describe('createInboundOriginalArchive', () => {
       date: '2026-07-14',
       currency: 'JPY',
       amount: 800,
-      description: 'Sample Rail',
+      description: 'Travel',
+      payee: 'Sample Rail',
       attachment: await buildAttachment('initial receipt', 'receipt.pdf'),
     };
     const context = {
@@ -239,12 +251,12 @@ describe('createInboundOriginalArchive', () => {
       expect.arrayContaining([
         expect.objectContaining({
           fileName: 'receipt.pdf',
-          counterparty: data.description,
+          counterparty: data.payee,
           transactionDate: data.date,
         }),
         expect.objectContaining({
           fileName: 'corrected.pdf',
-          counterparty: data.description,
+          counterparty: data.payee,
           transactionDate: data.date,
         }),
       ]),
