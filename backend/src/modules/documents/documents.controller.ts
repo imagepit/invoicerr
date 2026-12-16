@@ -51,6 +51,9 @@ import {
 
 import { AttachmentRef, AttachmentsService, MAX_ATTACHMENT_BYTES } from './attachments/attachments.service';
 import { sendInlinePdf } from './attachments/content-disposition';
+import { pipeline } from 'node:stream/promises';
+import { parseArchiveQuery } from './archive/archive-search';
+import { buildOriginalContentDisposition } from './attachments/content-disposition';
 import { sendInertFile } from './attachments/send-inert-file';
 import { DocumentsService } from './documents.service';
 import { parseDashboardQuery, RawDashboardQuery } from './dto/dashboard-query.dto';
@@ -1141,6 +1144,33 @@ export class DocumentsController {
       },
       scopes,
     );
+  }
+
+  @Get('archives/search')
+  @RequiresDocumentTypeScope('read', 'every-type')
+  @ApiOperation({ summary: 'Search saved originals, including deleted documents' })
+  searchArchives(
+    @ActiveCompany() companyId: string,
+    @CallerScopes() scopes: string[] | null,
+    @Query() query: Record<string, unknown>,
+  ) {
+    return this.documentsService.searchArchives(companyId, parseArchiveQuery(query), scopes);
+  }
+
+  @Get('archives/search/export')
+  @RequiresDocumentTypeScope('read', 'every-type')
+  @ApiOperation({ summary: 'Download all matching originals and their CSV index' })
+  async exportArchives(
+    @ActiveCompany() companyId: string,
+    @CallerScopes() scopes: string[] | null,
+    @Query() query: Record<string, unknown>,
+    @Res() res: Response,
+  ) {
+    const zip = await this.documentsService.exportArchives(companyId, parseArchiveQuery(query), scopes);
+    res.setHeader('Content-Type', 'application/zip');
+    res.setHeader('Content-Disposition', buildOriginalContentDisposition('取引原本.zip'));
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    await pipeline(zip, res);
   }
 
   @Get('archives/:archiveId/original')

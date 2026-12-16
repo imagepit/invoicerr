@@ -3,6 +3,7 @@ import { vi } from 'vitest';
 
 import { ActionExtensionRegistry } from './actions/action-extensions';
 import { ActionRegistry } from './actions/action-registry';
+import { searchArchives, exportArchives } from './archive/archive-search';
 import { createIssuedSnapshotArchive } from './archive/issued-snapshot';
 import {
   findArchivedPdfArtifact,
@@ -26,6 +27,11 @@ vi.mock('./archive/issued-snapshot', async (importOriginal) => ({
   createIssuedSnapshotArchive: vi.fn(),
 }));
 vi.mock('./archive/persistence');
+vi.mock('./archive/archive-search', async (original) => ({
+  ...(await original<typeof import('./archive/archive-search')>()),
+  searchArchives: vi.fn(),
+  exportArchives: vi.fn(),
+}));
 vi.mock('./archive/storage');
 vi.mock('./persistence');
 
@@ -89,6 +95,18 @@ it('backfills a numbered invoice PDF on download when neither archive kind exist
       documentId: 'i',
       onlyWithoutDelivery: true,
     }),
+  );
+});
+
+it('restricts both search and ZIP before querying originals', () => {
+  service.searchArchives('c', {}, ['expenses:read']);
+  service.exportArchives('c', {}, ['expenses:read']);
+  for (const fn of [searchArchives, exportArchives]) expect(fn).toHaveBeenCalledWith('c', {}, ['expense']);
+  expect(() => service.searchArchives('c', { typeId: 'invoice' }, ['expenses:read'])).toThrow(
+    ForbiddenException,
+  );
+  expect(() => service.exportArchives('c', { typeId: 'invoice' }, ['expenses:read'])).toThrow(
+    ForbiddenException,
   );
 });
 
