@@ -31,6 +31,7 @@ const base = {
   lines: [{ description: 'Work', quantity: 1, unitPrice: 100, vatRate: '10' }],
 };
 beforeEach(async () => {
+  deps.queueDispatcher.enqueueAction.mockClear();
   const company = await prisma.company.create({
     data: {
       name: 'Example KK',
@@ -60,14 +61,14 @@ async function draft(original?: string) {
   return { id, data };
 }
 
-function act(action: string, doc: Awaited<ReturnType<typeof draft>>) {
+function act(action: string, doc: Awaited<ReturnType<typeof draft>>, status?: string) {
   return registry.resolve('invoice', action)!({
     companyId,
     typeId: 'invoice',
     documentId: doc.id,
     data: doc.data,
     params: { amount: 1 },
-    currentStatus: action === 'record-payment' ? 'sent' : 'draft',
+    currentStatus: status ?? (action === 'record-payment' ? 'sent' : 'draft'),
   });
 }
 
@@ -81,6 +82,58 @@ it.each(['validate', 'send'])(
     await expect(act('validate', await draft(old.id))).rejects.toMatchObject({ status: 409 });
   },
 );
+
+it.each(['validated', 'sent', 'imported', 'sending'])(
+  'refuses to send the original without changing its number or queue when the replacement is %s',
+  async (status) => {
+    const old = await draft();
+    const original = (await act('validate', old)).document!;
+    const next = await draft(old.id);
+    await act(status === 'sending' ? 'send' : 'validate', next);
+    if (status === 'sent' || status === 'imported')
+      await prisma.documentInstance.update({ where: { id: next.id }, data: { status } });
+
+    const queued = deps.queueDispatcher.enqueueAction.mock.calls.length;
+    await expect(act('send', old, 'validated')).rejects.toMatchObject({
+      status: 409,
+      message:
+        status === 'sending'
+          ? '修正版の送付中です。送付結果を確認してください。'
+          : '修正済みの請求書です。修正版を選択してください。',
+    });
+    expect(await prisma.documentInstance.findUniqueOrThrow({ where: { id: old.id } })).toMatchObject({
+      status: 'validated',
+      number: original.number,
+      displayNumber: original.displayNumber,
+    });
+    expect(deps.queueDispatcher.enqueueAction).toHaveBeenCalledTimes(queued);
+  },
+);
+
+it('queues the original after delivery of its replacement failed', async () => {
+  const old = await draft();
+  await act('validate', old);
+  const next = await draft(old.id);
+  await act('send', next);
+  await prisma.documentInstance.update({ where: { id: next.id }, data: { status: 'send_failed' } });
+
+  await act('send', old, 'validated');
+  expect(deps.queueDispatcher.enqueueAction).toHaveBeenLastCalledWith(
+    expect.objectContaining({ documentId: old.id, actionId: 'send' }),
+  );
+});
+
+it('queues a German invoice even when another issued invoice references it as the original', async () => {
+  await prisma.company.update({ where: { id: companyId }, data: { country: 'Germany', countryCode: 'DE' } });
+  const old = await draft();
+  await act('validate', old);
+  await act('validate', await draft(old.id));
+
+  await act('send', old, 'validated');
+  expect(deps.queueDispatcher.enqueueAction).toHaveBeenCalledWith(
+    expect.objectContaining({ documentId: old.id, actionId: 'send' }),
+  );
+});
 
 it('serializes concurrent corrections and rolls back the losing transition and number', async () => {
   const old = await draft();

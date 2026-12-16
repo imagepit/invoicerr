@@ -219,7 +219,7 @@
       "path": "backend/src/modules/documents/actions/invoice-actions.ts",
       "feature": "原本アーカイブ / 修正した適格請求書",
       "category": "挙動の変更",
-      "reason": "請求書の確定と送信時の番号取得にPDFアーカイブを追加する（PR #46）。 修正の下書き・確定・送付を検査し、元への入金を拒否する（PR #48）。"
+      "reason": "請求書の確定と送信時の番号取得にPDFアーカイブを追加する（PR #46）。 修正の下書き・確定・送付を検査し、元への入金を拒否する（PR #48）。 日本で発行済み・送付中の修正版があれば元の送信を拒否する（PR #50）。"
     },
     {
       "path": "backend/src/modules/documents/actions/received-invoice-actions.ts",
@@ -924,6 +924,18 @@
       "reason": "請求書の確定版と送付版が1件ずつ残ることと送付版の保存期間を検査する（PR #51）。"
     },
     {
+      "path": "frontend/src/components/documents/action-presentation.spec.ts",
+      "feature": "修正した適格請求書",
+      "category": "挙動の変更",
+      "reason": "修正済みの場合だけ送信を外し、ほかの操作の順序を保つことを検証する（PR #50）。"
+    },
+    {
+      "path": "frontend/src/components/documents/action-presentation.ts",
+      "feature": "修正した適格請求書",
+      "category": "挙動の変更",
+      "reason": "修正済みの請求書から送信を外す処理を詳細と一覧で共有する（PR #50）。"
+    },
+    {
       "path": "frontend/src/components/documents/custom-registrations.ts",
       "feature": "経費精算書PDF",
       "category": "挙動の変更",
@@ -951,7 +963,7 @@
       "path": "frontend/src/components/documents/document-detail.tsx",
       "feature": "受領請求書・経費の履歴と保存期間中の削除制限 / 修正した適格請求書",
       "category": "挙動の変更",
-      "reason": "受領請求書・経費の詳細に履歴を表示する（PR #47）。 送信前に確定した元請求書にも修正版の精算とリンクを出す（PR #48）。"
+      "reason": "受領請求書・経費の詳細に履歴を表示する（PR #47）。 送信前に確定した元請求書にも修正版の精算とリンクを出す（PR #48）。 修正済みなら詳細の送信を外す（PR #50）。"
     },
     {
       "path": "frontend/src/components/documents/document-form.tsx",
@@ -963,7 +975,7 @@
       "path": "frontend/src/components/documents/document-list.tsx",
       "feature": "受領請求書・経費の履歴と保存期間中の削除制限 / 修正した適格請求書",
       "category": "挙動の変更",
-      "reason": "一覧からの削除でも必須の理由欄を使う（PR #47）。 一覧で未送信の修正済み請求書にも番号を表示する（PR #48）。"
+      "reason": "一覧からの削除でも必須の理由欄を使う（PR #47）。 一覧で未送信の修正済み請求書にも番号を表示する（PR #48）。 修正済みなら一覧の送信を外す（PR #50）。"
     },
     {
       "path": "frontend/src/components/documents/document-settlement.tsx",

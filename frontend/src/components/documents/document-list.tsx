@@ -29,6 +29,7 @@ import {
   actionAssignsNumber,
   canCreateDocument,
   createBlockedReasons,
+  excludeSendIfReplaced,
   extraActionGates,
   isOfferedOnRecord,
   isRowOrDetailAction,
@@ -247,6 +248,7 @@ function DocumentCardMeta({ descriptor, instance, amount }: DocumentCardMetaProp
 interface DocumentRowActionsProps {
   descriptor: DocumentTypeDescriptor
   instance: DocumentInstance
+  replaced: boolean
   onActionSuccess: (result: DocumentInstance, actionId: string) => void
   /** Where the row puts the one highlighted button and where it puts the "more" menu — two slots
    *  in the row's own grid, so a phone can pin the menu top-right and the button under the amount
@@ -265,7 +267,13 @@ interface DocumentRowActionsProps {
  * None of this branches on which document type it is. Changing FIELD values is the record's own
  * page's job (document-detail.tsx), reached by the row's title link / click.
  */
-function DocumentRowActions({ descriptor, instance, onActionSuccess, children }: DocumentRowActionsProps) {
+function DocumentRowActions({
+  descriptor,
+  instance,
+  replaced,
+  onActionSuccess,
+  children,
+}: DocumentRowActionsProps) {
   const { t } = useTranslation()
   const { demoMode } = useDemoMode()
   const [recurrenceDialogOpen, setRecurrenceDialogOpen] = useState(false)
@@ -329,7 +337,7 @@ function DocumentRowActions({ descriptor, instance, onActionSuccess, children }:
     availableActions.some((action) => action.id === RECORD_PAYMENT_ACTION_ID),
   )
   const { primary, secondary, settled } = presentActions(
-    availableActions,
+    excludeSendIfReplaced(availableActions, replaced),
     instance.status,
     false,
     balanceSettled,
@@ -646,7 +654,12 @@ function DocumentListRow({ descriptor, instance, amount, onOpen, onActionSuccess
       onClick={() => onOpen(instance)}
       data-cy={`document-list-row-${instance.id}`}
     >
-      <DocumentRowActions descriptor={descriptor} instance={instance} onActionSuccess={onActionSuccess}>
+      <DocumentRowActions
+        descriptor={descriptor}
+        instance={instance}
+        replaced={replaced}
+        onActionSuccess={onActionSuccess}
+      >
         {({ primary, menu }) => (
           // Fixed desktop columns for the amount and the menu, so figures line up as a column across
           // rows and a row with no action or no amount keeps every other row's alignment.

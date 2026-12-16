@@ -5,6 +5,7 @@ import {
   actionAssignsNumber,
   actionLocksDocument,
   canCreateDocument,
+  excludeSendIfReplaced,
   presentActions,
   saveDraftLockNotice,
 } from "./action-presentation"
@@ -247,6 +248,18 @@ describe("canCreateDocument, evaluated like the create dialog (a record with no 
       actions: [{ id: "save-draft", label: "Save draft", availableWhen: "always" }],
     } as Pick<DocumentTypeDescriptor, "actions" | "initialStatus">
     expect(canCreateDocument(type)).toBe(true)
+  })
+})
+
+describe("excludeSendIfReplaced", () => {
+  it("removes only send for a replaced record and preserves the order of other actions", () => {
+    const actions = [saveDraft, send, validate]
+    expect(excludeSendIfReplaced(actions, true)).toEqual([saveDraft, validate])
+    expect(excludeSendIfReplaced(actions, false)).toEqual([saveDraft, send, validate])
+  })
+
+  it("leaves actions without send unchanged", () => {
+    expect(excludeSendIfReplaced([validate, saveDraft], true)).toEqual([validate, saveDraft])
   })
 })
 
