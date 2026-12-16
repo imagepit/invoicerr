@@ -1,0 +1,20 @@
+Added tests against the original send handler (expected failure)
+ FAIL  src/modules/documents/actions/invoice-corrective-jp.spec.ts > refuses to send the original without changing its number or queue when the replacement is validated
+ FAIL  src/modules/documents/actions/invoice-corrective-jp.spec.ts > refuses to send the original without changing its number or queue when the replacement is sent
+ FAIL  src/modules/documents/actions/invoice-corrective-jp.spec.ts > refuses to send the original without changing its number or queue when the replacement is imported
+ FAIL  src/modules/documents/actions/invoice-corrective-jp.spec.ts > refuses to send the original without changing its number or queue when the replacement is sending
+ Test Files  1 failed (1)
+      Tests  4 failed | 9 passed (13)
+   Duration  6.09s (tests 49%, transform 28%, import 23%)
+
+Updated send handler
+ Test Files  1 passed (1)
+      Tests  13 passed (13)
+   Duration  4.41s (tests 51%, import 37%, transform 12%)
+
+Isolated negative control: remove the JP condition (expected failure for Germany)
+ FAIL  src/modules/documents/actions/invoice-corrective-jp.spec.ts > queues a German invoice even when another issued invoice references it as the original
+ConflictException: 修正済みの請求書です。修正版を選択してください。
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 skipped (13)
+   Duration  3.14s (import 53%, transform 39%, tests 7%)

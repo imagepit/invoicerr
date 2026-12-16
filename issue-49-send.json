@@ -1,0 +1,8 @@
+{
+  "status": 409,
+  "body": {
+    "message": "修正済みの請求書です。修正版を選択してください。",
+    "error": "Conflict",
+    "statusCode": 409
+  }
+}

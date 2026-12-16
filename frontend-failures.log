@@ -1,0 +1,6 @@
+Matched at 8fc452b0b and fc3bd2ba2
+
+FAIL  src/components/date-picker.spec.tsx > <DatePicker> — "Today" hands back the same shape as clicking a day in the grid > hands back local midnight of today, not the current instant
+FAIL  src/lib/i18n.spec.ts > detected browser language > falls back to English when every detected language is unsupported
+FAIL  src/lib/i18n.spec.ts > detected browser language > keeps the dates in English for a stub catalog language such as ja
+FAIL  src/lib/i18n.spec.ts > detected browser language > lets a later supported language win over an unsupported one

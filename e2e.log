@@ -1,0 +1,135 @@
+Warning: The allowCypressEnv configuration option is enabled. This allows any browser code to read values from Cypress.env(). This is insecure and will be removed in a future major version.
+
+1. Replace Cypress.env() calls with cy.env() (for sensitive values) or Cypress.expose() (for public configuration)
+2. Set allowCypressEnv: false in your Cypress configuration to disable Cypress.env()
+
+Learn more: https://on.cypress.io/cypress-env-migration
+
+
+================================================================================
+
+  (Run Starting)
+
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Cypress:        15.21.2                                                                        │
+  │ Browser:        Electron 138 (headless)                                                        │
+  │ Node Version:   v26.13.1 (<home>/.nvm/versions/node/v26.13.1/bin/node)                │
+  │ Specs:          2 found (43-correction-routes.cy.ts, 135-japan-corrective-invoice.cy.ts)       │
+  │ Searched:       cypress/e2e/43-correction-routes.cy.ts, cypress/e2e/135-japan-corrective-invoi │
+  │                 ce.cy.ts                                                                       │
+  │ Experiments:    experimentalMemoryManagement=true                                              │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  Running:  43-correction-routes.cy.ts                                                      (1 of 2)
+
+
+  Correction routes — GET /api/documents/:id/correction-routes
+    ✓ FR company (the default company) on a DRAFT invoice — 409, "a correction corrects an ISSUED document" (5298ms)
+    ✓ FR company (the default company) on an ISSUED invoice — the internal credit note (INTERNAL_CREDIT_NOTE) is `required` AND `implemented: true`; every other route honestly stays unimplemented; the seller×buyer composition limitation is always present (1132ms)
+    ✓ a typeId other than "invoice" — a named 501, never a silent default (127ms)
+
+  Correct — the screen, browser level
+    ✓ FR company on an ISSUED invoice: the imposed route (internal credit note) carries its legal basis and clicking it leads to the REAL PRE-LINKED credit-note screen (reference filled in, currency locked) — saving creates the credit note linked to the invoice (10448ms)
+    ✓ FR company on an ISSUED invoice with two lines: the credit note opens with every original line checked, and unchecking one still saves a partial credit note (7851ms)
+    ✓ FR company on a VALIDATED (numbered, not sent) invoice: the correction button is offered, and the credit note is saved against it with every original line checked (2273ms)
+    ✓ issue #554: the dialog shows the translated explanation and header, never the catalog's raw provenance text (7037ms)
+    ✓ a route declared by French law but not implemented here (CREDIT_NOTE): the honest state on screen, never a stub pretending otherwise (7265ms)
+    ✓ issue #552: forbidden routes (AUTHORITY_ANNULMENT, LEDGER_ANNOTATION, NO_DOCUMENT_BY_LAW) never render, and the dialog never scrolls horizontally, on desktop and on a phone viewport (7277ms)
+    ✓ issue #552: when every route is forbidden, the dialog shows one plain sentence instead of an empty list (7643ms)
+
+  Cancellation — a country that grounds it, a country that doesn't
+    ✓ FR company (grounds it): CANCEL_AND_REPLACE → irreversibility confirmation → real cancellation; badge, status AND number (never reused) verified via API (11025ms)
+    ✓ PL company (doesn't ground it): the SAME route (CANCEL_AND_REPLACE) honestly stays unimplemented — never a click that cancels; the API refuses a direct POST with a named 403 (7192ms)
+
+  Correction routes — Poland's faktura korygująca (the KOR route)
+    ✓ CORRECTIVE_INVOICE is required by Polish law AND genuinely implemented — clicking it opens the REAL invoice screen, pre-linked to the corrected invoice, and Poland's own conditionally-required "Correction reason" field shows up (required only because this invoice corrects another) (9110ms)
+    ✓ the server-side guard: a correction invoice with correctsInvoiceId set but NO correctionReason is refused, naming the field — never silently accepted, and the block fires as early as "save-draft" (the generic requiredIfPresent gate every action already runs through — documents.service.ts#runAction — not a bespoke send-time check) (426ms)
+
+
+  14 passing (1m)
+
+
+  (Results)
+
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Tests:        14                                                                               │
+  │ Passing:      14                                                                               │
+  │ Failing:      0                                                                                │
+  │ Pending:      0                                                                                │
+  │ Skipped:      0                                                                                │
+  │ Screenshots:  0                                                                                │
+  │ Video:        true                                                                             │
+  │ Duration:     1 minute, 24 seconds                                                             │
+  │ Spec Ran:     43-correction-routes.cy.ts                                                       │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+  (Video)
+
+  -  Video output: <repo>/e2e/cypress/videos/43-correction-routes.cy.ts.mp4
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  Running:  135-japan-corrective-invoice.cy.ts                                              (2 of 2)
+
+
+  Japanese full replacement invoices
+    ✓ issues a linked replacement from the screen while preserving the original PDF and snapshot (15078ms)
+    ✓ counts only the replacement after delivery in receivables, accounting and the dashboard (2137ms)
+    ✓ refuses a correction after a payment even if its draft already exists (3062ms)
+    ✓ refuses a correction after a credit even if its draft already exists (3995ms)
+
+
+  4 passing (25s)
+
+
+  (Results)
+
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ Tests:        4                                                                                │
+  │ Passing:      4                                                                                │
+  │ Failing:      0                                                                                │
+  │ Pending:      0                                                                                │
+  │ Skipped:      0                                                                                │
+  │ Screenshots:  5                                                                                │
+  │ Video:        true                                                                             │
+  │ Duration:     25 seconds                                                                       │
+  │ Spec Ran:     135-japan-corrective-invoice.cy.ts                                               │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+  (Screenshots)
+
+  -  <repo>/e2e/cypress/screens     (1998x186)
+     hots/135-japan-corrective-invoice.cy.ts/issue-49-original-list.png
+  -  <repo>/e2e/cypress/screens    (2560x1440)
+     hots/135-japan-corrective-invoice.cy.ts/issue-49-original-detail.png
+  -  <repo>/e2e/cypress/screens     (2048x696)
+     hots/135-japan-corrective-invoice.cy.ts/original-statement.png
+  -  <repo>/e2e/cypress/screens    (2560x1440)
+     hots/135-japan-corrective-invoice.cy.ts/refused-payment.png
+  -  <repo>/e2e/cypress/screens    (2560x1440)
+     hots/135-japan-corrective-invoice.cy.ts/refused-credit.png
+
+
+  (Video)
+
+  -  Video output: <repo>/e2e/cypress/videos/135-japan-corrective-invoice.cy.ts.mp4
+
+
+================================================================================
+
+  (Run Finished)
+
+
+       Spec                                              Tests  Passing  Failing  Pending  Skipped
+  ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ ✔  43-correction-routes.cy.ts               01:24       14       14        -        -        - │
+  ├────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ ✔  135-japan-corrective-invoice.cy.ts       00:25        4        4        -        -        - │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+    ✔  All specs passed!                        01:49       18       18        -        -        -

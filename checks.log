@@ -1,0 +1,30 @@
+<repo>/frontend/biome.json:2:14 deserialize ━━━━━━━━━━
+
+  i The configuration schema version does not match the CLI version 2.6.10
+  
+    1 │ {
+  > 2 │   "$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
+      │              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    3 │   "files": {
+    4 │     "includes": ["src/**", "*.ts", "*.json", "!src/locales", "!dist", "!**/*.css", "!src/router.ts"]
+  
+  i   Expected:                     2.6.10
+      Found:                        2.6.9
+  
+  
+  i Run the command biome migrate to migrate the configuration file.
+  
+
+Checked 4 files in 728ms. No fixes applied.
+actionlint imagepit-harness.yml exit 0
+imagepit/harness/run.sh exit 0
+git diff --check exit 0
+
+> typecheck
+> tsc --noEmit
+
+
+> check:ports
+> node scripts/check-literal-ports.mjs
+
+No literal localhost:<port> in 164 file(s) under cypress/e2e and cypress/support.

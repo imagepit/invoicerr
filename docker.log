@@ -1,0 +1,7 @@
+GET /api/health 200
+Before replacement: send visible in list and detail
+POST send 409 修正済みの請求書です。修正版を選択してください。 validated INVOICE-2026-0001
+After replacement: list original send absent 修正済み（INVOICE-2026-0002）
+After replacement: list original send absent with menu open
+After replacement: detail original send absent 修正済み（INVOICE-2026-0002）
+After replacement: detail original send absent with menu open
