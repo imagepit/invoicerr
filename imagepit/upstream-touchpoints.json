@@ -6,6 +6,24 @@
   },
   "modified": [
     {
+      "path": "Dockerfile",
+      "feature": "実行用イメージの軽量化",
+      "category": "挙動の変更",
+      "reason": "実行時に必要な依存だけを対象CPU向けにインストールし、アプリだけを更新するときは依存レイヤーを再利用する（PR #53）。"
+    },
+    {
+      "path": "backend/package-lock.json",
+      "feature": "実行用イメージの軽量化",
+      "category": "挙動の変更",
+      "reason": "開発用の依存を除いたインストールでも運用スクリプトと電子署名が動くよう、npmのロックファイルに依存区分を反映する（PR #53）。"
+    },
+    {
+      "path": "backend/package.json",
+      "feature": "実行用イメージの軽量化",
+      "category": "挙動の変更",
+      "reason": "運用スクリプトで使うtsxと電子署名で直接読み込むxmldsigjsを実行時の依存に移す（PR #53）。"
+    },
+    {
       "path": "backend/prisma/schema.prisma",
       "feature": "消費税の端数処理 / 原本アーカイブ / 受領請求書・経費の履歴と保存期間中の削除制限",
       "category": "挙動の変更",

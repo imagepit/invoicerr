@@ -1,31 +1,24 @@
 FROM --platform=$BUILDPLATFORM node:26.13.1-bookworm AS backend-builder
-# PDF rendering uses `playwright-core` (not the full `playwright` package), which — unlike the
-# `puppeteer` it replaced — bundles no browser at all and downloads nothing on `npm ci`, so there is
-# no equivalent of puppeteer's old ~750MB postinstall fetch to skip here. The runtime stage still
-# points the app at the Chromium already present in the base image (CHROMIUM_EXECUTABLE_PATH below).
-#
-# bookworm, not bullseye: matches the runtime stage's own Debian release (server-image is
-# nginx:bookworm). 26, not 24: matches the runtime's Node, so native deps never cross a Node-ABI
-# boundary between builder and runtime. `.nvmrc` is the source of truth for every other tool; this
-# tag and the guard at the bottom of this file are the two places Docker has to state it again.
 
 WORKDIR /app
 
 COPY backend/package.json backend/package-lock.json ./
 COPY backend/.npmrc .npmrc
-COPY backend/prisma ./prisma
-
-# Lifecycle scripts stay on here: the @prisma/engines postinstall fetches the engines the runtime
-# image uses for `prisma migrate deploy` at startup.
 RUN npm ci # NOSONAR - @prisma/engines postinstall is required, versions pinned by the lockfile
 
 COPY backend/. .
 
 RUN DATABASE_URL=not_required ./node_modules/.bin/prisma generate --schema=prisma/schema.prisma
 RUN npm run build
-# The whole node_modules tree is copied into the runtime image below; the PDF parser the tests use,
-# and its native canvas binaries (about 100 MB), have no use there.
-RUN rm -rf node_modules/pdfjs-dist node_modules/@napi-rs/canvas*
+
+# Match the runtime's Debian release, Node major and target architecture for native dependencies.
+FROM node:26.13.1-bookworm AS backend-dependencies
+WORKDIR /app
+
+COPY backend/package.json backend/package-lock.json ./
+COPY backend/.npmrc .npmrc
+# The Prisma engines postinstall supplies the engine used by `prisma migrate deploy` on startup.
+RUN npm ci --omit=dev # NOSONAR - @prisma/engines postinstall is required, versions pinned by the lockfile
 
 FROM --platform=$BUILDPLATFORM node:26.13.1-bookworm AS frontend-builder
 # Matches backend-builder's version for consistency only; this stage has no native deps.
@@ -46,9 +39,7 @@ RUN npm run build
 
 FROM ghcr.io/invoicerr-app/server-image:latest
 
-# The runtime Node comes from that base image, not from this file: if it is still on Node 24 while
-# the builders above are on 26, every native module installed here was built for another ABI. Fail
-# the image build instead of shipping it. Fix: publish invoicerr-app/server-image with Node 26.
+# The server base image must match the Node major used to install native dependencies above.
 RUN node -e "const major = process.versions.node.split('.')[0]; if (major !== '26') { console.error('server-image runs Node ' + process.versions.node + ', this image is built for Node 26: publish invoicerr-app/server-image with Node 26 first'); process.exit(1); }"
 
 # `playwright-core` ships no browser of its own — this points it at the Chromium already baked into
@@ -58,22 +49,18 @@ RUN node -e "const major = process.versions.node.split('.')[0]; if (major !== '2
 ENV CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium
 ENV NODE_ENV=production
 
+# Keep this layer reusable when either application's build output changes.
+COPY --from=backend-dependencies /app/node_modules /usr/share/nginx/backend/node_modules
+COPY --from=backend-dependencies /app/package*.json /usr/share/nginx/backend/
+COPY --from=backend-dependencies /app/package.json /usr/share/nginx/
+
 COPY --from=frontend-builder /app/dist /usr/share/nginx/html
 
 COPY --from=backend-builder /app/dist /usr/share/nginx/backend
-COPY --from=backend-builder /app/node_modules /usr/share/nginx/backend/node_modules
-COPY --from=backend-builder /app/package*.json /usr/share/nginx/backend/
 COPY --from=backend-builder /app/prisma /usr/share/nginx/backend/prisma
-# `backend/scripts/*.ts` (e.g. release-catalogs.ts, run as `npm run catalogs:release`) are raw
-# TypeScript, run via `tsx` — never compiled by `nest build` (outside tsconfig's own `include`).
-# `tsx` is present (a devDependency, but `npm ci` above installs it before NODE_ENV=production is
-# ever set, and the whole node_modules tree above is copied as-is). Their own imports reach into
-# `../src/...` with no file extension, same as `prisma/seed.ts` already does: the COPY just above
-# put `dist/src/**` (this stage's OWN compiled output) at `.../backend/src/**` in THIS image, so an
-# extensionless `../src/prisma/whatever` resolves to real, already-compiled `.js` here — nothing
-# extra to ship for that half, just this one line for the scripts themselves.
+# Operational scripts such as `catalogs:release` run through tsx. Their extensionless
+# `../src/...` imports resolve to the compiled files copied from dist above.
 COPY --from=backend-builder /app/scripts /usr/share/nginx/backend/scripts
-COPY --from=backend-builder /app/package.json /usr/share/nginx/
 COPY --from=backend-builder /app/prisma.config.ts /usr/share/nginx/backend
 COPY --from=backend-builder /app/prisma.config.ts /usr/share/nginx/backend/prisma
 COPY --from=backend-builder /app/prisma.config.ts /usr/share/nginx/backend/src
