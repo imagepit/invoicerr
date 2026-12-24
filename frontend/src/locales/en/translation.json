@@ -1,4 +1,43 @@
 {
+  "archiveSearch": {
+    "title": "Search originals",
+    "type": "Document type",
+    "allTypes": "All types",
+    "date": "Issue date / expense date",
+    "dateFrom": "Date from",
+    "dateTo": "Date to",
+    "amountMin": "Minimum amount",
+    "amountMax": "Maximum amount",
+    "currency": "Currency",
+    "allCurrencies": "All currencies",
+    "counterparty": "Counterparty",
+    "search": "Search",
+    "reset": "Clear",
+    "total": "{{count}} originals",
+    "export": "Export all as ZIP",
+    "amount": "Amount",
+    "kind": "Original",
+    "number": "Document number",
+    "filename": "File name",
+    "archived": "Archived",
+    "deleted": "Deleted",
+    "previous": "Previous",
+    "next": "Next",
+    "empty": "No matching originals",
+    "loading": "Searching…",
+    "invalid": "Check the dates and amounts. Choose a currency when filtering by amount.",
+    "error": "Could not load originals.",
+    "downloadError": "Download failed. For ZIP exports, narrow the search to 500 originals and 200 MB or less.",
+    "invoice": "Invoice",
+    "received": "Received invoice",
+    "expense": "Expense",
+    "issued": "Issued PDF",
+    "delivery": "Delivered file",
+    "imported": "Imported original",
+    "inbound": "Received original",
+    "exporting": "Exporting…",
+    "limit": "Originals and index.csv · Up to 500 records and 200 MB"
+  },
   "expenseReport": {
     "button": "Export expense report",
     "title": "Expense report",
@@ -5104,6 +5143,9 @@
       "expense": {
         "label": "Expense",
         "fields": {
+          "payee": {
+            "label": "Payee"
+          },
           "description": {
             "label": "Description"
           },

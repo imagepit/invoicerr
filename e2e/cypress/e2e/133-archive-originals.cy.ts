@@ -228,7 +228,7 @@ describe("Archive of original documents in Japan", () => {
 		listArchives("received-invoice").then(({ body: rows }) => {
 			expect(rows).to.have.length(1);
 			expect(rows[0].retentionUntil).to.be.null;
-			expect(rows[0].indexSnapshot?.transactionDate).to.be.null;
+			expect(rows[0].indexSnapshot).not.to.have.property("transactionDate");
 			writeEvidence("undated", rows);
 		});
 	});
@@ -261,7 +261,8 @@ describe("Archive of original documents in Japan", () => {
 			)
 			.then(({ attachment, expected }) => {
 				const data = {
-					description: "Sample Rail GK",
+					description: "Travel",
+					payee: "Sample Rail GK",
 					date: "2026-09-14",
 					currency: "JPY",
 					amount: 1600,
@@ -280,7 +281,7 @@ describe("Archive of original documents in Japan", () => {
 							indexSnapshot: {
 								amount: 1600,
 								currency: "JPY",
-								counterparty: data.description,
+								counterparty: data.payee,
 								transactionDate: data.date,
 								fileName: "rail.jpg",
 							},

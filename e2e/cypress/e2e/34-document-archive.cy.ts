@@ -19,6 +19,7 @@ export {}; // makes this spec a module, not a global script -- see tsconfig.json
 const api = Cypress.env("apiUrl");
 
 interface DocumentArchive {
+	kind: string;
 	id: string;
 	contentHash: string;
 	archivedAt: string;
@@ -131,12 +132,12 @@ describe('Legal archiving ⚖ — hash, date, verification and FR retention, pro
 			// SCREEN shows the actually-computed date, not merely a citation with no date behind it — see
 			// the API assertions below for exactly which computation produces "2037".
 			cy.get('[data-cy="document-archive-retention"]').should("contain.text", "2037");
-			cy.get('[data-cy="document-archive-retention-help-trigger"]').click();
+			cy.get('[data-cy="document-archive-retention-help-trigger"]').should("have.length", 2).first().click();
 			cy.get('[data-cy="document-archive-retention-help-content"]').should(
 				"contain.text",
 				"C. com. art. L123-22",
 			);
-			cy.get('[data-cy="document-archive-retention-help-trigger"]').click();
+			cy.get('[data-cy="document-archive-retention-help-trigger"]').should("have.length", 2).first().click();
 
 			// The verification genuinely RE-HASHES the bytes server-side (persistence.ts#verifyDocumentArchive)
 			// — never a static client-side verdict.
@@ -151,13 +152,9 @@ describe('Legal archiving ⚖ — hash, date, verification and FR retention, pro
 			cy.request({ url: `${api}/api/documents/${invoiceId}/archives?typeId=invoice` })
 				.its("body")
 				.then((archives: DocumentArchive[]) => {
-					// Exactly one — never merely "at least one": this invoice was sent exactly ONCE, and
-					// a `length.greaterThan(0)` check would stay green even for a double archive (an
-					// on-terminal hook firing twice, or a retry) going unnoticed.
-					expect(archives, "une seule archive pour cette facture envoyée une seule fois").to.have.length(
-						1,
-					);
-					const archive = archives[0];
+					// Numbering and delivery each preserve exactly one original.
+					expect(archives.map(row => row.kind).sort()).to.deep.eq(["DELIVERY", "ISSUED_SNAPSHOT"]);
+					const archive = archives.find(row => row.kind === "DELIVERY")!;
 					expect(archive.contentHash, "un hash SHA-256 réel").to.match(/^[0-9a-f]{64}$/);
 					// La date EXACTE, jamais un simple `to.be.a("string")" — les deux obligations FR
 					// s'appliquent SIMULTANÉMENT (data/fr.json) et c'est la PLUS LONGUE des deux échéances

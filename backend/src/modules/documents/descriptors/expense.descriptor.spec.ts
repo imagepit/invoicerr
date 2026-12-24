@@ -19,6 +19,7 @@ describe('expense.descriptor — passes validateLifecycle and has the declared s
     expect(descriptor.fields.map((f) => f.key).sort()).toEqual(
       [
         'description',
+        'payee',
         'amount',
         'currency',
         'date',

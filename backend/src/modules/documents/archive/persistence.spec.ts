@@ -142,9 +142,10 @@ describe('archive/persistence', () => {
 
       expect(findDocumentInstance).toHaveBeenCalledWith({
         where: { id: 'doc-de', companyId: 'company-de' },
-        select: { data: true, typeId: true },
+        select: { data: true, typeId: true, displayNumber: true },
       });
       const written = createArchive.mock.calls[0][0].data;
+      expect(written.indexTransactionDate).toEqual(new Date('2026-03-15'));
       // 2026-12-31 23:59:59.999 (the LAST instant of the ISSUE year — "mit dem Schluss des
       // Kalenderjahres", see compute-retention.ts#endOfYearUtc's own header) + 8 — not the
       // archivedAt-based date the old defect produced, and not the year's first midnight either.

@@ -139,6 +139,11 @@ export function buildExpenseDescriptor(): DocumentTypeDescriptor {
         required: true,
       },
       {
+        key: 'payee',
+        kind: 'text',
+        label: 'Payee',
+      },
+      {
         key: 'amount',
         kind: 'money',
         label: 'Amount',

@@ -9,6 +9,7 @@ import { renderDocumentInstance } from '../rendering/render-instance-pdf';
 import { signRenderedPdfIfConfigured } from '../signing/sign-instance-pdf';
 import { hashDocumentData } from './document-data-hash';
 import { archiveRetentionFields, parseArchiveDate, storeArchiveArtifacts } from './persistence';
+import { captureIndex } from './search-index';
 import { readArchivedArtifact } from './storage';
 
 const logger = new Logger('IssuedSnapshotArchive');
@@ -68,6 +69,7 @@ export async function createIssuedSnapshotArchive(input: {
     const archivedAt = new Date();
     const issueDate = parseArchiveDate((instance.data as Record<string, unknown> | null)?.issueDate);
     const retention = await archiveRetentionFields(companyId, archivedAt, issueDate);
+    const index = typeId === 'invoice' ? await captureIndex(companyId, typeId, instance) : {};
     const winner = await prisma.$transaction(async (tx) => {
       // Serialize writers across API and queue processes while leaving rendering outside the lock.
       const locked = await tx.$queryRaw<{ id: string }[]>`
@@ -82,6 +84,7 @@ export async function createIssuedSnapshotArchive(input: {
       await tx.documentArchive.create({
         data: {
           ...scope,
+          ...index,
           sourceDocumentId: documentId,
           sourceTypeId: typeId,
           kind: DocumentArchiveKind.ISSUED_SNAPSHOT,

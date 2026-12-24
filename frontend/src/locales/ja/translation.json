@@ -1,4 +1,43 @@
 {
+    "archiveSearch": {
+        "title": "原本検索",
+        "type": "文書の種類",
+        "allTypes": "すべての種類",
+        "date": "取引日",
+        "dateFrom": "取引日（開始）",
+        "dateTo": "取引日（終了）",
+        "amountMin": "金額（下限）",
+        "amountMax": "金額（上限）",
+        "currency": "通貨",
+        "allCurrencies": "すべての通貨",
+        "counterparty": "取引先",
+        "search": "検索",
+        "reset": "クリア",
+        "total": "原本 {{count}} 件",
+        "export": "全件をZIPで出力",
+        "amount": "金額",
+        "kind": "原本の種類",
+        "number": "文書番号",
+        "filename": "ファイル名",
+        "archived": "保存日時",
+        "deleted": "削除済み",
+        "previous": "前へ",
+        "next": "次へ",
+        "empty": "該当する原本はありません",
+        "loading": "検索中…",
+        "invalid": "日付と金額の範囲を確認してください。金額を指定するときは通貨も選んでください。",
+        "error": "原本の検索に失敗しました。",
+        "downloadError": "ダウンロードできませんでした。ZIP出力の場合は500件・200 MB以内に絞り込んでください。",
+        "invoice": "発行請求書",
+        "received": "受領請求書",
+        "expense": "経費",
+        "issued": "番号確定時のPDF",
+        "delivery": "送付したファイル",
+        "imported": "取り込んだ原本",
+        "inbound": "受領した原本",
+        "exporting": "出力中…",
+        "limit": "原本と一覧CSVを出力します（最大500件・200 MB）"
+    },
     "expenseReport": {
         "button": "精算書を出力",
         "title": "経費精算書",
@@ -1180,6 +1219,9 @@
             "expense": {
                 "label": "経費",
                 "fields": {
+                    "payee": {
+                        "label": "支払先"
+                    },
                     "description": {
                         "label": "内容"
                     },

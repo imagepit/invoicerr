@@ -73,6 +73,8 @@ it('stores the signed bytes produced by the same on-demand renderer and hashes i
       sourceDocumentId: 'i',
       sourceTypeId: 'invoice',
       kind: 'ISSUED_SNAPSHOT',
+      indexTransactionDate: new Date('2026-07-01'),
+      indexDocumentNumber: 'INV-42',
       documentDataHash: hashDocumentData(instance.data),
     }),
   });

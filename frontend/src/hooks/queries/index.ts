@@ -1,3 +1,4 @@
+export { useArchiveSearch, useArchiveDownload } from "./use-archive-search"
 export { useArticles } from "./use-articles"
 export {
   useClients,

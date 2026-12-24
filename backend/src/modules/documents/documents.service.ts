@@ -54,6 +54,7 @@ import {
   verifyArchive,
   verifyDocumentArchive,
 } from './archive/persistence';
+import { ArchiveQuery, searchTypes, searchArchives, exportArchives } from './archive/archive-search';
 import { readArchivedArtifact } from './archive/storage';
 import {
   clearCompanyDocumentEmailTemplate,
@@ -2526,6 +2527,19 @@ export class DocumentsService implements OnModuleInit {
             .map(({ id }) => id)
             .filter((id) => this.canReadArchiveType(scopes, id));
     return listCompanyArchives(companyId, { ...filters, allowedTypeIds });
+  }
+
+  private readableSearchTypes(query: ArchiveQuery, scopes: string[] | null) {
+    if (query.typeId) this.assertArchiveReadScope(scopes, query.typeId);
+    return searchTypes.filter((id) => this.canReadArchiveType(scopes, id));
+  }
+
+  searchArchives(companyId: string, query: ArchiveQuery, scopes: string[] | null) {
+    return searchArchives(companyId, query, this.readableSearchTypes(query, scopes));
+  }
+
+  exportArchives(companyId: string, query: ArchiveQuery, scopes: string[] | null) {
+    return exportArchives(companyId, query, this.readableSearchTypes(query, scopes));
   }
 
   async downloadCompanyArchiveOriginal(companyId: string, archiveId: string, scopes: string[] | null) {
